@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.22</title>
+<title>CYBER ARENA ONLINE v4.23</title>
 <meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
 <meta name="theme-color" content="#090d16">
 <meta property="og:type" content="website">
@@ -492,18 +492,18 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.22</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.23</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.22</span></div>
- <h1>CYBER ARENA <small>— v4.22 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.23</span></div>
+ <h1>CYBER ARENA <small>— v4.23 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
- <div id="st0" class="row" style="flex-wrap:wrap"><button id="bgd" style="flex-basis:100%;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-help"/></svg> 遊び方ガイド（はじめての方はここから）</button><button id="bcx" style="flex-basis:100%"><span class="mode-no">00</span> キャラクター作成・スキン共有 <span class="mode-tag" id="cxsum"></span></button><button id="bh" style="flex-basis:100%;background:#059669"><span class="mode-no">01</span> 部屋を作る・友だちと対戦 <span class="mode-tag">ONLINE · 2–8P</span></button><button id="qm" style="flex-basis:100%;background:#d97706"><svg class="ca-ic" aria-hidden="true"><use href="#ic-bolt"/></svg> ランダムマッチ（コード入力なし）</button><button id="bg" style="flex-basis:100%">友だちの部屋に参加（コード／リンク）</button><button id="bl" style="flex-basis:100%;background:#7c3aed"><span class="mode-no">02</span> エイムラボ・1人で練習 <span class="mode-tag">SOLO · 60 SEC</span></button><div class="settings-row" style="flex-basis:100%"><label for="gm">ルール</label><select id="gm"><option value="team">チーム戦</option><option value="ffa">個人戦</option></select><label for="rw">先取ラウンド（勝利に必要な数）</label><select id="rw"><option value="5">5</option><option value="7" selected>7</option><option value="13">13</option></select><label for="botn">CPUの人数</label><select id="botn"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select><label for="botlv">CPUの強さ</label><select id="botlv"><option value="0">弱い</option><option value="1" selected>普通</option><option value="2">強い</option></select><label for="mp">ステージ</label><select id="mp"><option value="cyber">サイバーアリーナ</option><option value="colosseum">ネオンコロシアム</option><option value="citadel">ネオンシティ</option><option value="bridge">スカイブリッジ</option><option value="ring" data-ffa="1" hidden>ネオンリング（個人戦専用）</option></select></div><div class="settings-row" style="flex-basis:100%"><label for="uis">UIの大きさ</label><select id="uis"><option value="1">標準</option><option value="1.2">大きい</option><option value="1.4">特大</option></select><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="tipt" checked style="min-height:0;width:auto"> 初回ヒントを表示</label></div></div>
+ <div id="st0" class="row" style="flex-wrap:wrap"><button id="bgd" style="flex-basis:100%;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-help"/></svg> 遊び方ガイド（はじめての方はここから）</button><button id="bcx" style="flex-basis:100%"><span class="mode-no">00</span> キャラクター作成・スキン共有 <span class="mode-tag" id="cxsum"></span></button><button id="bh" style="flex-basis:100%;background:#059669"><span class="mode-no">01</span> 部屋を作る・友だちと対戦 <span class="mode-tag">ONLINE · 2–8P</span></button><button id="qm" style="flex-basis:100%;background:#d97706"><svg class="ca-ic" aria-hidden="true"><use href="#ic-bolt"/></svg> ランダムマッチ（コード入力なし）</button><button id="bg" style="flex-basis:100%">友だちの部屋に参加（コード／リンク）</button><button id="bl" style="flex-basis:100%;background:#7c3aed"><span class="mode-no">02</span> エイムラボ・1人で練習 <span class="mode-tag">SOLO · 60 SEC</span></button><div class="settings-row" style="flex-basis:100%"><label for="gm">ルール</label><select id="gm"><option value="team">チーム戦</option><option value="ffa">個人戦</option><option value="roam">🌍 オープンワールド（自由・復活）</option></select><label for="rw">先取ラウンド（勝利に必要な数）</label><select id="rw"><option value="5">5</option><option value="7" selected>7</option><option value="13">13</option></select><label for="botn">CPUの人数</label><select id="botn"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select><label for="botlv">CPUの強さ</label><select id="botlv"><option value="0">弱い</option><option value="1" selected>普通</option><option value="2">強い</option></select><label for="mp">ステージ</label><select id="mp"><option value="cyber">サイバーアリーナ</option><option value="colosseum">ネオンコロシアム</option><option value="citadel">ネオンシティ</option><option value="bridge">スカイブリッジ</option><option value="roamworld">ネオンフロンティア（OW）</option><option value="ring" data-ffa="1" hidden>ネオンリング（個人戦専用）</option></select></div><div class="settings-row" style="flex-basis:100%"><label for="uis">UIの大きさ</label><select id="uis"><option value="1">標準</option><option value="1.2">大きい</option><option value="1.4">特大</option></select><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="tipt" checked style="min-height:0;width:auto"> 初回ヒントを表示</label></div></div>
  <div id="gd" hidden><div class="gd-tabs" id="gdt"></div><div class="gd-body" id="gdb"></div><button id="gdx" style="width:100%;background:#334155;margin-top:10px">戻る</button></div>
  <div id="pcx" hidden>
   <div class="cx-top"><canvas id="cxv" width="300" height="340" aria-label="キャラクタープレビュー"></canvas><div class="cx-opts">
@@ -543,10 +543,10 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
   <div class="lb-cfg" id="lbcfg">
    <div class="lb-cfg-title">MATCH SETTINGS ／ 試合設定・CPU</div>
    <div class="lb-cfg-grid">
-    <label>ルール<select id="lgm"><option value="team">チーム戦</option><option value="ffa">個人戦</option></select></label>
+    <label>ルール<select id="lgm"><option value="team">チーム戦</option><option value="ffa">個人戦</option><option value="roam">🌍 オープンワールド（自由・復活）</option></select></label>
     <label>先取ラウンド<select id="lrw"><option value="5">5</option><option value="7" selected>7</option><option value="13">13</option></select></label>
     <label>CPUの人数<select id="lbotn"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></label>
-    <label>CPUの強さ<select id="lbotlv"><option value="0">弱い</option><option value="1" selected>普通</option><option value="2">強い</option></select></label><label style="grid-column:1/-1">ステージ<select id="lmp"><option value="cyber">サイバーアリーナ</option><option value="colosseum">ネオンコロシアム</option><option value="citadel">ネオンシティ</option><option value="bridge">スカイブリッジ</option><option value="ring" data-ffa="1" hidden>ネオンリング（個人戦専用）</option></select></label>
+    <label>CPUの強さ<select id="lbotlv"><option value="0">弱い</option><option value="1" selected>普通</option><option value="2">強い</option></select></label><label style="grid-column:1/-1">ステージ<select id="lmp"><option value="cyber">サイバーアリーナ</option><option value="colosseum">ネオンコロシアム</option><option value="citadel">ネオンシティ</option><option value="bridge">スカイブリッジ</option><option value="roamworld">ネオンフロンティア（OW）</option><option value="ring" data-ffa="1" hidden>ネオンリング（個人戦専用）</option></select></label>
    </div>
    <div class="lb-bot-btns">
     <button type="button" id="lbadd" style="background:#059669">＋ CPUを追加</button>
@@ -605,7 +605,9 @@ let gun,muz,scene,camera,renderer,solids=[],boxes=[],labSolids=[],labBoxes=[],ma
 const me={x:0,z:0,yaw:0,pitch:0,air:false,hp:100,ammo:30,rl:false,lastRs:-1,last:0,y:0,vx:0,vz:0,vy:0,rec:0,flash:0,bob:0,slide:0,slideCd:0,slx:0,slz:0,crouch:false,eyeY:1.6,killer:''},keys={};
 const COL=[0x22d3ee,0xf43f5e,0xfacc15,0x4ade80,0xa78bfa,0xfb923c,0xf472b6,0xe2e8f0],SP=[[0,70],[0,-70],[-22,38],[22,-38],[22,38],[-22,-38],[-30,12],[30,-12]],MAXP=8,TS=[[[0,72],[-20,72],[20,72],[-34,66]],[[0,-72],[20,-72],[-20,-72],[34,-66]]],G={m:'team',win:7,ph:'wait',t:0,rd:0,sc:{},hist:[],msg:'',until:0,map:'cyber'};
 const BOT_CLS=['tank','assassin','esper','support'],BOT_NAMES=['レイジ','ノヴァ','カイト','ミラ','ゼロ','ユキ','ドラグ'];
-const MAPS={cyber:'サイバーアリーナ',colosseum:'ネオンコロシアム',citadel:'ネオンシティ',ring:'ネオンリング（個人戦専用）',bridge:'スカイブリッジ'};
+const MAPS={cyber:'サイバーアリーナ',colosseum:'ネオンコロシアム',citadel:'ネオンシティ',ring:'ネオンリング（個人戦専用）',bridge:'スカイブリッジ',roamworld:'ネオンフロンティア（OW）'};
+const ROAM_SP=[[0,74],[-38,64],[38,64],[-42,18],[42,-18],[-38,-64],[38,-64],[0,-74],[-20,-36],[20,36]];
+const ROAM_POI=[[0,0],[-30,24],[30,-24],[-34,58],[34,-58],[0,52],[0,-52],[-40,0],[40,0],[-18,-30],[18,30],[0,74],[0,-74]];
 const FFA_ONLY_MAPS=new Set(['ring']);
 const FFA_SP=[[0,38],[27,27],[38,0],[27,-27],[0,-38],[-27,-27],[-38,0],[-27,27]];
 const pads=[],OS={on:false,sw:0,dir:1,hit:false,gd:false,guardAt:0,fc:0,sq:0,p:[.28,-.3,-.55,-.35,.15]};
@@ -1077,8 +1079,8 @@ function applyLobbyCfg(){
  if(G.m==='team'){Object.values(players).forEach((p,idx)=>{if(!started)p.tm=idx%2})}
  else{Object.values(players).forEach(p=>{if(!started)p.tm=p.id})}
  updateLobbyList();
- st('設定更新: '+MAPS[G.map]+' ／ '+(G.m==='team'?'チーム戦':'個人戦')+' ／ 先取'+G.win+' ／ CPU '+$('botn').value+'人')}
-if($('gm'))$('gm').onchange=()=>{syncMapOptions($('gm').value);if($('lgm'))$('lgm').value=$('gm').value};
+ if(G.m==='roam'&&G.map!=='roamworld'){loadMap('roamworld');if(isHost)toAll({t:'map',m:G.map})}st('設定更新: '+MAPS[G.map]+' ／ '+(G.m==='team'?'チーム戦':G.m==='roam'?'オープンワールド（復活・途中参加OK）':'個人戦')+(G.m==='roam'?'':' ／ 先取'+G.win)+' ／ CPU '+$('botn').value+'人')}
+if($('gm'))$('gm').onchange=()=>{syncMapOptions($('gm').value);if($('lgm'))$('lgm').value=$('gm').value;if($('gm').value==='roam'&&G.map!=='roamworld'){loadMap('roamworld');st('🌍 オープンワールド: ネオンフロンティア／CPUは空き時間に中央で練習・学習します')}};
 if($('mp'))$('mp').onchange=()=>{loadMap($('mp').value);if(isHost)toAll({t:'map',m:G.map});st('ステージ: '+MAPS[G.map])};
 if($('lmp'))$('lmp').onchange=()=>{loadMap($('lmp').value);if(isHost)toAll({t:'map',m:G.map});applyLobbyCfg()};
 ['lgm','lrw','lbotn','lbotlv'].forEach(id=>{const el=$(id);if(el)el.onchange=applyLobbyCfg});
@@ -1088,7 +1090,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.22';
+const VER='4.23';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1180,7 +1182,7 @@ function sampleHist(p,t){const h=p.hist;if(!h||!h.length)return{x:p.x||0,y:p.y||
 const net=(m,fast)=>{if(isHost)toAll(m,undefined,fast);else toHost(m,fast)};
 function wireHost(dc,key){let id=-1;
  const drop=()=>{if(id<0||!players[id])return;const q=players[id];if(q.mesh){scene.remove(q.mesh);disp(q.mesh)}delete players[id];delete peers[id];delete LK[id];delete NET.slow[id];NET.slowDirty=true;feed((q.name||'プレイヤー')+' が退出しました');updateLobbyList()};
- dc.onopen=()=>{for(let i=1;i<MAXP;i++)if(!peers[i]){id=i;break}if(id<0)return dc.close();peers[id]={dc,ud:null,key,rx:Date.now(),drop};const[sx,sz]=SP[id];players[id]={id,name:'P'+id,x:sx,z:sz,hp:started&&G.ph==='live'?0:100,mhp:100,k:0,d:0,r:0,sx,sz,tm:G.m==='team'?id%2:id};makeAvatar(players[id]);dc.send(J({t:'hello',id,v:VER}));if(started)dc.send(J({t:'start'}));NET.slowDirty=true;st('接続済み: '+Object.keys(peers).length+'人');updateLobbyList()};
+ dc.onopen=()=>{for(let i=1;i<MAXP;i++)if(!peers[i]){id=i;break}if(id<0)return dc.close();peers[id]={dc,ud:null,key,rx:Date.now(),drop};const[sx,sz]=isRoam()?ROAM_SP[(id*3)%ROAM_SP.length]:SP[id];players[id]={id,name:'P'+id,x:sx,z:sz,hp:started&&G.ph==='live'&&!isRoam()?0:100,mhp:100,k:0,d:0,r:0,sx,sz,tm:G.m==='team'?id%2:id};makeAvatar(players[id]);dc.send(J({t:'hello',id,v:VER}));if(started)dc.send(J({t:'start'}));NET.slowDirty=true;st('接続済み: '+Object.keys(peers).length+'人');updateLobbyList()};
  dc.onmessage=e=>{const d=safeParse(e.data);if(id>=0&&peers[id])peers[id].rx=Date.now();if(d&&typeof d.t==='string')hostMsg(id,d)};
  dc.onclose=drop;
  if(dc.readyState==='open')dc.onopen();
@@ -1270,7 +1272,7 @@ function applyHit(s,v,hd,k,oc,sc=1){const a=players[s],p=players[v];if(!a||!p||o
     if(sw){shove(s,dx/L*1.6,dz/L*1.6);return}
     const ref=Math.min(40,Math.round(dmg*.8));a.hp=Math.max(0,a.hp-ref);
     if(v===0)dmgPop(ref,1);else if(peers[v]&&peers[v].dc.readyState==='open')peers[v].dc.send(J({t:'dmg',s:v,v:ref,hd:1}));
-    if(a.hp===0){a.d++;p.k++;toAll({t:'kill',a:p.name,b:a.name,w:'ジャストパリィ反射'});feed(p.name+' ▸ '+a.name);if(s===0){PST.d++;savePst()}if(p.bot)botSay(p,'kill')}if(typeof botLearnHit==='function')botLearnHit(p,a,ref,_distA,a.hp===0)
+    if(a.hp===0){a.d++;p.k++;if(isRoam())a.respawnAt=Date.now()+3000;toAll({t:'kill',a:p.name,b:a.name,w:'ジャストパリィ反射'});feed(p.name+' ▸ '+a.name);if(s===0){PST.d++;savePst()}if(p.bot)botSay(p,'kill')}if(typeof botLearnHit==='function')botLearnHit(p,a,ref,_distA,a.hp===0)
     syncSelf();return;
    }
    if(sw){shove(s,dx/L,dz/L);shove(v,-dx/L,-dz/L);return}
@@ -1285,7 +1287,7 @@ function applyHit(s,v,hd,k,oc,sc=1){const a=players[s],p=players[v];if(!a||!p||o
  const cl=x=>(x.ch&&x.ch.s)||'tank',RT={tank:[.4,.9],assassin:[.7,.4],support:[.5,.5],esper:[.5,.6]},dd=Math.max(d,1);
  if(k!=='rp'&&k!=='e')a.ug=Math.min(100,(a.ug||0)+dd*RT[cl(a)][0]);
  p.ug=Math.min(100,(p.ug||0)+dd*RT[cl(p)][1]);
- if(p.hp===0){const wn={s:'ブレード',d:'ダッシュ斬撃',w:'光の斬撃',n:'スナイパー',r:'ロケット',p:'衝撃波',rp:'メテオロケット',e:'サイコキャノン',g:'ショットガン',m:'SMG'}[k]||'ライフル';p.d++;a.k++;a.rk=(a.rk|0)+1;toAll({t:'kill',a:a.name,b:p.name,w:wn,kid:s});feed(a.name+' ▸ '+p.name);if(s===0){onMyKill();showKillBanner(p.name,wn)}if(v===0){me.killer=a.name+'（'+wn+'）';me.killerId=s;PST.d++;savePst()}if(a.bot)botSay(a,'kill');if(p.bot)botSay(p,'death')}
+ if(p.hp===0){const wn={s:'ブレード',d:'ダッシュ斬撃',w:'光の斬撃',n:'スナイパー',r:'ロケット',p:'衝撃波',rp:'メテオロケット',e:'サイコキャノン',g:'ショットガン',m:'SMG'}[k]||'ライフル';p.d++;a.k++;a.rk=(a.rk|0)+1;if(isRoam())p.respawnAt=Date.now()+3000;toAll({t:'kill',a:a.name,b:p.name,w:wn,kid:s});feed(a.name+' ▸ '+p.name);if(s===0){onMyKill();showKillBanner(p.name,wn)}if(v===0){me.killer=a.name+'（'+wn+'）';me.killerId=s;PST.d++;savePst()}if(a.bot)botSay(a,'kill');if(p.bot)botSay(p,'death')}
  syncSelf();
 }
 function GS(){return{m:G.m,win:G.win,ph:G.ph,t:Math.ceil(G.t),rd:G.rd,sc:G.sc,hist:G.hist||[],msg:G.msg,map:G.map}}
@@ -1347,7 +1349,26 @@ function showRoundMvp(data){
   '</tbody></table><button type="button" class="mvp-share-btn" onclick="downloadResultCard()"><svg class="ca-ic" aria-hidden="true"><use href="#ic-photo"/></svg> リザルト画像を保存（PNG）</button>'+((data.over)?'<div class="row" style="margin-top:6px">'+(isHost?'<button type="button" style="min-height:36px;background:#059669" onclick="clearTimeout(window._matchResetT);resetAll()"><svg class="ca-ic" aria-hidden="true"><use href="#ic-retry"/></svg> すぐ再戦</button>':'')+'<button type="button" style="min-height:36px;background:#334155" onclick="location.href=location.pathname"><svg class="ca-ic" aria-hidden="true"><use href="#ic-home"/></svg> ロビーに戻る</button></div>':'')+'';
  el.hidden=false}
 function hideRoundMvp(){const el=$('rmvp');if(el)el.hidden=true}
-function newRound(){G.rd++;G.ph='buy';G.msg='';G.until=Date.now()+8000;G.t=8;over=false;const flip=G.m==='team'&&G.rd>G.win-1?1:0,n={};
+
+const isRoam=()=>G.m==='roam';
+function roamSpawnPoint(p){let best=ROAM_SP[0],bs=-1;
+ for(const s of ROAM_SP){let md=1e9;for(const q of Object.values(players)){if(q===p||q.hp<=0)continue;md=Math.min(md,Math.hypot(q.x-s[0],q.z-s[1]))}
+  const sc=Math.min(md,60)+Math.random()*14;if(sc>bs){bs=sc;best=s}}
+ return best}
+function respawnPlayer(p){const s=roamSpawnPoint(p);
+ p.sx=s[0];p.sz=s[1];p.x=s[0];p.z=s[1];p.y=0;p.hp=p.mhp||100;p.ar=0;p.sp=null;p.spA=0;p.snap=1;p.snaps=[];p.hist=[];p.nvx=p.nvz=0;p.respawnAt=0;p.ug=Math.min(p.ug||0,50);p.r++;
+ if(p.id===0){syncSelf();feed('🌍 復活！ 自由に探索しよう')}}
+function roamTick(){G.t+=.2;const now=Date.now();
+ for(const p of Object.values(players))if(p.hp<=0&&p.respawnAt&&now>=p.respawnAt)respawnPlayer(p);
+ for(const c of chests)if(c.o&&Math.random()<.004){c.o=0;c.m.visible=true}
+ if(!OD_ORB.active&&Math.random()<.0022){const oy=groundAt(0,0,10)+1.6;spawnOrb(0,oy,0);toAll({t:'orb_sp',x:0,y:f2(oy),z:0});feed('⚡ 中央トレーニングプラザにオーバーコア出現！')}
+ if(OD_ORB.active){for(const q of Object.values(players)){if(q.hp>0&&Math.hypot(q.x-OD_ORB.x,q.z-OD_ORB.z)<2.1&&Math.abs((q.y||0)+1-OD_ORB.y)<2.8){claimOrb(q.id);break}}}
+ for(const p of Object.values(players)){if(!p.bot||p.hp<=0)continue;
+  if(Math.hypot(p.x,p.z)<17&&p.intent==='train'){const L=botLearnOf(p);L.train=(L.train||0)+.2;
+   if(L.train>=20){L.train=0;const ms=['push','kite','flank','hold','peek','strafe'];
+    const m=ms[Math.random()*ms.length|0];L.modeW[m]=clamp((L.modeW[m]||0)+.05,-1.2,1.2);
+    if(Math.random()<.5)botSay(p,'trainDone',{prob:.6,cd:30000})}}}}
+function newRound(){if(isRoam()){G.rd=1;G.ph='live';G.msg='';G.until=Date.now()+3600000;G.t=100;over=false;let _ri=0;for(const p of Object.values(players)){const s=ROAM_SP[(_ri++*3)%ROAM_SP.length];p.sx=s[0];p.sz=s[1];p.x=s[0];p.y=0;p.z=s[1];p.snap=1;p.snaps=[];p.hist=[];p.nvx=p.nvz=0;p.hp=p.mhp||100;p.ar=0;p.sp=null;p.spA=0;p.respawnAt=0;p.rk=0;p.rdmg=0;p.r++}chests.forEach(c=>{c.o=0;c.m.visible=true});clearSkillFx();clearOrb();OD_ORB.spawned=false;_odBuffT=0;hideRoundMvp();toAll({t:'reset'});syncSelf();feed('🌍 オープンワールド開始！ 倒れても3秒で復活／途中参加OK／中央はCPUの学習場所');return}G.rd++;G.ph='buy';G.msg='';G.until=Date.now()+8000;G.t=8;over=false;const flip=G.m==='team'&&G.rd>G.win-1?1:0,n={};
   if(G.m==='team'){const a=Object.values(players);for(const p of a)if(p.nt!=null){p.tm=p.nt;delete p.nt}
     if(a.length>1&&new Set(a.map(p=>p.tm)).size<2)a[a.length-1].tm^=1}
  for(const p of Object.values(players)){const spList=G.m==='ffa'&&G.map==='ring'?FFA_SP:SP;const s=G.m==='team'?TS[p.tm^flip][((n[p.tm]=(n[p.tm]|0)+1)-1)&3]:spList[p.id%spList.length];p.sx=s[0];p.sz=s[1];p.x=s[0];p.y=0;p.z=s[1];p.snap=1;p.snaps=[];p.hist=[];p.nvx=p.nvz=0;p.hp=p.mhp||100;p.ar=0;p.sp=null;p.spA=0;p._rkLast=-1e9;p.r++}for(const p of Object.values(players)){p.rk=0;p.rdmg=0}chests.forEach(c=>{c.o=0;c.m.visible=true});clearSkillFx();clearOrb();OD_ORB.spawned=false;_odBuffT=0;hideRoundMvp();
@@ -1362,7 +1383,7 @@ function roundEnd(w){G.ph='end';G.until=Date.now()+4500;const T=k=>G.m==='team'?
  const _foeCnt=Object.values(players).filter(q=>G.m==='team'?q.tm!==(players[0]||{}).tm:q.id!==0).length;const _myAlive=Object.values(players).filter(q=>q.hp>0&&(G.m==='team'?q.tm===(players[0]||{}).tm:q.id===0));if(w>=0&&((players[0]||{}).rk||0)>=_foeCnt&&_foeCnt>=2){V4.aces++;feed('🔥 ACE!! 全敵撃破！')}else if(w>=0&&G.m==='team'&&_myAlive.length===1&&_myAlive[0].id===0&&Object.values(players).filter(q=>q.tm===(players[0]||{}).tm).length>=2){V4.clutches++;feed('⚡ CLUTCH!! 1人残りで勝利！')}
  const top=Object.keys(G.sc).sort((a,b)=>G.sc[b]-G.sc[a])[0];
  if(top!==undefined&&G.sc[top]>=G.win){G.ph='over';over=true;G.msg=T(top)+' の勝利！';toAll({t:'end',w:T(top)});ban(T(top)+' の勝利！');pstMatchEnd(G.m==='team'?+top===((players[0]||{}).tm|0):+top===0);clearTimeout(window._matchResetT);window._matchResetT=setTimeout(resetAll,8000)}}
-function roundTick(){if(!isHost||!started||isLab||G.ph==='over'||G.ph==='wait')return;G.t=Math.max(0,(G.until-Date.now())/1000);
+function roundTick(){if(!isHost||!started||isLab||G.ph==='over'||G.ph==='wait')return;if(isRoam()){roamTick();return}G.t=Math.max(0,(G.until-Date.now())/1000);
  if(G.ph==='buy'){if(G.t<=0){G.ph='live';G.until=Date.now()+100000;G.t=100}}
  else if(G.ph==='live'){if(!OD_ORB.spawned&&G.t<=80&&G.t>12){const _oy=groundAt(0,0,10)+1.6;spawnOrb(0,_oy,0);toAll({t:'orb_sp',x:0,y:f2(_oy),z:0});feed('⚡ 中央にオーバーコア出現！ 獲得でULT+45%＆回復＆加速')}
   if(OD_ORB.active){for(const q of Object.values(players)){if(q.hp>0&&Math.hypot(q.x-OD_ORB.x,q.z-OD_ORB.z)<2.1&&Math.abs((q.y||0)+1-OD_ORB.y)<2.8){claimOrb(q.id);break}}}
@@ -1616,7 +1637,7 @@ function update(dt){readPad();SK.cd=Math.max(0,SK.cd-dt);SK.oc=Math.max(0,SK.oc-
 let lastSb='';
 setInterval(()=>{if(!started)return;
  domText('hpt',String(me.hp));$('hpb').style.width=Math.min(100,me.hp/maxHP()*100)+'%';skHud();domText('am',isLab?'∞':OS.on?(OS.fc>0?Math.ceil(OS.fc)+'s':'PUSH'):me.sp?String(me.spA):me.rl?'...':String(me.ammo));domText('amm',isLab?'':OS.on?'BLADE':me.sp?(me.sp==='sn'?'SNIPER':'ROCKET'):me.rl?'RELOAD':'/ '+MAG());
- domText('bn',over?banMsg:G.ph==='end'?G.msg:G.ph==='buy'?'ラウンド '+G.rd+' 開始まで '+Math.ceil(G.t)+'s ／ Eで銃⇄ブレード切替':me.hp<=0?(me.killer?'撃破された（'+me.killer+'）':'撃破された… 次のラウンドまで観戦'):'');
+ domText('bn',over?banMsg:G.ph==='end'?G.msg:G.ph==='buy'?'ラウンド '+G.rd+' 開始まで '+Math.ceil(G.t)+'s ／ Eで銃⇄ブレード切替':me.hp<=0?(G.m==='roam'?'撃破された… 3秒で復活します':me.killer?'撃破された（'+me.killer+'）':'撃破された… 次のラウンドまで観戦'):'');
  const sbHtml=isLab?labHud():'<div style="color:var(--cy);font-weight:700;margin-bottom:4px">SCOREBOARD</div>'+Object.values(players).sort((a,b)=>b.k-a.k).map(p=>`<div style="display:flex;justify-content:space-between;gap:12px;color:#${COL[p.id%8].toString(16).padStart(6,'0')}"><span>${G.m==='team'?['[A] ','[B] '][p.tm]||'':''}${(p.name||'').replace(/[<>&]/g,'')}</span><span>${p.k} / ${p.d}</span></div>`).join('');
  if(sbHtml!==lastSb){$('sb').innerHTML=sbHtml;lastSb=sbHtml}
 },150);
@@ -1709,6 +1730,36 @@ function buildArena(bx){
  addPad(-6,4.5,3,11.5,3.6,-2.7);
  [[6,3,2,-16,20],[2,3,6,-26,-10],[4,4,4,-10,32],[8,2.5,2,0,30],[3,1.5,3,-32,30],[6,3,2,12,46],[2,2,2,-6,22],[3,3,3,-20,4],[6,3,2,-12,63],[4,3,4,12,66],[8,2.5,2,0,60],[3,2,3,-36,62],[5,3,2,26,58]].forEach(([w,h,d,x,z])=>{bx(w,h,d,x,h/2,z,C);bx(w,h,d,-x,h/2,-z,C)});
  [[30,24,1],[-30,24,1],[30,-24,-1],[-30,-24,-1],[0,50,1],[0,-50,-1]].forEach(([x,z,g])=>hut(bx,x,z,g))}
+
+function buildRoamWorld(bx){
+ const W=0x0f172a,C=0x334155,D=0x1e293b,P=0x475569,TEAL=0x134e4a,GOLD=0xd97706;
+ [[96,14,2,0,7,-81],[96,14,2,0,7,81],[2,14,164,-49,7,0],[2,14,164,49,7,0]].forEach(a=>bx(...a,W));
+ const slab=(w,d,x,z,top,c=D)=>bx(w,.5,d,x,top-.25,z,c);
+ const post=(x,z,top,c=P)=>bx(1,top-.5,1,x,(top-.5)/2,z,c);
+ const stairs=(x,z,ax,dir,base,top,w)=>{const n=Math.round((top-base)/.5);for(let i=0;i<n;i++){const h=.5*(i+1),o=dir*(i+.5);bx(ax==='x'?1:w,h,ax==='x'?w:1,ax==='x'?x+o:x,base+h/2,ax==='z'?z+o:z,C)}};
+ const addChest=(x,y,z)=>{const c=new THREE.Mesh(new THREE.BoxGeometry(1.1,.7,.7),new THREE.MeshStandardMaterial({color:0xf59e0b,emissive:0xb45309,emissiveIntensity:.9}));c.position.set(x,y+.35,z);mapGroup.add(c);chests.push({x,z,o:0,m:c})};
+ const beacon=(x,z,h,col)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,h,8),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.5}));m.position.set(x,h/2,z);mapGroup.add(m)};
+ slab(30,30,0,0,.5,TEAL);
+ bx(2.4,4.4,2.4,0,2.7,0,GOLD);beacon(0,0,10,0x2dd4bf);
+ for(let i=0;i<8;i++){const a=i*Math.PI/4,tx=Math.cos(a)*11,tz=Math.sin(a)*11;
+  bx(1.1,3.2,1.1,tx,2.1,tz,i%2?0x0e7490:0x155e75);beacon(tx,tz,5.5,0x22d3ee)}
+ [[-14,-14],[14,-14],[-14,14],[14,14]].forEach(([x,z])=>{bx(2.6,1.4,2.6,x,1.2,z,C);addChest(x,1.9,z)});
+ stairs(0,18,'z',-1,0,.5,4);stairs(0,-18,'z',1,0,.5,4);stairs(18,0,'x',-1,0,.5,4);stairs(-18,0,'x',1,0,.5,4);
+ [[-30,24,1],[30,24,-1],[-30,-24,-1],[30,-24,1],[0,52,1],[0,-52,-1],[-32,62,1],[32,-62,-1]].forEach(([x,z,g])=>hut(bx,x,z,g));
+ for(const sg of[-1,1]){bx(9,10,9,sg*36,5,sg*58,C);slab(11,11,sg*36,sg*58,10.5,D);
+  bx(4,1.2,1.2,sg*36,11.1,sg*58-4.4,P);addChest(sg*36,10.5,sg*58);beacon(sg*36,sg*58,15,0xf59e0b);
+  addPad(sg*36,sg*50,0,17,0,sg*3.4)}
+ for(const sz of[-1,1])for(let i=-2;i<=2;i++){if(i===0)continue;
+  bx(5,2.4,2.2,i*11,1.2,sz*38,i%2?C:D);bx(2.2,2.4,5,sz*38,1.2,i*11,i%2?D:C)}
+ addChest(-22,0,38);addChest(22,0,-38);addChest(38,0,22);addChest(-38,0,-22);
+ for(const sx of[-1,1]){slab(6,84,sx*42,0,3.5);[-38,-19,0,19,38].forEach(z=>post(sx*42,z,3.5));
+  stairs(sx*42,47,'z',-1,0,3.5,4);stairs(sx*42,-47,'z',1,0,3.5,4);
+  slab(24,3,sx*27,0,3.5);post(sx*27,0,3.5);addChest(sx*42,3.5,0);addPad(sx*42,sx>0?-30:30,0,13,0,sx>0?5:-5)}
+ [[-18,-30],[18,30],[-24,-44],[24,44]].forEach(([x,z])=>{bx(1.2,5,1.2,x,2.5,z,0x365314);
+  bx(4.5,1.6,4.5,x,5.6,z,0x166534);bx(3,1.1,3,x+4,.55,z+3,C)});
+ addChest(-18,0,-36);addChest(18,0,36);
+ ROAM_SP.forEach(([x,z])=>beacon(x,z,4,0x4ade80));
+}
 
 function buildColosseum(bx){
  const W=0x0f172a,C=0x334155,D=0x1e293b,P=0x475569,G=0xd97706,OBS=0x172033;
@@ -1969,7 +2020,7 @@ function loadMap(id){
  curMapId=id;G.map=id;mapEdgeObj=null;
  if(mapGroup){while(mapGroup.children.length){const o=mapGroup.children[0];mapGroup.remove(o);disp(o)}}
  solids=labSolids.slice();boxes=labBoxes.slice();chests.length=0;pads.length=0;_boxesGen++;
- const edgeCol=id==='colosseum'?0xf59e0b:id==='citadel'?0x10b981:id==='ring'?0xe879f9:id==='bridge'?0x38bdf8:0x0ea5e9;
+ const edgeCol=id==='colosseum'?0xf59e0b:id==='citadel'?0x10b981:id==='ring'?0xe879f9:id==='bridge'?0x38bdf8:id==='roamworld'?0x2dd4bf:0x0ea5e9;
  const byCol=new Map(),edgePos=[];
  const bx=(w,h,d,x,y,z,c)=>{
   const hx=w/2,hy=h/2,hz=d/2;
@@ -1991,6 +2042,7 @@ function loadMap(id){
  else if(id==='citadel')buildCitadel(bx);
  else if(id==='ring')buildRing(bx);
  else if(id==='bridge')buildSkyBridge(bx);
+ else if(id==='roamworld')buildRoamWorld(bx);
  else buildArena(bx);
  for(const [col,arr] of byCol){
   const g=new THREE.BufferGeometry();
@@ -2521,7 +2573,7 @@ function foe(p){return G.m!=='team'||p.tm!==(players[myId]||{}).tm}
 setInterval(()=>{const e=$('rdh');if(!started||isLab){e.hidden=true;return}e.hidden=false;const t=Math.ceil(G.t||0),tt=Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),s=k=>G.sc[k]|0,team=G.m==='team',ph={buy:'BUY PHASE '+t+'s',live:tt,end:'ROUND END',over:'MATCH END',wait:'WAITING'}[G.ph]||'';
  let pips='';if(team){const ta=Object.values(players).filter(q=>q.tm===0),tb=Object.values(players).filter(q=>q.tm===1);pips='<div id="rdpips"><div class="pip-grp">'+ta.map(q=>'<i class="pip a'+(q.hp>0?'':' dead')+'"></i>').join('')+'</div><div class="pip-grp">'+tb.map(q=>'<i class="pip b'+(q.hp>0?'':' dead')+'"></i>').join('')+'</div></div>'}
  const _rh=(team&&Array.isArray(G.hist)&&G.hist.length)?'<div id="rhist">'+G.hist.map(v=>'<i class="rh-dot '+(v===0?'a':v===1?'b':'d')+'"></i>').join('')+'</div>':'';
- e.innerHTML=(team?'<span style="color:#22d3ee">A '+s(0)+'</span> : <span style="color:#fb923c">'+s(1)+' B</span>':'YOU '+s(myId)+' / '+G.win)+pips+_rh+'<small>ROUND '+G.rd+' ／ '+ph+(team?' ／ あなた TEAM '+'AB'[(players[myId]||{}).tm|0]+' ／ 先取'+G.win:' ／ 先取'+G.win)+'</small>'},200);
+ if(G.m==='roam'){const meP=players[myId]||{k:0,d:0};e.innerHTML='🌍 OPEN WORLD<span style="color:#2dd4bf"> KILL '+meP.k+'</span> / DEATH '+meP.d+'<small>自由探索 ／ 復活あり ／ 途中参加OK ／ 中央プラザはCPUの学習場所</small>';return}e.innerHTML=(team?'<span style="color:#22d3ee">A '+s(0)+'</span> : <span style="color:#fb923c">'+s(1)+' B</span>':'YOU '+s(myId)+' / '+G.win)+pips+_rh+'<small>ROUND '+G.rd+' ／ '+ph+(team?' ／ あなた TEAM '+'AB'[(players[myId]||{}).tm|0]+' ／ 先取'+G.win:' ／ 先取'+G.win)+'</small>'},200);
 const rks=[],grs=[],PMo=new THREE.MeshBasicMaterial({color:0xfb923c});let SG=null,smLine=null,smDot=null,smAim=false;
 function mkGun(a){const g=new THREE.Group();for(const[w,h,d,x,y,z,c]of a){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,metalness:.8,roughness:.35}));m.position.set(x,y,z);g.add(m)}g.visible=false;camera.add(g);return g}
 function weaponView(){if(!SG)SG={sn:mkGun([[.05,.07,.9,0,0,-.35,0x1e293b],[.025,.025,.7,0,.01,-1,0x0f172a],[.045,.045,.28,0,.07,-.3,0x475569],[.05,.1,.3,0,-.03,.25,0x1e293b],[.04,.12,.05,0,-.1,0,0x0f172a]]),rk:mkGun([[.13,.13,.95,0,0,-.3,0x4d5b4a],[.19,.19,.1,0,0,-.8,0x334155],[.17,.17,.12,0,0,.2,0x334155],[.03,.06,.12,0,.1,-.2,0x0f172a],[.04,.12,.05,0,-.12,-.1,0x0f172a],[.07,.07,.2,0,0,-.88,0xfb923c]])};
@@ -2993,7 +3045,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('🛠 v4.22 起動！ マウス固定が使えない環境でもロックなしモードで遊べます（矢印キー視点）。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('🌍 v4.23 起動！ 新モード「オープンワールド」試作追加（復活・途中参加・CPU学習場所）。ルールで選んで部屋を作ってください。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
@@ -3233,6 +3285,7 @@ function botNavTo(a,dest,key,t,all){
  return mv;
 }
 function botPatrolPoint(a,t,all){
+ if(G.m==='roam'){if(a.patrolPt&&t<(a.patrolUntil||0)&&Math.hypot(a.patrolPt.x-a.x,a.patrolPt.z-a.z)>2.5)return a.patrolPt;const poi=ROAM_POI[((a.patrolStage||0)+a.id*3)%ROAM_POI.length];a.patrolStage=(a.patrolStage||0)+1;const sf=botNearestFree(poi[0]+((a.id*7)%9-4),poi[1]+((a.id*5)%9-4),0,.52);a.patrolPt={x:sf[0],z:sf[1],y:0,r:2.5,kind:'roam'};a.patrolUntil=t+16;return a.patrolPt}
  if(a.role==='support'&&G.m==='team'){
   let ally=null,ad=1e9;
   for(const q of all)if(q!==a&&q.hp>0&&q.tm===a.tm){const dd=Math.hypot(q.x-a.x,q.z-a.z);if(dd<ad){ad=dd;ally=q}}
@@ -3263,7 +3316,7 @@ const BOT_LINES={
  helpReply:['今行く！','カバー入る！','待ってて、向かう'],idle:['敵どこだ…','索敵続ける','足音に集中','この辺りは静かだ'],
  intent_hunt:['前に出る！','攻めるよ'],intent_loot:['チェスト取りに行く','補給してくる'],
  intent_support:['味方に付くよ','カバーに回る'],intent_hold:['ここで待ち伏せる','角度取るね'],
- intent_rotate:['反対側へ回る','裏取りに行く'],intent_orb:['オーバーコア行く！','中央取るよ'],
+ intent_rotate:['反対側へ回る','裏取りに行く'],intent_orb:['オーバーコア行く！','中央取るよ'],intent_train:['中央で練習してくる','的当て練習する','学習しに行く'],trainDone:['練習の成果、見せてやる','少し上手くなった気がする','学習完了！'],
  spotted:['敵発見！','いた！','接触した！']};
 const BOT_MODES=['push','kite','flank','hold','peek','strafe'];
 const BOT_MODE_JP={push:'突撃',kite:'距離維持',flank:'側面',hold:'定点',peek:'ピーク',strafe:'ストレイフ'};
@@ -3345,7 +3398,7 @@ function botPickMode(a,e,d,cls,bw,hr,botLv){
 // 自律的な意図（何をしに行くか）を選ぶ
 function botPickIntent(a,all,hr,cls){
  const L=botLearnOf(a);
- const sc={hunt:1+L.aggr*.5,loot:(hr<.6||!a.sp)?.9:.15,support:cls==='support'?.9:.25,hold:.35+L.caution*.5,rotate:.4+L.aggr*.3,orb:OD_ORB.active&&hr>.4?.9:-9};
+ const sc={hunt:1+L.aggr*.5,loot:(hr<.6||!a.sp)?.9:.15,support:cls==='support'?.9:.25,hold:.35+L.caution*.5,rotate:.4+L.aggr*.3,orb:OD_ORB.active&&hr>.4?.9:-9,train:G.m==='roam'?.85:-9};if(G.m==='roam'){sc.hunt-=.25;sc.support-=.4}
  if(G.m==='team'&&all.some(q=>q!==a&&q.hp>0&&q.tm===a.tm&&q.hp/(q.mhp||100)<.45))sc.support+=1.1;
  if(hr<.35){sc.loot+=.8;sc.hunt-=.6}
  const keys=Object.keys(sc),max=Math.max(...keys.map(k=>sc[k]));
@@ -3589,6 +3642,7 @@ function botTick(){const now=performance.now(),dt=Math.min(.1,(now-botT)/1000),t
   if(!goal&&a.helpPt&&t<a.helpPt.until&&Math.hypot(a.helpPt.x-a.x,a.helpPt.z-a.z)>3)goal={x:a.helpPt.x,z:a.helpPt.z,y:a.helpPt.y,r:3,kind:'help'};
   if(!goal&&G.m==='team'&&(cls==='support'||a.intent==='support')){let low=null,lr=1;for(const q of all)if(q!==a&&q.hp>0&&q.tm===a.tm){const r=q.hp/(q.mhp||100);if(r<lr){lr=r;low=q}}if(low&&(lr<.7||!a.vis||a.intent==='support')&&Math.hypot(low.x-a.x,low.z-a.z)>7)goal={x:low.x,z:low.z,y:low.y||0,r:3.5,kind:'support'}}
   if(!goal&&a.intent==='hold'&&a.coverPt&&Math.hypot(a.coverPt[0]-a.x,a.coverPt[1]-a.z)>1.2&&(!a.vis||d>10))goal={x:a.coverPt[0],z:a.coverPt[1],y:a.y,r:1,kind:'hold'};
+  if(!goal&&a.intent==='train'&&!a.vis)goal={x:Math.sin(t*.45+a.id*1.7)*9,z:Math.cos(t*.38+a.id*2.3)*9,y:.5,r:2.2,kind:'train'};
   if(!goal&&OD_ORB.active&&hr>.35&&(Math.hypot(OD_ORB.x-a.x,OD_ORB.z-a.z)<24||((a.role==='entry'||a.role==='flanker')&&d>16)))goal={x:OD_ORB.x,z:OD_ORB.z,y:Math.max(0,OD_ORB.y-1.6),r:1.4,kind:'orb'};
   if(!goal&&((!a.vis&&d>10)||hr<.55||!a.sp||a.intent==='loot')){let cd=a.intent==='loot'?24:hr<.55?17:11,bch=null;for(const ch of chests){if(ch.o)continue;const cl=Math.hypot(ch.x-a.x,ch.z-a.z);if(cl<cd&&(d>14||!a.vis||a.intent==='loot')){cd=cl;bch=ch}}if(bch)goal={x:bch.x,z:bch.z,y:bch.m?Math.max(0,bch.m.position.y-.35):0,r:1.7,kind:'chest'}}
   if(a.detourPt&&t<(a.detourUntil||0)&&Math.hypot(a.detourPt.x-a.x,a.detourPt.z-a.z)>1.6)goal=a.detourPt;else a.detourPt=null;
