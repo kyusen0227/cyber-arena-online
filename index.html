@@ -1,7 +1,16 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.9</title>
+<title>CYBER ARENA ONLINE v4.10</title>
+<meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
+<meta name="theme-color" content="#090d16">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CYBER ARENA ONLINE">
+<meta property="og:title" content="CYBER ARENA ONLINE">
+<meta property="og:description" content="リンクを送るだけで友だちと対戦できる、ブラウザFPS。2〜8人オンライン・CPU対戦・エイムラボ搭載。">
+<meta property="og:url" content="https://kyusen0227.github.io/cyber-arena-online/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23090d16'/%3E%3Cpath d='M50 12 L88 50 L50 88 L12 50 Z' fill='none' stroke='%2322d3ee' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='10' fill='%23e879f9'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700&family=Orbitron:wght@500;800;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -483,14 +492,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.9</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.10</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.9</span></div>
- <h1>CYBER ARENA <small>— v4.9 STABLE —</small></h1><div id="bests"></div>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.10</span></div>
+ <h1>CYBER ARENA <small>— v4.10 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -554,7 +563,7 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
   <p class="sub" style="opacity:.78;font-size:11px;margin:4px 0 6px">※ P2P通信（PeerJS）の仕様上、直接接続時は相手とIPアドレスを共有する場合があります。</p>
   <button type="button" id="pgback">← トップへ戻る</button>
  </div>
- <div class="settings-row"><label for="quality">描画品質</label><select id="quality"><option value="high">高画質</option><option value="low">軽量</option></select><label for="sens" class="sens-label">感度 <output id="sensv" for="sens">1.0</output></label><input id="sens" type="range" min="0.4" max="2" step="0.1" value="1" aria-describedby="sens-hint"><small id="sens-hint" class="sens-hint">プレイ中は 1・2・3 キーでも切替</small></div>
+ <div class="settings-row"><label for="quality">描画品質</label><select id="quality"><option value="high">高画質</option><option value="low">軽量</option></select><label for="sens" class="sens-label">感度 <output id="sensv" for="sens">1.0</output></label><input id="sens" type="range" min="0.4" max="2" step="0.1" value="1" aria-describedby="sens-hint"><small id="sens-hint" class="sens-hint">プレイ中は 1・2・3 キーでも切替</small><label for="fov">視野角 <output id="fovv" for="fov">75</output></label><input id="fov" type="range" min="70" max="100" step="1" value="75" style="width:92px"></div>
  <p id="stat" role="status" aria-live="polite"></p>
  <button id="tsw" type="button" hidden style="width:100%;background:#2563eb">⇄ 自分のチームを変更</button>
   <button id="go" hidden>ゲーム開始</button>
@@ -610,17 +619,24 @@ function showKillBanner(victim,w){
  el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
 }
 
-function onMyKill(){V4.strk++;if(V4.strk>V4.bstrk)V4.bstrk=V4.strk;v4Hitstop(34);if(typeof sfxTone==='function'){sfxTone(540,780,.1,'triangle',.11);setTimeout(()=>sfxTone(780,1040,.14,'triangle',.1),85)}}
+function onMyKill(){V4.strk++;if(V4.strk>V4.bstrk)V4.bstrk=V4.strk;PST.k++;if(V4.bstrk>PST.best)PST.best=V4.bstrk;savePst();v4Hitstop(34);if(typeof sfxTone==='function'){sfxTone(540,780,.1,'triangle',.11);setTimeout(()=>sfxTone(780,1040,.14,'triangle',.1),85)}}
 // --- v4.0 OVERDRIVE: テレメトリ / 動的ヒットマーカー / 3Dダメージ投影 / マップ環境光 ---
 const V4={shots:0,hits:0,hs:0,tdmg:0,parry:0,bstrk:0,strk:0,aces:0,clutches:0,lastHitAt:0,lastKillerW:''};
+// --- v4.10: 通算戦績 & 称号（localStorage） ---
+const PST=(()=>{const d={k:0,d:0,m:0,w:0,parry:0,best:0};try{const s=JSON.parse(localStorage.getItem('ca_stats_v1')||'{}');for(const key in d)d[key]=Math.max(0,+s[key]||0)}catch(e){}return d})();
+function pstTitle(){if(PST.parry>=50)return'パリィ職人';if(PST.k>=300)return'アリーナの支配者';if(PST.k>=150)return'百戦錬磨';if(PST.w>=20)return'常勝ファイター';if(PST.k>=50)return'熟練ファイター';if(PST.k>=10)return'駆け出しファイター';return'ルーキー'}
+function renderPst(){const el=$('pst');if(el)el.textContent='称号「'+pstTitle()+'」／ 通算 '+PST.k+'キル・'+PST.d+'デス・'+PST.w+'勝（'+PST.m+'試合）・ジャストパリィ '+PST.parry+'回・最高連続 '+PST.best+'キル'}
+function savePst(){try{localStorage.setItem('ca_stats_v1',J(PST))}catch(e){}renderPst()}
+let _pstEndAt=0;function pstMatchEnd(won){const now=Date.now();if(now-_pstEndAt<5000)return;_pstEndAt=now;PST.m++;if(won)PST.w++;savePst()}
+renderPst();
 let hemiLight=null,keyLight=null,rimLight=null,muzLight=null;
 let _toastT=0;
 function toast(msg,ms=2000){const el=$('toast');if(!el)return;el.innerHTML=caIconify(msg);el.classList.add('on');clearTimeout(_toastT);_toastT=setTimeout(()=>el.classList.remove('on'),ms)}
 let _coyoteT=0,_jumpBuf=0,_curRoomCode='',_activeHostPeer=null;
 function extractRoomCode(raw){const s=String(raw||'').trim();if(!s)return'';const m=s.match(/[?&]room=([a-z0-9]{3,10})/i);if(m)return m[1].toLowerCase();return s.replace(/[^a-z0-9]/gi,'').toLowerCase().slice(0,10)}
 
-const AC_PREFS={touchMode:'auto',aaLevel:0,invY:false,autoFire:false,vibeOn:true,autoSprint:false,chStyle:'cross',chColor:'#22d3ee',bgmVol:1,sfxVol:1,muteChat:false,hideFace:false};
-try{const _ap=JSON.parse(localStorage.getItem('ca_ac_v4')||'{}');Object.assign(AC_PREFS,{touchMode:_ap.touchMode||'auto',aaLevel:+_ap.aaLevel||0,invY:!!_ap.invY,autoFire:!!_ap.autoFire,vibeOn:_ap.vibeOn!==false,autoSprint:!!_ap.autoSprint,chStyle:_ap.chStyle||'cross',chColor:_ap.chColor||'#22d3ee',bgmVol:typeof _ap.bgmVol==='number'?clamp(_ap.bgmVol,0,1):1,sfxVol:typeof _ap.sfxVol==='number'?clamp(_ap.sfxVol,0,1):1,muteChat:!!_ap.muteChat,hideFace:!!_ap.hideFace})}catch(e){}
+const AC_PREFS={touchMode:'auto',aaLevel:0,invY:false,autoFire:false,vibeOn:true,autoSprint:false,chStyle:'cross',chColor:'#22d3ee',bgmVol:1,sfxVol:1,muteChat:false,hideFace:false,fov:75};
+try{const _ap=JSON.parse(localStorage.getItem('ca_ac_v4')||'{}');Object.assign(AC_PREFS,{touchMode:_ap.touchMode||'auto',aaLevel:+_ap.aaLevel||0,invY:!!_ap.invY,autoFire:!!_ap.autoFire,vibeOn:_ap.vibeOn!==false,autoSprint:!!_ap.autoSprint,chStyle:_ap.chStyle||'cross',chColor:_ap.chColor||'#22d3ee',bgmVol:typeof _ap.bgmVol==='number'?clamp(_ap.bgmVol,0,1):1,sfxVol:typeof _ap.sfxVol==='number'?clamp(_ap.sfxVol,0,1):1,muteChat:!!_ap.muteChat,hideFace:!!_ap.hideFace,fov:typeof _ap.fov==='number'?clamp(_ap.fov,70,100):75})}catch(e){}
 function saveAcPrefs(){try{localStorage.setItem('ca_ac_v4',J(AC_PREFS))}catch(e){}}
 function v4Rank(){const p=players[myId]||{};const score=(p.k|0)*120+V4.hs*55+V4.parry*90+Math.round(V4.tdmg*.4)-(p.d|0)*35+V4.bstrk*60;
  if(score>=900)return'S+';if(score>=650)return'S';if(score>=420)return'A';if(score>=220)return'B';return'C'}
@@ -1156,10 +1172,10 @@ function guestMsg(m){
  else if(m.t==='po'){const r=performance.now()-m.c;if(r>=0&&r<5000)NET.rtt=NET.rtt?NET.rtt*.7+r*.3:r}
  else if(m.t==='f')tracer(m.a,m.b);
  else if(m.t==='wv')spawnWave(m.a,m.d,false);
- else if(m.t==='kill'){feed(m.a+' ▸ '+m.b);if(m.kid===myId){onMyKill();showKillBanner(m.b,m.w)}if(m.b===name()){me.killer=m.a+'（'+(m.w||'攻撃')+'）';me.killerId=m.kid!==undefined?m.kid:-1}}
+ else if(m.t==='kill'){feed(m.a+' ▸ '+m.b);if(m.kid===myId){onMyKill();showKillBanner(m.b,m.w)}if(m.b===name()){me.killer=m.a+'（'+(m.w||'攻撃')+'）';me.killerId=m.kid!==undefined?m.kid:-1;PST.d++;savePst()}}
  else if(m.t==='map'){if(m.m&&m.m!==curMapId){loadMap(m.m);feed('🗺 ステージ変更: '+(MAPS[m.m]||m.m))}}
  else if(m.t==='item')gotItem(m.k);else if(m.t==='ulr')doUlt(m.c);else if(m.t==='skfx')handleSkFx(m,false);else if(m.t==='lk'){const f=chFix({px:m.x&&m.x.px,fi:m.x&&m.x.fi});LK[m.i]={px:f.px,fi:f.fi};const q=players[m.i];if(q&&q.mesh)makeAvatar(q)}else if(m.t==='sm')smoke(m.p);else if(m.t==='ex')boom(m.p,m.c);else if(m.t==='rk')launchRocket(m.a,m.d,false);else if(m.t==='gr')launchGrenade(m.a,m.v,false);
- else if(m.t==='end'){over=true;ban(m.w+' の勝利！')}
+ else if(m.t==='end'){over=true;ban(m.w+' の勝利！');pstMatchEnd(G.m==='team'?m.w===(((players[myId]||{}).tm|0)===0?'TEAM A':'TEAM B'):m.w===name())}
  else if(m.t==='chat')addChat(String(m.n||'PLAYER').replace(/[\x00-\x1f\x7f]/g,'').slice(0,12),String(m.x||'').replace(/[\x00-\x1f\x7f]/g,'').slice(0,100),G.m==='team'?((m.tm|0)===(players[myId]||{}).tm?'ally':'foe'):'');
  else if(m.t==='rmvp')showRoundMvp(m);
  else if(m.t==='reset'){over=false;ban('');me.killer='';me.killerId=-1;hideRoundMvp()}
@@ -1191,7 +1207,7 @@ function syncSelf(){const p=players[myId];if(!p)return;
 function showBlk(m){const p=players[m.v];if(p&&p.x!==undefined){spark([p.x,1.3+(p.y||0),p.z]);if(m.jp)spawnRingFx([p.x,1.15+(p.y||0),p.z],0xfde047,.3,3.6,.35,false,0)}
  const jp=!!m.jp;
  if(m.a===myId){parryMsg(jp?'JUST PARRY REFLECT!':(m.k==='s'||m.k==='d'?'CLASH!':'DEFLECTED'));sfx(jp?2400:1900,.15);if(jp)v4Hitstop(42)}
- else if(m.v===myId){if(jp){V4.parry++;v4Hitstop(42);if(window.AC_EXT)AC_EXT.rumble(90,.7,.45)}parryMsg(jp?'JUST PARRY!!':(m.k==='s'||m.k==='d'?'CLASH!':'GUARD!'));sfx(jp?2400:1900,.15)}}
+ else if(m.v===myId){if(jp){V4.parry++;PST.parry++;savePst();v4Hitstop(42);if(window.AC_EXT)AC_EXT.rumble(90,.7,.45)}parryMsg(jp?'JUST PARRY!!':(m.k==='s'||m.k==='d'?'CLASH!':'GUARD!'));sfx(jp?2400:1900,.15)}}
 function shove(i,x,z){x*=15;z*=15;const b=players[i];if(b&&b.bot){b.vx+=x;b.vz+=z;b.vy=5;return}if(i===0)knock(x,z);else if(peers[i]&&peers[i].dc.readyState==='open')peers[i].dc.send(J({t:'kb',x,z}))}
 function applyHit(s,v,hd,k,oc,sc=1){const a=players[s],p=players[v];if(!a||!p||over||p.hp<=0||s===v||G.ph!=='live'||(G.m==='team'&&a.tm===p.tm))return;
  // アサシン潜航中は完全回避
@@ -1212,7 +1228,7 @@ function applyHit(s,v,hd,k,oc,sc=1){const a=players[s],p=players[v];if(!a||!p||o
     if(sw){shove(s,dx/L*1.6,dz/L*1.6);return}
     const ref=Math.round(dmg*.8);a.hp=Math.max(0,a.hp-ref);
     if(v===0)dmgPop(ref,1);else if(peers[v]&&peers[v].dc.readyState==='open')peers[v].dc.send(J({t:'dmg',s:v,v:ref,hd:1}));
-    if(a.hp===0){a.d++;p.k++;toAll({t:'kill',a:p.name,b:a.name,w:'ジャストパリィ反射'});feed(p.name+' ▸ '+a.name)}
+    if(a.hp===0){a.d++;p.k++;toAll({t:'kill',a:p.name,b:a.name,w:'ジャストパリィ反射'});feed(p.name+' ▸ '+a.name);if(s===0){PST.d++;savePst()}if(p.bot)botSay(p,'kill')}
     syncSelf();return;
    }
    if(sw){shove(s,dx/L,dz/L);shove(v,-dx/L,-dz/L);return}
@@ -1227,7 +1243,7 @@ function applyHit(s,v,hd,k,oc,sc=1){const a=players[s],p=players[v];if(!a||!p||o
  const cl=x=>(x.ch&&x.ch.s)||'tank',RT={tank:[.4,.9],assassin:[.7,.4],support:[.5,.5],esper:[.5,.6]},dd=Math.max(d,1);
  if(k!=='rp'&&k!=='e')a.ug=Math.min(100,(a.ug||0)+dd*RT[cl(a)][0]);
  p.ug=Math.min(100,(p.ug||0)+dd*RT[cl(p)][1]);
- if(p.hp===0){const wn={s:'ブレード',d:'ダッシュ斬撃',w:'光の斬撃',n:'スナイパー',r:'ロケット',p:'衝撃波',rp:'メテオロケット',e:'サイコキャノン'}[k]||'ライフル';p.d++;a.k++;a.rk=(a.rk|0)+1;toAll({t:'kill',a:a.name,b:p.name,w:wn,kid:s});feed(a.name+' ▸ '+p.name);if(s===0){onMyKill();showKillBanner(p.name,wn)}if(v===0){me.killer=a.name+'（'+wn+'）';me.killerId=s}}
+ if(p.hp===0){const wn={s:'ブレード',d:'ダッシュ斬撃',w:'光の斬撃',n:'スナイパー',r:'ロケット',p:'衝撃波',rp:'メテオロケット',e:'サイコキャノン'}[k]||'ライフル';p.d++;a.k++;a.rk=(a.rk|0)+1;toAll({t:'kill',a:a.name,b:p.name,w:wn,kid:s});feed(a.name+' ▸ '+p.name);if(s===0){onMyKill();showKillBanner(p.name,wn)}if(v===0){me.killer=a.name+'（'+wn+'）';me.killerId=s;PST.d++;savePst()}if(a.bot)botSay(a,'kill');if(p.bot)botSay(p,'death')}
  syncSelf();
 }
 function GS(){return{m:G.m,win:G.win,ph:G.ph,t:Math.ceil(G.t),rd:G.rd,sc:G.sc,hist:G.hist||[],msg:G.msg,map:G.map}}
@@ -1303,7 +1319,7 @@ function roundEnd(w){G.ph='end';G.until=Date.now()+4500;const T=k=>G.m==='team'?
  const mvpData={t:'rmvp',over:isMatchOver?1:0,rows};toAll(mvpData);showRoundMvp(mvpData);
  const _foeCnt=Object.values(players).filter(q=>G.m==='team'?q.tm!==(players[0]||{}).tm:q.id!==0).length;const _myAlive=Object.values(players).filter(q=>q.hp>0&&(G.m==='team'?q.tm===(players[0]||{}).tm:q.id===0));if(w>=0&&((players[0]||{}).rk||0)>=_foeCnt&&_foeCnt>=2){V4.aces++;feed('🔥 ACE!! 全敵撃破！')}else if(w>=0&&G.m==='team'&&_myAlive.length===1&&_myAlive[0].id===0&&Object.values(players).filter(q=>q.tm===(players[0]||{}).tm).length>=2){V4.clutches++;feed('⚡ CLUTCH!! 1人残りで勝利！')}
  const top=Object.keys(G.sc).sort((a,b)=>G.sc[b]-G.sc[a])[0];
- if(top!==undefined&&G.sc[top]>=G.win){G.ph='over';over=true;G.msg=T(top)+' の勝利！';toAll({t:'end',w:T(top)});ban(T(top)+' の勝利！');clearTimeout(window._matchResetT);window._matchResetT=setTimeout(resetAll,8000)}}
+ if(top!==undefined&&G.sc[top]>=G.win){G.ph='over';over=true;G.msg=T(top)+' の勝利！';toAll({t:'end',w:T(top)});ban(T(top)+' の勝利！');pstMatchEnd(G.m==='team'?+top===((players[0]||{}).tm|0):+top===0);clearTimeout(window._matchResetT);window._matchResetT=setTimeout(resetAll,8000)}}
 function roundTick(){if(!isHost||!started||isLab||G.ph==='over'||G.ph==='wait')return;G.t=Math.max(0,(G.until-Date.now())/1000);
  if(G.ph==='buy'){if(G.t<=0){G.ph='live';G.until=Date.now()+100000;G.t=100}}
  else if(G.ph==='live'){if(!OD_ORB.spawned&&G.t<=80&&G.t>12){const _oy=groundAt(0,0,10)+1.6;spawnOrb(0,_oy,0);toAll({t:'orb_sp',x:0,y:f2(_oy),z:0});feed('⚡ 中央にオーバーコア出現！ 獲得でULT+45%＆回復＆加速')}
@@ -1517,7 +1533,7 @@ function update(dt){readPad();SK.cd=Math.max(0,SK.cd-dt);SK.oc=Math.max(0,SK.oc-
  const _chR=Math.max(3,(mouseR?4:6+Math.round(me.rec*2+spd*.8+(me.air?6:0)))-(me.crouch?2:0)),_chKey=_chR+(me.crouch?100:0);
  if(_chKey!==_lastChKey){_lastChKey=_chKey;_chEl.style.boxShadow='0 0 0 '+_chR+'px rgba(34,211,238,'+(me.crouch?'.36':'.2')+')'}
  if(!isLab)osTick(dt);
- const fv=(mouseR&&!OS.on)?(me.sp==='sn'?11:50):(SK.hover>0?90:(SK.beam>0?84:(SK.dive>0?88:(me.slide>0?86:(spd>9?80:75)))));
+ const _bf=(AC_PREFS&&AC_PREFS.fov)||75;const fv=(mouseR&&!OS.on)?(me.sp==='sn'?11:50):(SK.hover>0?_bf+15:(SK.beam>0?_bf+9:(SK.dive>0?_bf+13:(me.slide>0?_bf+11:(spd>9?_bf+5:_bf)))));
  if(Math.abs(fv-camera.fov)>.05){camera.fov+=(fv-camera.fov)*Math.min(1,dt*12);camera.updateProjectionMatrix()}
  const _rr=$('rlring'),_rf=$('rlfg');if(_rr&&_rf){if(me.rl&&me.rlAt){_rr.classList.add('on');const p=clamp((performance.now()-me.rlAt)/WEAPONS[curWp].rl,0,1);_rf.setAttribute('stroke-dashoffset',(138.2*(1-p)).toFixed(1))}else _rr.classList.remove('on')}
  const _sb=$('slbar'),_sf=$('slfill');if(_sb&&_sf){if(me.slide>0||me.slideCd>0){_sb.classList.add('on');const p=me.slide>0?me.slide/.52:1-me.slideCd/1.3;_sf.style.transform='scaleX('+clamp(p,0,1).toFixed(2)+')';_sf.style.background=me.slide>0?'linear-gradient(90deg,#facc15,#fb923c)':'linear-gradient(90deg,#22d3ee,#a78bfa)'}else _sb.classList.remove('on')}
@@ -2363,6 +2379,7 @@ $('cv').setAttribute('aria-label','サイバーアリーナの3Dゲーム画面'
  if(saved.q==='low'||saved.q==='high'){$('quality').value=saved.q;try{$('quality').onchange()}catch(e){}}
  applySens(typeof saved.s==='number'?saved.s:1,false);
  slider.oninput=()=>applySens(+slider.value,false);
+ const fovS=$('fov'),fovO=$('fovv');if(fovS){fovS.value=AC_PREFS.fov||75;if(fovO)fovO.textContent=fovS.value;fovS.oninput=()=>{AC_PREFS.fov=clamp(+fovS.value,70,100);if(fovO)fovO.textContent=AC_PREFS.fov;saveAcPrefs()}}
  slider.onchange=save;$('nm').addEventListener('change',save);$('quality').addEventListener('change',save);
  addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;const m={Digit1:.6,Digit2:1,Digit3:1.6}[e.code];if(m&&!e.repeat){applySens(m,true);save()}});
 }
@@ -2886,7 +2903,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('🛠 v4.9 STABLE 起動！ パッド二重修正 / 爆風遮蔽＆距離減衰 / 一時停止タイマー修正 / 裏タブCPU改善'),1200);
+setTimeout(()=>chatSys('🛠 v4.10 起動！ 通算戦績＆称号 / 視野角スライダー / CPUに名前と性格 / リンク共有用OGP追加'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
@@ -2967,9 +2984,12 @@ function botPath(a,e){
  return p;
 }
 const BOT_CLS=['tank','assassin','esper','support'];
+const BOT_NAMES=['レイジ','ノヴァ','カイト','ミラ','ゼロ','ユキ','ドラグ'];
+const BOT_LINES={kill:['ナイス、もらった！','その動き、読めてた','次も来い！','ふふ、計算通り'],death:['ぐっ…やるな','次は負けない！','今のは偶然だ…','リベンジする！']};
+function botSay(a,kind){if(!a||!a.bot||Math.random()>.35)return;const now=Date.now();if(now-(a._chatAt||0)<12000)return;a._chatAt=now;const lines=BOT_LINES[kind]||[];const msg=lines[Math.floor(Math.random()*lines.length)];if(!msg)return;addChat(a.name,msg,G.m==='team'?(a.tm===((players[0]||{}).tm|0)?'ally':'foe'):'');toAll({t:'chat',n:a.name,x:msg,tm:a.tm|0})}
 function spawnBots(){for(const p of Object.values(players))if(p.bot){if(p.mesh){scene.remove(p.mesh);disp(p.mesh)}delete players[p.id]}
  for(let n=0;n<+$('botn').value;n++){const id=100+n,all=Object.values(players),tm=G.m!=='team'?id:all.filter(p=>p.tm===0).length<=all.filter(p=>p.tm===1).length?0:1,[x,z]=(G.m==='ffa'&&G.map==='ring'?FFA_SP:SP)[id%SP.length],cls=BOT_CLS[n%4],hp=ACT[cls].hp;
-  players[id]={id,bot:1,name:'CPU'+(n+1),x,y:0,z,sx:x,sz:z,yaw:0,hp,mhp:hp,k:0,d:0,r:0,tm,ch:chFix({c:n%8,f:n%4,s:cls}),vx:0,vz:0,vy:0,hurt:-9,st:0,ph:Math.random()*6,cd:0,see:0,think:0,path:[],ug:20,dv:false,bHover:0,bPunchT:0,bDive:0,bBeamChg:0,bBeam:0,bBeamTick:0,bDir:null};makeAvatar(players[id])}
+  players[id]={id,bot:1,name:BOT_NAMES[n%BOT_NAMES.length],pers:n%3,x,y:0,z,sx:x,sz:z,yaw:0,hp,mhp:hp,k:0,d:0,r:0,tm,ch:chFix({c:n%8,f:n%4,s:cls}),vx:0,vz:0,vy:0,hurt:-9,st:0,ph:Math.random()*6,cd:0,see:0,think:0,path:[],ug:20,dv:false,bHover:0,bPunchT:0,bDive:0,bBeamChg:0,bBeam:0,bBeamTick:0,bDir:null};makeAvatar(players[id])}
  updateLobbyList()}
 
 function botBroadcastFx(m){handleSkFx(m,false);toAll(m)}
@@ -3041,7 +3061,7 @@ function botTick(){const now=performance.now(),dt=Math.min(.1,(now-botT)/1000),t
   else if(a.vis){
    const c=botNet(BOT_W,botObs(a,{x:e.x,z:e.z,vx:e.vx||0,vz:e.vz||0,hp:e.hp},t));
    a.st=c[0];
-   const pref=cls==='tank'?10:cls==='assassin'?6:17;
+   const pref=Math.max(4,(cls==='tank'?10:cls==='assassin'?6:17)+(a.pers===0?-4:a.pers===1?5:0));
    if(d>pref+3)c[1]=.9;else if(d<pref-3||retreat)c[1]=-.75;
    mx=-fz*c[0]+fx*c[1];mz=fx*c[0]+fz*c[1];jump=c[2]>.55;a.yaw=Math.atan2(-fx,-fz);a.see+=dt}
   else{
