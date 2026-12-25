@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.21</title>
+<title>CYBER ARENA ONLINE v4.22</title>
 <meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
 <meta name="theme-color" content="#090d16">
 <meta property="og:type" content="website">
@@ -492,14 +492,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.21</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.22</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.21</span></div>
- <h1>CYBER ARENA <small>— v4.21 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.22</span></div>
+ <h1>CYBER ARENA <small>— v4.22 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -601,7 +601,7 @@ function domText(id,val){const k='t:'+id;if(domCache[k]===val)return;domCache[k]
 function domHtml(id,val){const k='h:'+id;if(domCache[k]===val)return;domCache[k]=val;const el=$(id);if(el)el.innerHTML=val}
 let LOW_Q=false;
 
-let gun,muz,scene,camera,renderer,solids=[],boxes=[],labSolids=[],labBoxes=[],mapGroup=null,curMapId='cyber',players={},myId=-1,isHost=false,started=false,over=false,banMsg='',peers={},guestDC=null,locked=false,mouseDown=false,sens=.0025,ac;
+let gun,muz,scene,camera,renderer,solids=[],boxes=[],labSolids=[],labBoxes=[],mapGroup=null,curMapId='cyber',players={},myId=-1,isHost=false,started=false,over=false,banMsg='',peers={},guestDC=null,locked=false,noLock=false,mouseDown=false,sens=.0025,ac;
 const me={x:0,z:0,yaw:0,pitch:0,air:false,hp:100,ammo:30,rl:false,lastRs:-1,last:0,y:0,vx:0,vz:0,vy:0,rec:0,flash:0,bob:0,slide:0,slideCd:0,slx:0,slz:0,crouch:false,eyeY:1.6,killer:''},keys={};
 const COL=[0x22d3ee,0xf43f5e,0xfacc15,0x4ade80,0xa78bfa,0xfb923c,0xf472b6,0xe2e8f0],SP=[[0,70],[0,-70],[-22,38],[22,-38],[22,38],[-22,-38],[-30,12],[30,-12]],MAXP=8,TS=[[[0,72],[-20,72],[20,72],[-34,66]],[[0,-72],[20,-72],[-20,-72],[34,-66]]],G={m:'team',win:7,ph:'wait',t:0,rd:0,sc:{},hist:[],msg:'',until:0,map:'cyber'};
 const BOT_CLS=['tank','assassin','esper','support'],BOT_NAMES=['レイジ','ノヴァ','カイト','ミラ','ゼロ','ユキ','ドラグ'];
@@ -1088,7 +1088,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.21';
+const VER='4.22';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1517,11 +1517,12 @@ function hostStart(){Object.assign(players[0],{name:name(),ch:CH,mhp:maxHP(),hp:
  step('CPU生成',spawnBots);
  step('試合開始',startMatch);
  st('');if(!Object.values(players).some(p=>p.bot)&&!Object.keys(peers).length)setTimeout(()=>{if(typeof chatSys==='function')chatSys('CPUは0人設定です。増やすならチャットで /bot 3 と打ってください')},800)}
-$('go').onclick=e=>{if(e.pointerType==='touch')TOUCH=true;if(isHost&&!started){hostStart()}TOUCH?(fs(),setPlay(true)):$('cv').requestPointerLock()};
+$('go').onclick=e=>{if(e.pointerType==='touch')TOUCH=true;if(isHost&&!started){hostStart()}TOUCH?(fs(),setPlay(true)):lockOrFallback()};
 let TOUCH=matchMedia('(pointer:coarse)').matches;
 function fs(){try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();r&&r.catch&&r.catch(()=>{})}catch(e){}}
-function setPlay(on){locked=on;$('menu').style.display=on?'none':'flex';$('tc').hidden=!(on&&TOUCH);if(!on){mouseDown=false;mouseR=false;mouseBtn=false;tjump=false;ax.f=ax.r=0;ax.sprint=false;for(const k in keys)keys[k]=false;me.vx=me.vz=0}if(started){$('go').hidden=false;$('go').textContent='ゲームに戻る';$('st0').hidden=true;$('pl').hidden=true} }
-document.addEventListener('pointerlockchange',()=>setPlay(document.pointerLockElement===$('cv')));
+function setPlay(on){locked=on;$('menu').style.display=on?'none':'flex';$('tc').hidden=!(on&&TOUCH);if(!on){noLock=false;mouseDown=false;mouseR=false;mouseBtn=false;tjump=false;ax.f=ax.r=0;ax.sprint=false;for(const k in keys)keys[k]=false;me.vx=me.vz=0}if(started){$('go').hidden=false;$('go').textContent='ゲームに戻る';$('st0').hidden=true;$('pl').hidden=true} }
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===$('cv'))setPlay(true);else if(!noLock)setPlay(false)});
+function lockOrFallback(){try{const r=$('cv').requestPointerLock();if(r&&r.catch)r.catch(()=>{noLock=true;setPlay(true);st('マウス固定が使えないため、ロックなしモードで開始します（矢印キーでも視点移動できます）')})}catch(e){noLock=true;setPlay(true)}}
 
 // ---------- Input & スライディング ----------
 function triggerSlide(){if(!locked||me.hp<=0||me.air||me.slide>0||me.slideCd>0)return;const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)+ax.f+pad.f,r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+ax.r+pad.r;if(Math.hypot(f,r)<.2)return;const sn=Math.sin(me.yaw),cs=Math.cos(me.yaw),l=Math.hypot(f,r);me.slx=(-sn*f+cs*r)/l;me.slz=(-cs*f-sn*r)/l;me.slide=.52;me.slideCd=1.3;sfx(320,.25)}
@@ -1532,7 +1533,7 @@ addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(documen
  if(e.repeat&&['KeyR','KeyQ','KeyE'].includes(e.code))return;if(e.code==='KeyE')toggleWeapon();if(e.code==='KeyR')reload();if(e.code==='KeyQ')useSkill();if(e.code==='KeyG'&&!e.repeat)smStart();if(e.code==='Digit1')sens=.0015;if(e.code==='Digit2')sens=.0025;if(e.code==='Digit3')sens=.004});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyV')syncAim();if(e.code==='Tab')$('sbov').classList.remove('on')});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 let mouseR=false,mouseBtn=false;const syncAim=()=>{mouseR=mouseBtn||!!keys.KeyV};addEventListener('mousedown',e=>{if(!locked)return;if(e.button===0)mouseDown=true;if(e.button===2){mouseBtn=true;syncAim()}});addEventListener('mouseup',e=>{if(e.button===0)mouseDown=false;if(e.button===2){mouseBtn=false;syncAim()}});addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('mousemove',e=>{if(!locked)return;let dx=e.movementX,dy=e.movementY;if(AC_PREFS.invY)dy=-dy;[dx,dy]=v4AimAssist(dx,dy);const s=sens*(mouseR?(me.sp==='sn'?.25:.6):1);me.yaw-=dx*s;me.pitch=Math.max(-1.5,Math.min(1.5,me.pitch-dy*s))});
+let _lmx=null,_lmy=null;addEventListener('mousemove',e=>{if(!locked){_lmx=e.clientX;_lmy=e.clientY;return}let dx=e.movementX,dy=e.movementY;if(!document.pointerLockElement&&!dx&&!dy&&_lmx!==null){dx=e.clientX-_lmx;dy=e.clientY-_lmy}_lmx=e.clientX;_lmy=e.clientY;if(AC_PREFS.invY)dy=-dy;[dx,dy]=v4AimAssist(dx,dy);const s=sens*(mouseR?(me.sp==='sn'?.25:.6):1);me.yaw-=dx*s;me.pitch=Math.max(-1.5,Math.min(1.5,me.pitch-dy*s))});
 function cancelReload(){if(me.rlTimer){clearTimeout(me.rlTimer);me.rlTimer=0}me.rl=false;me.rlAt=0}
 function reload(){if(OS.on)return osPush();if(!locked||isLab||me.rl||me.ammo===MAG())return;cancelReload();me.rl=true;me.rlAt=performance.now();sfxTone(240,120,.09,'square',.08);me.rlTimer=setTimeout(()=>{me.rlTimer=0;if(!me.rl)return;me.ammo=MAG();me.rl=false;me.rlAt=0;sfxTone(520,880,.11,'triangle',.1)},WEAPONS[curWp].rl)}
 const ray=new THREE.Raycaster();
@@ -1620,7 +1621,7 @@ setInterval(()=>{if(!started)return;
  if(sbHtml!==lastSb){$('sb').innerHTML=sbHtml;lastSb=sbHtml}
 },150);
 let lt=performance.now(),curFps=60,fpsAcc=0,fpsCnt=0;
-function loop(){requestAnimationFrame(loop);if(!locked)readPad();const n=performance.now(),dt=Math.min((n-lt)/1000,.1);lt=n;fpsAcc+=dt;fpsCnt++;if(fpsAcc>=.5){curFps=Math.round(fpsCnt/fpsAcc);fpsAcc=0;fpsCnt=0}if(started){if(locked){update(dt);if(isLab)labTick(dt)}else if(typeof spectate==='function')spectate(dt);rkStep(dt);grStep(dt);tickSbFx(dt);skillStep(dt);}
+function loop(){requestAnimationFrame(loop);if(!locked)readPad();const n=performance.now(),dt=Math.min((n-lt)/1000,.1);lt=n;fpsAcc+=dt;fpsCnt++;if(fpsAcc>=.5){curFps=Math.round(fpsCnt/fpsAcc);fpsAcc=0;fpsCnt=0}if(started){if(locked){if(keys.ArrowLeft)me.yaw+=2.4*dt;if(keys.ArrowRight)me.yaw-=2.4*dt;if(keys.ArrowUp)me.pitch=Math.min(1.5,me.pitch+1.6*dt);if(keys.ArrowDown)me.pitch=Math.max(-1.5,me.pitch-1.6*dt);update(dt);if(isLab)labTick(dt)}else if(typeof spectate==='function')spectate(dt);rkStep(dt);grStep(dt);tickSbFx(dt);skillStep(dt);}
  for(const i in players){const p=players[i];if(p.mesh){const hideDive=!!p.dv&&foe(p);p.mesh.visible=p.hp>0&&!hideDive;let tx=p.x||0,ty=p.y||0,tz=p.z||0,tw=p.yaw||0;const smp=sampleRemote(p,n);
   if(smp){tx=smp[0];ty=smp[1];tz=smp[2];tw=smp[3]}else if(p.pt!==undefined){const ex=Math.min(.06,(n-p.pt)/1000);tx+=(p.nvx||0)*ex;tz+=(p.nvz||0)*ex}
   const mp=p.mesh.position;if(p.snap||!p.mesh.visible||Math.hypot(tx-mp.x,tz-mp.z)>8){mp.set(tx,ty,tz);p.snap=0}else if(smp){mp.set(tx,ty,tz)}else{const k=1-Math.exp(-dt*18);mp.x+=(tx-mp.x)*k;mp.z+=(tz-mp.z)*k;mp.y+=(ty-mp.y)*k}
@@ -2058,7 +2059,7 @@ function labHud(){const n={grid:'グリッドショット',flick:'フリック',
 function endLab(){let best=0;try{const k='best_'+lab.m;best=+localStorage.getItem(k)||0;if(lab.score>best){best=lab.score;localStorage.setItem(k,best)}}catch(e){}
  $('go').hidden=true;const r='結果: スコア '+Math.round(lab.score)+' ／ 精度 '+labAcc()+'% ／ ベスト '+Math.round(best);
  tgs.splice(0).forEach(t=>{scene.remove(t);disp(t)});isLab=false;started=false;$('hud').hidden=true;document.exitPointerLock&&document.exitPointerLock();setPlay(false);$('pl').hidden=false;$('st0').hidden=true;st(r)}
-function startLab(m){tgs.splice(0).forEach(t=>{scene.remove(t);disp(t)});lab={m,t:60,score:0,hit:0,shots:0,on:0,tot:0};isLab=true;started=true;isHost=false;myId=-1;over=false;Object.assign(me,{x:300,z:10,y:0,vx:0,vz:0,yaw:0,pitch:0,hp:maxHP(),ammo:MAG(),rl:false,slide:0});SK.cd=SK.oc=SK.sh=0;labSpawn();$('hud').hidden=false;st('');TOUCH?(fs(),setPlay(true)):$('cv').requestPointerLock()}
+function startLab(m){tgs.splice(0).forEach(t=>{scene.remove(t);disp(t)});lab={m,t:60,score:0,hit:0,shots:0,on:0,tot:0};isLab=true;started=true;isHost=false;myId=-1;over=false;Object.assign(me,{x:300,z:10,y:0,vx:0,vz:0,yaw:0,pitch:0,hp:maxHP(),ammo:MAG(),rl:false,slide:0});SK.cd=SK.oc=SK.sh=0;labSpawn();$('hud').hidden=false;st('');TOUCH?(fs(),setPlay(true)):lockOrFallback()}
 $('bl').onclick=()=>{$('st0').hidden=true;$('pl').hidden=false;st('ドリルを選んでください')};
 $('bk').onclick=()=>{$('pl').hidden=true;$('st0').hidden=false;st('')};
 document.querySelectorAll('#pl [data-m]').forEach(b=>b.onclick=e=>{if(e.pointerType==='touch')TOUCH=true;startLab(b.dataset.m)});
@@ -2443,7 +2444,7 @@ function showResult(title,stats){
  st('');box.scrollIntoView({block:'nearest'});
 }
 const finishLab=endLab;endLab=function(){if(typeof clearSkillFx==='function')clearSkillFx();hideRoundMvp();if($('specbar'))$('specbar').hidden=true;document.body.classList.remove('sk-hover','sk-dive','sk-beam','sk-heal');const stats=[['スコア',Math.round(lab.score)],['精度',labAcc()+'%'],[lab.m==='track'?'追従時間':'命中数',lab.m==='track'?lab.on.toFixed(1)+'s':lab.hit],['プレイ時間','60s']];const title={grid:'GRID SHOT',flick:'FLICK',track:'TRACKING'}[lab.m];finishLab();showResult(title,stats)};
-document.addEventListener('pointerlockerror',()=>{setPlay(false);st('マウス操作を開始できませんでした。「ゲームに戻る」を押して再試行してください。')});
+document.addEventListener('pointerlockerror',()=>{noLock=true;setPlay(true);st('マウス固定が使えないため、ロックなしモードで開始します（矢印キーでも視点移動できます）')});
 addEventListener('keydown',e=>{if(e.code==='Escape'&&locked&&!document.pointerLockElement){e.preventDefault();setPlay(false)}});
 $('cv').setAttribute('aria-label','サイバーアリーナの3Dゲーム画面');
 {
@@ -2992,7 +2993,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('🛠 v4.21 起動！ 部屋作成の不具合を修正。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('🛠 v4.22 起動！ マウス固定が使えない環境でもロックなしモードで遊べます（矢印キー視点）。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
