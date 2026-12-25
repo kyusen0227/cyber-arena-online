@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.14</title>
+<title>CYBER ARENA ONLINE v4.15</title>
 <meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
 <meta name="theme-color" content="#090d16">
 <meta property="og:type" content="website">
@@ -492,14 +492,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.14</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.15</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.14</span></div>
- <h1>CYBER ARENA <small>— v4.14 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.15</span></div>
+ <h1>CYBER ARENA <small>— v4.15 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -1077,7 +1077,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.14';
+const VER='4.15';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1545,9 +1545,29 @@ function shoot(){if(SK.hover>0&&!SK.punchFired)return fireRocketPunch();if(SK.di
  if(hits.size){V4.hits++;v4Hitmarker(anyHd?'#fde047':'#fb7185');$('hm').style.opacity=0;if(anyHd){const _hn=performance.now();_hsStreak=_hn-_lastHsAt<6500?_hsStreak+1:1;_lastHsAt=_hn;if(_hsStreak>=2)showHsStreak(_hsStreak);sfxTone(Math.min(2300,1480+(_hsStreak-1)*120),2150,.09,'sine',.12);if(window.AC_EXT)AC_EXT.rumble(45,.4,.25)}else{sfxTone(1200,900,.05,'triangle',.08);if(window.AC_EXT)AC_EXT.rumble(22,.16,.1)}}
 }
 const STEP=.55,PH=1.8,inXZ=(b,x,z,m)=>x>b.min.x-m&&x<b.max.x+m&&z>b.min.z-m&&z<b.max.z+m;
-const blocked=(x,z,y=0)=>boxes.some(b=>inXZ(b,x,z,.4)&&b.max.y>y+STEP&&b.min.y<y+(me.slide>0||me.crouch?1.15:PH));
-function groundAt(x,z,y){let g=0;for(const b of boxes)if(inXZ(b,x,z,.3)&&b.max.y<=y+STEP&&b.max.y>g)g=b.max.y;return g}
-function ceilAt(x,z,y){let c=1e9;for(const b of boxes)if(inXZ(b,x,z,.3)&&b.min.y>=y+PH-.05&&b.min.y<c)c=b.min.y;return c}
+// 衝突ボックスの空間インデックス（8mセル）。経路探索と衝突判定を軽くする
+let _boxGrid=null,_boxGridKey='',_boxesGen=0;
+function boxCandidates(x,z){
+ const key=G.map+'/'+boxes.length+'/'+_boxesGen;
+ if(key!==_boxGridKey){
+  _boxGridKey=key;_boxGrid=[];
+  for(let i=0;i<14*22;i++)_boxGrid.push([]);
+  const overflow=[];
+  for(const b of boxes){
+   let ix0=Math.floor((b.min.x-2+56)/8),ix1=Math.floor((b.max.x+2+56)/8);
+   let iz0=Math.floor((b.min.z-2+88)/8),iz1=Math.floor((b.max.z+2+88)/8);
+   if(ix1<0||ix0>13||iz1<0||iz0>21){overflow.push(b);continue}
+   ix0=Math.max(0,ix0);ix1=Math.min(13,ix1);iz0=Math.max(0,iz0);iz1=Math.min(21,iz1);
+   for(let ix=ix0;ix<=ix1;ix++)for(let iz=iz0;iz<=iz1;iz++)_boxGrid[ix*22+iz].push(b);
+  }
+  if(overflow.length)for(const cell of _boxGrid)cell.push(...overflow);
+ }
+ const ix=Math.max(0,Math.min(13,Math.floor((x+56)/8))),iz=Math.max(0,Math.min(21,Math.floor((z+88)/8)));
+ return _boxGrid[ix*22+iz];
+}
+const blocked=(x,z,y=0)=>boxCandidates(x,z).some(b=>inXZ(b,x,z,.4)&&b.max.y>y+STEP&&b.min.y<y+(me.slide>0||me.crouch?1.15:PH));
+function groundAt(x,z,y){let g=0;for(const b of boxCandidates(x,z))if(inXZ(b,x,z,.3)&&b.max.y<=y+STEP&&b.max.y>g)g=b.max.y;return g}
+function ceilAt(x,z,y){let c=1e9;for(const b of boxCandidates(x,z))if(inXZ(b,x,z,.3)&&b.min.y>=y+PH-.05&&b.min.y<c)c=b.min.y;return c}
 const _chEl=$('ch'),_scopeEl=$('scope');let _lastChKey=-1,_lastSc=null,_lastChD=null;
 function update(dt){readPad();SK.cd=Math.max(0,SK.cd-dt);SK.oc=Math.max(0,SK.oc-dt);SK.sh=Math.max(0,SK.sh-dt);me.slide=Math.max(0,me.slide-dt);me.slideCd=Math.max(0,me.slideCd-dt);me.crouch=!!(locked&&me.hp>0&&keys.KeyC&&!me.air&&me.slide<=0&&SK.dive<=0);if($('ch'))$('ch').classList.toggle('cr',me.crouch);
  document.body.classList.toggle('sliding',me.slide>0&&started);
@@ -1930,7 +1950,7 @@ function loadMap(id){
  if(!MAPS[id])id='cyber';
  curMapId=id;G.map=id;mapEdgeObj=null;
  if(mapGroup){while(mapGroup.children.length){const o=mapGroup.children[0];mapGroup.remove(o);disp(o)}}
- solids=labSolids.slice();boxes=labBoxes.slice();chests.length=0;pads.length=0;
+ solids=labSolids.slice();boxes=labBoxes.slice();chests.length=0;pads.length=0;_boxesGen++;
  const edgeCol=id==='colosseum'?0xf59e0b:id==='citadel'?0x10b981:id==='ring'?0xe879f9:id==='bridge'?0x38bdf8:0x0ea5e9;
  const byCol=new Map(),edgePos=[];
  const bx=(w,h,d,x,y,z,c)=>{
@@ -2944,7 +2964,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('🛠 v4.14 起動！ CPU戦術アップデート：スライド回避・ガード＆パリィ・ブレード・スモーク・チェスト活用・連携。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('🛠 v4.15 起動！ CPUナビ改善：壁回避・経路探索・スタック脱出・巡回索敵。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
@@ -2983,10 +3003,55 @@ function botObs(a,e,t){const dx=e.x-a.x,dz=e.z-a.z,d=Math.hypot(dx,dz)||.01,fx=d
 // ---------- CPU（移動はルール、撃ち合いは学習済みネット） ----------
 const BOT_W=[1.451,0.061,0.459,-0.357,0.403,-0.452,0.044,0.164,-0.513,0.509,-0.172,0.463,0.83,1.154,0.623,-0.095,0.064,-0.293,-0.154,-0.796,0.762,-0.002,-0.705,0.401,-0.074,0.103,-0.427,0.174,-0.071,-0.906,0.183,0.052,-0.39,0.604,-0.246,-0.096,0.017,-0.909,-0.502,-0.419,0.079,-0.454,0.281,0.75,0.102,0.138,0.828,-0.404,-0.806,-0.398,-0.891,0.206,-0.249,0.467,-0.203,-0.759,0.421,1.192,0.45,0.363,-0.89,-0.57,-0.008,-0.077,-0.668,0.206,0.125,-0.433,-0.016,-0.119,0.305,0.62,-0.716,-0.053,-0.28,-0.913,0.718,-0.101,-0.629,0.005,1.054,0.803,0.12,0.263,0.23,0.091,0.193,-1.285,0.587,0.236,0.282,-0.281,-0.156,0.346,0.061,0.444,0.432,0.009,-0.062,0.511,-0.632,0.479,0.035,-0.663,0.067,-0.203,0.13],BOT_LV=[[3,.05,.55,.7,5.5],[5,.035,.4,.4,6.5],[7,.025,.3,.25,7]];
 const _seeO=new THREE.Vector3(),_seeD=new THREE.Vector3(),_seeH=new THREE.Vector3(),_seeR=new THREE.Ray(_seeO,_seeD);
-function botBlocked(x,z,y){
- const _bz=G.map==='ring'?47:79;if(x<-47||x>47||z<-_bz||z>_bz)return true;
- for(let i=0;i<boxes.length;i++){const b=boxes[i];if(x>b.min.x-.3&&x<b.max.x+.3&&z>b.min.z-.3&&z<b.max.z+.3&&b.max.y>y+STEP&&b.min.y<y+PH)return true}
+// ===== CPUナビゲーション =====
+function botBlocked(x,z,y,rad){
+ rad=rad===undefined?.42:rad;
+ const _bz=(G.map==='ring'?47.4:79.4);if(x<-47.4||x>47.4||z<-_bz||z>_bz)return true;
+ const cand=boxCandidates(x,z);for(let i=0;i<cand.length;i++){const b=cand[i];if(x>b.min.x-rad&&x<b.max.x+rad&&z>b.min.z-rad&&z<b.max.z+rad&&b.max.y>y+STEP&&b.min.y<y+PH)return true}
  return false;
+}
+function botClearance(x,z,y){
+ const _bz=(G.map==='ring'?47.4:79.4);let best=Math.min(47.4-Math.abs(x),_bz-Math.abs(z));
+ const cand=boxCandidates(x,z);for(let i=0;i<cand.length;i++){const b=cand[i];if(b.max.y<=y+STEP||b.min.y>=y+PH)continue;
+  const dx=Math.max(b.min.x-x,0,x-b.max.x),dz=Math.max(b.min.z-z,0,z-b.max.z);
+  if(dx===0&&dz===0)return 0;
+  const d=Math.hypot(dx,dz);if(d<best)best=d}
+ return best;
+}
+function botFree(x,z,y,rad){return !botBlocked(x,z,y,rad===undefined?.5:rad)}
+function botLineClear(x0,z0,x1,z1,y,rad){
+ const dist=Math.hypot(x1-x0,z1-z0);if(dist<.01)return true;
+ const steps=Math.max(1,Math.ceil(dist/.45));let sy=y||0;
+ for(let i=1;i<=steps;i++){const k=i/steps,px=x0+(x1-x0)*k,pz=z0+(z1-z0)*k;
+  sy=groundAt(px,pz,sy);
+  if(botBlocked(px,pz,sy,rad===undefined?.5:rad))return false}
+ return true;
+}
+function botNearestFree(x,z,y,rad){
+ rad=rad===undefined?.52:rad;
+ if(botFree(x,z,y,rad))return[x,z];
+ // 大きな建物の中など、壁の内側にいる場合は一番近い面の外へ出す
+ let exit=null,ed=1e9;
+ for(const b of boxCandidates(x,z)){
+  if(b.max.y<=y+STEP||b.min.y>=y+PH)continue;
+  if(x<=b.min.x-rad||x>=b.max.x+rad||z<=b.min.z-rad||z>=b.max.z+rad)continue;
+  for(const c of[[b.min.x-rad-.06,z],[b.max.x+rad+.06,z],[x,b.min.z-rad-.06],[x,b.max.z+rad+.06]]){
+   const dd=Math.hypot(c[0]-x,c[1]-z);
+   if(dd<ed&&botFree(c[0],c[1],y,rad)){ed=dd;exit=c}
+  }
+ }
+ if(exit)return exit;
+ let best=null,bs=1e9;
+ for(const r of[.7,1.2,1.8,2.6,3.6,5,7,9,12])for(let i=0;i<16;i++){
+  const an=i/16*Math.PI*2+r,nx=x+Math.cos(an)*r,nz=z+Math.sin(an)*r;
+  if(!botFree(nx,nz,y,rad))continue;
+  const sc=r-Math.min(botClearance(nx,nz,y),1.5)*.25;
+  if(sc<bs){bs=sc;best=[nx,nz]}}
+ return best||[x,z];
+}
+function botDirFree(a,dx,dz,dist){
+ const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;
+ return botLineClear(a.x,a.z,a.x+dx*(dist||1.9),a.z+dz*(dist||1.9),a.y,.45);
 }
 function sees(a,b){
  _seeO.set(a.x,(a.y||0)+1.6,a.z);
@@ -2996,33 +3061,164 @@ function sees(a,b){
  for(let i=0;i<boxes.length;i++)if(_seeR.intersectBox(boxes[i],_seeH)&&_seeH.distanceTo(_seeO)<L)return false;
  return true;
 }
-let _pathBudget=0;
+let _pathBudget=0,_navCache=new Map(),_navCacheKey='';
+function navCell(i,j,y){
+ const key=G.map+'/'+boxes.length+'/'+_boxesGen;
+ if(key!==_navCacheKey){_navCacheKey=key;_navCache.clear()}
+ const k=((i+64)*256+(j+128))*128+(Math.round(y*10)+50);
+ let c=_navCache.get(k);
+ if(!c){const near=botBlocked(i,j,y,.85);c={blocked:near?botBlocked(i,j,y,.46):false,near,ground:groundAt(i,j,y)};_navCache.set(k,c)}
+ return c;
+}
 function botPath(a,e){
- const cell=v=>Math.round(v-.25);
- const key=(i,j,y)=>((i+64)&127)|(((j+96)&255)<<7)|(((Math.round(y*2)+8)&31)<<15);
- const si=cell(a.x),sj=cell(a.z),sy=a.y||0,gi=cell(e.x),gj=cell(e.z),gy=e.y||0;
- const hFun=(i,j,y)=>Math.hypot(i-gi,j-gj)+Math.abs(y-gy)*4;
- const s={i:si,j:sj,y:sy,g:0,f:hFun(si,sj,sy),p:null};
- const heap=[s],seen=new Map([[key(si,sj,sy),0]]);
- let best=s,bd=hFun(si,sj,sy),exp=0;
- const push=n=>{let k=heap.length;heap.push(n);while(k>0){const pr=(k-1)>>1;if(heap[pr].f<=heap[k].f)break;[heap[pr],heap[k]]=[heap[k],heap[pr]];k=pr}};
- const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let k=0,len=heap.length;while(true){let l=k*2+1,r=l+1,m=k;if(l<len&&heap[l].f<heap[m].f)m=l;if(r<len&&heap[r].f<heap[m].f)m=r;if(m===k)break;[heap[m],heap[k]]=[heap[k],heap[m]];k=m}}return top};
- while(heap.length&&exp<600){
+ const dy=e.y||0,safe=botNearestFree(e.x,e.z,dy,.5);
+ const dest={x:safe[0],z:safe[1],y:dy};
+ a._pathExp=0;a._pathReached=false;
+ if(Math.abs(dest.y-(a.y||0))<1.25&&botLineClear(a.x,a.z,dest.x,dest.z,a.y,.5)){a._pathReached=true;return[[dest.x,dest.z,dest.y]]}
+ const step=Math.hypot(dest.x-a.x,dest.z-a.z)>38?2:1;
+ const si=Math.round(a.x/step)*step,sj=Math.round(a.z/step)*step,sy=a.y||0,gy=dest.y;
+ const hFun=(i,j,y)=>{const dx=Math.abs(i-dest.x),dz=Math.abs(j-dest.z);return Math.max(dx,dz)+.414*Math.min(dx,dz)+(y<gy?(gy-y)*10:(y-gy)*.8)};
+ const s={i:si,j:sj,y:sy,g:0,h:hFun(si,sj,sy),f:hFun(si,sj,sy),p:null};
+ const heap=[s],seen=new Map([[((si/step+64)*256+(sj/step+128))*64+(Math.round(sy*5)+25),0]]);
+ let best=s,bd=hFun(si,sj,sy),exp=0,reached=false;
+ const cap=step>1?1700:Math.max(900,Math.min(2200,700+Math.hypot(dest.x-a.x,dest.z-a.z)*28));
+ const less=(a,b)=>a.f<b.f||(a.f===b.f&&a.h<b.h);
+ const push=n=>{let k=heap.length;heap.push(n);while(k>0){const pr=(k-1)>>1;if(!less(heap[k],heap[pr]))break;[heap[pr],heap[k]]=[heap[k],heap[pr]];k=pr}};
+ const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let k=0,len=heap.length;while(true){let l=k*2+1,r=l+1,m=k;if(l<len&&less(heap[l],heap[m]))m=l;if(r<len&&less(heap[r],heap[m]))m=r;if(m===k)break;[heap[m],heap[k]]=[heap[k],heap[m]];k=m}}return top};
+ const DIRS=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
+ while(heap.length&&exp<cap){
   const n=pop();exp++;
-  const d=Math.hypot(n.i+.25-e.x,n.j+.25-e.z)+Math.abs(n.y-gy)*4;
-  if(d<bd){bd=d;best=n;if(d<2)break}
-  const ng=n.g+1;
-  for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){
-   const ni=n.i+u,nj=n.j+v,wx=ni+.25,wz=nj+.25;
-   if(botBlocked(wx,wz,n.y))continue;
-   const ny=groundAt(wx,wz,n.y),nk=key(ni,nj,ny),prev=seen.get(nk);
+  const dd=Math.hypot(n.i-dest.x,n.j-dest.z)+(n.y<gy?(gy-n.y)*10:(n.y-gy)*.8);
+  if(dd<bd){bd=dd;best=n}
+  if(Math.hypot(n.i-dest.x,n.j-dest.z)<1.35+step*.6&&Math.abs(n.y-gy)<1.3&&botLineClear(n.i,n.j,dest.x,dest.z,n.y,.48)){best=n;reached=true;break}
+  for(const[u,v,bc]of DIRS){
+   const ni=n.i+u*step,nj=n.j+v*step,cost=bc*step,cell=navCell(ni,nj,n.y);
+   let ny=cell.ground;
+   if(cell.blocked){
+    // 階段の段差や低い段差でセルが塞がる場合は、登れる高さなら通す
+    const cg=groundAt(ni,nj,n.y+1.1);
+    if(cg<=n.y+.4||cg>n.y+(step>1?1.15:.85)||botBlocked(ni,nj,cg,.46))continue;
+    ny=cg;
+   }
+   if(u&&v&&(navCell(n.i+u*step,n.j,n.y).blocked||navCell(n.i,n.j+v*step,n.y).blocked))continue;
+   if(n.y-ny>5.5)continue;
+   if(ny!==n.y&&navCell(ni,nj,ny).blocked)continue;
+   const ng=n.g+cost+(cell.near?.3*step:0)+Math.max(0,n.y-ny)*.12+Math.max(0,ny-n.y)*.4+Math.max(0,gy-ny)*.05*step;
+   const nk=((ni/step+64)*256+(nj/step+128))*64+(Math.round(ny*5)+25),prev=seen.get(nk);
    if(prev!==undefined&&prev<=ng)continue;
    seen.set(nk,ng);
-   push({i:ni,j:nj,y:ny,g:ng,f:ng+hFun(ni,nj,ny),p:n});
+   const hh=hFun(ni,nj,ny);push({i:ni,j:nj,y:ny,g:ng,h:hh,f:ng+hh*1.3,p:n});
   }
  }
- const p=[];for(let n=best;n&&n!==s;n=n.p)p.unshift([n.i+.25,n.j+.25]);
- return p;
+ a._pathExp=exp;a._pathReached=reached;a._pathBestDist=bd;
+ const raw=[];for(let n=best;n&&n!==s;n=n.p)raw.unshift([n.i,n.j,n.y]);
+ if(reached||botLineClear(best.i,best.j,dest.x,dest.z,best.y,.48))raw.push([dest.x,dest.z,dest.y]);
+ if(!raw.length)return[];
+ // 方向転換点だけ残して滑らかに（追従時の先読みで角を切る）
+ const out=[];let pd=null;
+ for(let i=0;i<raw.length;i++){
+  if(i===raw.length-1){out.push(raw[i]);break}
+  const dx=Math.sign(raw[i+1][0]-raw[i][0]),dz=Math.sign(raw[i+1][1]-raw[i][1]),dir=dx+','+dz;
+  if(i===0||dir!==pd||i%6===0)out.push(raw[i]);
+  pd=dir;
+ }
+ while(out.length>1&&Math.hypot(out[0][0]-a.x,out[0][1]-a.z)<2.4&&botLineClear(a.x,a.z,out[1][0],out[1][1],a.y,.48))out.shift();
+ return out;
+}
+// 壁回避ステアリング: 進みたい方向が塞がれていたら左右どちらか空いている方へ寄せる
+function botSteer(a,mx,mz,all,strong){
+ const len=Math.hypot(mx,mz);if(len<.05)return[0,0];
+ const dx=mx/len,dz=mz/len,look=strong?1.9:1.25;
+ const probeFree=(ux,uz)=>botLineClear(a.x,a.z,a.x+ux*look,a.z+uz*look,a.y,.5);
+ let crowd=false;
+ if(all)for(const q of all){if(q===a||q.hp<=0||Math.abs((q.y||0)-(a.y||0))>1.6)continue;
+  const qd=Math.hypot(q.x-a.x,q.z-a.z);if(qd<1.05&&((q.x-a.x)*dx+(q.z-a.z)*dz)/(qd||1)>.65){crowd=true;break}}
+ if(probeFree(dx,dz)&&!crowd&&(!strong||botClearance(a.x+dx*look,a.z+dz*look,a.y)>.38))return[mx,mz];
+ let best=null,bs=-1e9;
+ for(const off of[0,.3,-.3,.6,-.6,.95,-.95,1.35,-1.35,1.8,-1.8,2.4,-2.4,3.14]){
+  const c=Math.cos(off),s=Math.sin(off),ux=dx*c-dz*s,uz=dx*s+dz*c;
+  let sc=(ux*dx+uz*dz)*2.3;
+  if(!botLineClear(a.x,a.z,a.x+ux*look,a.z+uz*look,a.y,.5)){
+   if(botLineClear(a.x,a.z,a.x+ux*1.25,a.z+uz*1.25,a.y,.5))sc-=1.2;
+   else if(botLineClear(a.x,a.z,a.x+ux*.65,a.z+uz*.65,a.y,.5))sc-=2.6;
+   else sc-=4.2;
+  }
+  sc+=Math.min(botClearance(a.x+ux*look,a.z+uz*look,a.y),1.4)*.55;
+  if(off!==0)sc+=Math.sign(off)===(a.avoidSide||1)?.18:-.1;
+  if(all)for(const q of all){if(q===a||q.hp<=0||Math.abs((q.y||0)-(a.y||0))>1.6)continue;
+   if(Math.hypot(q.x-(a.x+ux*.85),q.z-(a.z+uz*.85))<.85)sc-=1.1}
+  if(sc>bs){bs=sc;best=[ux,uz,off]}
+ }
+ if(best[2]!==0)a.avoidSide=Math.sign(best[2]);
+ const mag=Math.min(1,len);
+ return[best[0]*mag,best[1]*mag];
+}
+function botRequestNav(a,dest,key,t){
+ const moved=a.navDest?Math.hypot(dest.x-a.navDest[0],dest.z-a.navDest[1]):1e9;
+ if(a.navKey===key&&a.path&&a.path.length&&moved<3.5&&t-(a.navAt||0)<1.8)return true;
+ if(a.navKey===key&&(!a.path||!a.path.length)&&t-(a.navAt||0)<1.1)return false;
+ if(_pathBudget<=0)return !!(a.path&&a.path.length&&a.navKey===key);
+ a.path=botPath(a,dest);
+ _pathBudget-=Math.max(250,a._pathExp||250);
+ a.navKey=key;a.navDest=[dest.x,dest.z,dest.y||0];a.navAt=t;
+ return a.path.length>0;
+}
+function botFollowNav(a,all,t){
+ while(a.path&&a.path.length){
+  const w=a.path[0],dist=Math.hypot(w[0]-a.x,w[1]-a.z);
+  if(dist<.55&&Math.abs((w[2]||0)-a.y)<1.0){a.path.shift();continue}
+  if(a.path.length>1&&dist<3.4&&t>(a.lookT||0)){
+   a.lookT=t+.22;
+   const w2=a.path[1];
+   if(Math.abs((w2[2]||0)-a.y)<.65&&botLineClear(a.x,a.z,w2[0],w2[1],a.y,.48)){a.path.shift();continue}
+  }
+  const mv=botSteer(a,(w[0]-a.x)/dist,(w[1]-a.z)/dist,all,true);
+  if(!a.vis)a.yaw=Math.atan2(-mv[0],-mv[1]);
+  return mv;
+ }
+ return null;
+}
+// 目的地へ移動: 直線で行ければ直進、壁があれば経路探索、探索待ちでも回避しながら進む（止まらない）
+function botNavTo(a,dest,key,t,all){
+ let dx=dest.x,dz=dest.z;const dy=dest.y||0;
+ if(!botFree(dx,dz,dy,.5)){const sf=botNearestFree(dx,dz,dy,.5);dx=sf[0];dz=sf[1]}
+ const dist=Math.hypot(dx-a.x,dz-a.z)||1;
+ const havePath=a.path&&a.path.length&&a.navKey===key;
+ if(!havePath){
+  if(a.lineKey!==key||t>(a.lineT||0)){
+   a.lineKey=key;a.lineT=t+.3;
+   a.lineClear=Math.abs(dy-(a.y||0))<1.25&&botLineClear(a.x,a.z,dx,dz,a.y,.5);
+  }
+  if(a.lineClear){
+   const mv=botSteer(a,(dx-a.x)/dist,(dz-a.z)/dist,all,true);
+   if(!a.vis)a.yaw=Math.atan2(-mv[0],-mv[1]);
+   return mv;
+  }
+ }
+ if(botRequestNav(a,{x:dx,z:dz,y:dy},key,t)){
+  const mv=botFollowNav(a,all,t);
+  if(mv)return mv;
+ }
+ const mv=botSteer(a,(dx-a.x)/dist,(dz-a.z)/dist,all,true);
+ if(!a.vis)a.yaw=Math.atan2(-mv[0],-mv[1]);
+ return mv;
+}
+function botPatrolPoint(a,t,all){
+ if(a.role==='support'&&G.m==='team'){
+  let ally=null,ad=1e9;
+  for(const q of all)if(q!==a&&q.hp>0&&q.tm===a.tm){const dd=Math.hypot(q.x-a.x,q.z-a.z);if(dd<ad){ad=dd;ally=q}}
+  if(ally&&ad>7)return{x:ally.x,z:ally.z,y:ally.y||0,r:3.5,kind:'patrol-ally'};
+ }
+ if(a.patrolPt&&t<(a.patrolUntil||0)&&Math.hypot(a.patrolPt.x-a.x,a.patrolPt.z-a.z)>2)return a.patrolPt;
+ const sz=(a.sz||a.z)>=0?1:-1;
+ const lane=a.role==='flanker'?(a.id%2?-27:27):a.role==='anchor'?(a.pers===1?-15:15):a.role==='support'?(a.id%2?-10:10):((a.id%3)-1)*8;
+ const zs=[sz*40,sz*18,0,-sz*20,-sz*40,0];
+ const stage=a.patrolStage||0;
+ const x=lane+((a.id*7)%9-4),z=zs[stage%zs.length];
+ const sf=botNearestFree(x,z,0,.52);
+ a.patrolPt={x:sf[0],z:sf[1],y:0,r:2,kind:'patrol'};
+ a.patrolUntil=t+10;a.patrolStage=stage+1;
+ return a.patrolPt;
 }
 const BOT_CLS=['tank','assassin','esper','support'];
 const BOT_NAMES=['レイジ','ノヴァ','カイト','ミラ','ゼロ','ユキ','ドラグ'];
@@ -3032,7 +3228,7 @@ function botHear(sid,x,z){if(!isHost)return;const now=performance.now()/1000;if(
  const sh=players[sid];for(const q of Object.values(players)){if(!q.bot||q.id===sid||q.hp<=0||q.vis)continue;
   if(sh&&G.m==='team'&&q.tm===sh.tm)continue;
   if(Math.hypot(q.x-x,q.z-z)>40)continue;
-  q.investigate=[x+(Math.random()-.5)*7,z+(Math.random()-.5)*7];q.lastSeen=q.investigate;q.lastSeenT=now;q.think=0}}
+  q.investigate=[x+(Math.random()-.5)*7,z+(Math.random()-.5)*7];q.lastSeen=q.investigate;q.lastSeenY=sh?sh.y||0:0;q.lastSeenT=now;q.navKey=null;q.path=[];q.searchPt=null;q.searchTry=0}}
 function botSay(a,kind){if(!a||!a.bot||Math.random()>.35)return;const now=Date.now();if(now-(a._chatAt||0)<12000)return;a._chatAt=now;const lines=BOT_LINES[kind]||[];const msg=lines[Math.floor(Math.random()*lines.length)];if(!msg)return;addChat(a.name,msg,G.m==='team'?(a.tm===((players[0]||{}).tm|0)?'ally':'foe'):'');toAll({t:'chat',n:a.name,x:msg,tm:a.tm|0})}
 function spawnBots(){for(const p of Object.values(players))if(p.bot){if(p.mesh){scene.remove(p.mesh);disp(p.mesh)}delete players[p.id]}
  for(let n=0;n<+$('botn').value;n++){const id=100+n,all=Object.values(players),tm=G.m!=='team'?id:all.filter(p=>p.tm===0).length<=all.filter(p=>p.tm===1).length?0:1,[x,z]=(G.m==='ffa'&&G.map==='ring'?FFA_SP:SP)[id%SP.length],cls=BOT_CLS[n%4],hp=ACT[cls].hp;
@@ -3040,7 +3236,30 @@ function spawnBots(){for(const p of Object.values(players))if(p.bot){if(p.mesh){
  updateLobbyList()}
 
 function botBroadcastFx(m){handleSkFx(m,false);toAll(m)}
-function botFindCover(a,e){let best=null,bd=1e9;for(const b of boxes){if(b.max.y<1.8||b.max.y>8)continue;const cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2,dist=Math.hypot(cx-a.x,cz-a.z);if(dist>22||dist<2)continue;const dx=cx-e.x,dz=cz-e.z,L=Math.hypot(dx,dz)||1,sx=cx+dx/L*2.2,sz=cz+dz/L*2.2;if(!botBlocked(sx,sz,a.y)&&dist<bd){bd=dist;best=[sx,sz]}}return best}
+function botFindCover(a,e){
+ const cand=[];
+ for(const b of boxes){
+  const bh=b.max.y-b.min.y;
+  if(bh<1.6||b.max.y>8||b.min.y>a.y+1.2)continue;
+  const cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2;
+  const dist=Math.hypot(cx-a.x,cz-a.z);if(dist>24||dist<1.5)continue;
+  const dx=cx-e.x,dz=cz-e.z,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L;
+  const hx=(b.max.x-b.min.x)/2,hz=(b.max.z-b.min.z)/2;
+  const ext=Math.abs(ux)*hx+Math.abs(uz)*hz+.85;
+  for(const lat of[-2.2,-1.1,0,1.1,2.2]){
+   const sx=cx+ux*ext-uz*lat,sz=cz+uz*ext+ux*lat;
+   if(!botFree(sx,sz,a.y,.55))continue;
+   cand.push([Math.hypot(sx-a.x,sz-a.z)-Math.min(botClearance(sx,sz,a.y),1.5)*.4,sx,sz]);
+  }
+ }
+ cand.sort((p,q)=>p[0]-q[0]);
+ let best=null,bs=1e9;
+ for(const[sc0,sx,sz]of cand.slice(0,14)){
+  const sc=sc0+(sees(e,{x:sx,y:a.y,z:sz})?9:0);
+  if(sc<bs){bs=sc;best=[sx,sz]}
+ }
+ return best;
+}
 function botTrySkill(a,e,d,all){
  if((a.ug||0)<100)return;
  const _sayUlt=()=>botSay(a,'ult');
@@ -3058,10 +3277,11 @@ function botTrySkill(a,e,d,all){
 
 let botT=performance.now();
 function botTick(){const now=performance.now(),dt=Math.min(.1,(now-botT)/1000),t=now/1000;botT=now;if(!isHost||!started||isLab)return;
- const all=Object.values(players);_pathBudget=1;for(const p of all){if(p.px!==undefined&&!p.bot){p.vx=(p.x-p.px)/dt||0;p.vz=(p.z-p.pz)/dt||0}p.px=p.x;p.pz=p.z}
+ const all=Object.values(players);_pathBudget=1800;for(const p of all){if(p.px!==undefined&&!p.bot){p.vx=(p.x-p.px)/dt||0;p.vz=(p.z-p.pz)/dt||0}p.px=p.x;p.pz=p.z}
+ const bots=all.filter(p=>p.bot);if(bots.length>1){const rot=(botTick._n=(botTick._n||0)+1)%bots.length;bots.push(...bots.splice(0,rot))}
  const botLv=+$('botlv').value;const[lag,noise,cool,react,baseSpd]=BOT_LV[botLv];
- for(const a of all){if(!a.bot)continue;
-  if(a.lr!==a.r){a.lr=a.r;a.x=a.sx;a.z=a.sz;a.y=a.vx=a.vz=a.vy=0;a.path=[];a.ax=null;a.dv=false;a.bHover=a.bDive=a.bBeamChg=a.bBeam=0;a.bDir=null;a.bMode='strafe';a.bSlideT=a.bGuardT=a.bMeleeT=a.bDashT=a.bCrouchT=a.bAdsT=a.bReloadT=0;a.bActCd=a.bGuardCd=a.bMeleeCd=a.bDashCd=a.bSmokeCd=0;a.wp=0;a.gd=false;a.sl=0;a.cr=0;a.lastSeen=null;a.investigate=null;a.searchPt=null;a.coverPt=null;a.justHurt=false;a.bJump=false;a.bAmmo=WEAPONS[(a.ch&&a.ch.w)||'rifle'].mag;a.burstLeft=4;a.bSmoke=((a.ch&&a.ch.s)==='support'||(a.ch&&a.ch.s)==='assassin')?1:0}
+ for(const a of bots){
+  if(a.lr!==a.r){a.lr=a.r;a.x=a.sx;a.z=a.sz;a.y=a.vx=a.vz=a.vy=0;a.path=[];a.ax=null;a.dv=false;a.bHover=a.bDive=a.bBeamChg=a.bBeam=0;a.bDir=null;a.bMode='strafe';a.bSlideT=a.bGuardT=a.bMeleeT=a.bDashT=a.bCrouchT=a.bAdsT=a.bReloadT=0;a.bActCd=a.bGuardCd=a.bMeleeCd=a.bDashCd=a.bSmokeCd=0;a.wp=0;a.gd=false;a.sl=0;a.cr=0;a.lastSeen=null;a.investigate=null;a.searchPt=null;a.coverPt=null;a.navKey=null;a.navDest=null;a.patrolPt=null;a.patrolStage=0;a.recoverT=0;a.detourPt=null;a.stuckLv=0;a.progX=undefined;a.progZ=undefined;a.intendAcc=0;a.progTime=0;a.scrapeT=0;a.avoidSide=a.id%2?1:-1;a.retreatPt=null;a.justHurt=false;a.bJump=false;a.bAmmo=WEAPONS[(a.ch&&a.ch.w)||'rifle'].mag;a.burstLeft=4;a.bSmoke=((a.ch&&a.ch.s)==='support'||(a.ch&&a.ch.s)==='assassin')?1:0}
   if(a.hp<=0||G.ph!=='live')continue;if(a.hp<a.ohp){a.hurt=t;a.justHurt=true;if(a.hp/(a.mhp||100)<.35)botSay(a,'low')}a.ohp=a.hp;
   const cls=(a.ch&&a.ch.s)||'tank',hr=a.hp/(a.mhp||100);let spd=baseSpd*ACT[cls].spd*(a.dv?1.35:1);
   // 自然ゲージ上昇
@@ -3098,11 +3318,9 @@ function botTick(){const now=performance.now(),dt=Math.min(.1,(now-botT)/1000),t
      const tp=new THREE.Vector3(q.x,(q.y||0)+1.1,q.z).sub(o),pr=tp.dot(a.bDir);
      if(pr>0&&pr<100&&tp.sub(a.bDir.clone().multiplyScalar(pr)).length()<2.1)applyHit(a.id,q.id,0,'e',0)}}}
 
-  if(t>a.think){a.vis=d<45&&sees(a,e);
-   if(a.vis){a.lastSeen=[e.x,e.z];a.lastSeenT=t;a.investigate=null;a.path=[];a.think=t+.45+Math.random()*.25}
-   else if(_pathBudget>0){_pathBudget--;const tp=a.investigate||a.lastSeen;const dest=tp?{x:tp[0],z:tp[1],y:e.y||0}:e;a.path=botPath(a,dest);a.think=t+.65+Math.random()*.35}
-   else a.think=t+.06;
-   botTrySkill(a,e,d,all)}
+  if(t>(a.visT||0)){a.visT=t+.16;const seen=d<55&&sees(a,e);a.vis=seen&&d<45;
+   if(seen){a.lastSeen=[e.x,e.z];a.lastSeenY=e.y||0;a.lastSeenT=t;a.investigate=null}}
+  if(t>a.think){a.think=t+.5+Math.random()*.3;botTrySkill(a,e,d,all)}
 
   // ---- 戦術レイヤー: アクションのタイマーと発動判定 ----
   {const _pm=a.bMeleeT||0,_pd=a.bDashT||0,_pr=a.bReloadT||0;
@@ -3115,11 +3333,11 @@ function botTick(){const now=performance.now(),dt=Math.min(.1,(now-botT)/1000),t
     if(botLv>0&&a.bActCd<=0&&Math.random()<.35+botLv*.2){
      const r=Math.random();
      if(d<8&&r<.3&&a.bGuardCd<=0){a.bGuardT=.5;a.gdAt=performance.now();a.bGuardCd=3.2}
-     else if(r<.75){a.bSlideT=.45;a.bMoveX=-fz*a.strafeDir-fx*.3;a.bMoveZ=fx*a.strafeDir-fz*.3;const L=Math.hypot(a.bMoveX,a.bMoveZ)||1;a.bMoveX/=L;a.bMoveZ/=L;a.bActCd=2.8}
+     else if(r<.75){let sx=-fz*a.strafeDir-fx*.3,sz=fx*a.strafeDir-fz*.3;if(!botDirFree(a,sx,sz,1.7)){a.strafeDir*=-1;sx=-fz*a.strafeDir-fx*.3;sz=fx*a.strafeDir-fz*.3}if(botDirFree(a,sx,sz,1.2)){a.bSlideT=.45;const L=Math.hypot(sx,sz)||1;a.bMoveX=sx/L;a.bMoveZ=sz/L;a.bActCd=2.8}else a.bJump=true}
      else{a.bJump=true;a.strafeDir*=-1;a.bActCd=2.2}}}
    // エスパービーム回避
    const beamThreat=(e.bot&&e.bBeamChg>0)||(e.id===0&&typeof SK!=='undefined'&&SK.beamChg>0);
-   if(beamThreat&&a.vis&&botLv>0&&a.bActCd<=0&&Math.random()<.7){a.bSlideT=.45;a.bMoveX=-fz*a.strafeDir;a.bMoveZ=fx*a.strafeDir;a.bActCd=2.8}
+   if(beamThreat&&a.vis&&botLv>0&&a.bActCd<=0&&Math.random()<.7){if(!botDirFree(a,-fz*a.strafeDir,fx*a.strafeDir,1.7))a.strafeDir*=-1;if(botDirFree(a,-fz*a.strafeDir,fx*a.strafeDir,1.2)){a.bSlideT=.45;a.bMoveX=-fz*a.strafeDir;a.bMoveZ=fx*a.strafeDir;a.bActCd=2.8}}
    // モード決定（間隔を置いて再評価）
    if(t>(a.decT||0)){a.decT=t+(botLv===2?1.1:botLv===1?1.5:2.1)+Math.random()*.8;
     if(Math.random()<.45)a.strafeDir*=-1;
@@ -3143,11 +3361,13 @@ function botTick(){const now=performance.now(),dt=Math.min(.1,(now-botT)/1000),t
      launchGrenade(p0,v0,true);toAll({t:'gr',a:p0,v:v0})}
     // 突入スライディング
     if(a.vis&&d>7&&d<16&&(a.bMode==='push'||a.bMode==='flank')&&a.bActCd<=0&&botLv>0&&Math.random()<.45){
-     a.bSlideT=.45;a.bMoveX=fx-fz*a.strafeDir*.4;a.bMoveZ=fz+fx*a.strafeDir*.4;const L=Math.hypot(a.bMoveX,a.bMoveZ)||1;a.bMoveX/=L;a.bMoveZ/=L;a.bActCd=2.8}}
+     let sx=fx-fz*a.strafeDir*.4,sz=fz+fx*a.strafeDir*.4;
+     if(!botDirFree(a,sx,sz,2.1)){a.strafeDir*=-1;sx=fx-fz*a.strafeDir*.4;sz=fz+fx*a.strafeDir*.4}
+     if(botDirFree(a,sx,sz,1.4)){a.bSlideT=.45;const L=Math.hypot(sx,sz)||1;a.bMoveX=sx/L;a.bMoveZ=sz/L;a.bActCd=2.8}}}
    // ブレード接近戦: ガード / ダッシュ斬撃 / 斬撃（予備動作つき）
    if(a.vis&&!a.dv&&botLv>0){
     if(e.wp===1&&d<7&&a.bGuardCd<=0&&Math.random()<.5+botLv*.2){a.bGuardT=.5;a.gdAt=performance.now();a.bGuardCd=3.2}
-    else if((cls==='assassin'||cls==='tank')&&d>4.8&&d<9.5&&a.bDashCd<=0&&a.bDashT<=0&&Math.random()<.012+botLv*.012){
+    else if((cls==='assassin'||cls==='tank')&&d>4.8&&d<9.5&&a.bDashCd<=0&&a.bDashT<=0&&botLineClear(a.x,a.z,e.x,e.z,a.y,.45)&&Math.random()<.012+botLv*.012){
      a.bDashT=.3;a.bMoveX=fx;a.bMoveZ=fz;a.bDashCd=6.5;a.sq=(a.sq|0)+1}
     else if(d<3.4&&a.bMeleeCd<=0&&a.bMeleeT<=0&&a.bGuardT<=0&&Math.random()<(cls==='support'?.35:.75)){
      a.bMeleeT=.28;a.bMeleeCd=1.7;a.sq=(a.sq|0)+1}}
@@ -3160,20 +3380,32 @@ function botTick(){const now=performance.now(),dt=Math.min(.1,(now-botT)/1000),t
   // 優先移動：①敵バリア脱出 → ②味方バリア避難 → ③低HP時の遮蔽物退避 → ④ピーク/支援/チェスト/オーブ → ⑤通常の戦闘/経路移動
   let mx=0,mz=0,jump=false,retreat=false;
   let goal=null;
-  for(const dm of supDomes){const ally=G.m==='team'?dm.tm===a.tm:dm.owner===a.id;if(ally)continue;const dd=Math.hypot(a.x-dm.x,a.z-dm.z);if(dd<dm.r){goal=[a.x+(a.x-dm.x)/(dd||1)*(dm.r+3.5),a.z+(a.z-dm.z)/(dd||1)*(dm.r+3.5)];retreat=true;break}}
-  if(!goal&&hr<.65){let bd=22;for(const dm of supDomes){const ally=G.m==='team'?dm.tm===a.tm:dm.owner===a.id;if(!ally)continue;const dd=Math.hypot(dm.x-a.x,dm.z-a.z);if(dd<bd){bd=dd;goal=[dm.x,dm.z]}}}
-  if(!goal&&hr<.45&&t-a.hurt<1.6){goal=botFindCover(a,e);retreat=true}
-  if(!goal&&a.bMode==='peek'&&a.coverPt&&a.vis){if(a.bPeekT<=0){a.bPeekHide=!a.bPeekHide;a.bPeekT=a.bPeekHide?.55+Math.random()*.4:.75+Math.random()*.5}if(a.bPeekHide)goal=a.coverPt}
-  if(!goal&&cls==='support'&&G.m==='team'){let low=null,lr=1;for(const q of all)if(q!==a&&q.hp>0&&q.tm===a.tm){const r=q.hp/(q.mhp||100);if(r<lr){lr=r;low=q}}if(low&&(lr<.7||!a.vis)&&Math.hypot(low.x-a.x,low.z-a.z)>8)goal=[low.x,low.z]}
-  if(!goal&&OD_ORB.active&&hr>.35&&(Math.hypot(OD_ORB.x-a.x,OD_ORB.z-a.z)<24||((a.role==='entry'||a.role==='flanker')&&d>16)))goal=[OD_ORB.x,OD_ORB.z];
-  if(!goal&&((!a.vis&&d>10)||hr<.55||!a.sp)){let cd=hr<.55?16:10;for(const ch of chests){if(ch.o)continue;const cl=Math.hypot(ch.x-a.x,ch.z-a.z);if(cl<cd&&(d>14||!a.vis)){cd=cl;goal=[ch.x,ch.z]}}}
+  for(const dm of supDomes){const ally=G.m==='team'?dm.tm===a.tm:dm.owner===a.id;if(ally)continue;const dd=Math.hypot(a.x-dm.x,a.z-dm.z);if(dd<dm.r){goal={x:a.x+(a.x-dm.x)/(dd||1)*(dm.r+3.5),z:a.z+(a.z-dm.z)/(dd||1)*(dm.r+3.5),y:a.y,r:1.2,kind:'escape'};retreat=true;break}}
+  if(!goal&&hr<.65){let bd=22;for(const dm of supDomes){const ally=G.m==='team'?dm.tm===a.tm:dm.owner===a.id;if(!ally)continue;const dd=Math.hypot(dm.x-a.x,dm.z-a.z);if(dd<bd){bd=dd;goal={x:dm.x,z:dm.z,y:dm.y||0,r:1.8,kind:'dome'}}}}
+  if(!goal&&hr<.45&&t-a.hurt<1.6){if(!a.retreatPt||t>(a.retreatUntil||0)){a.retreatPt=botFindCover(a,e);a.retreatUntil=t+1.4}if(a.retreatPt)goal={x:a.retreatPt[0],z:a.retreatPt[1],y:a.y,r:1,kind:'cover'};retreat=true}
+  if(!goal&&a.bMode==='peek'&&a.coverPt&&(a.vis||t-(a.lastSeenT||0)<2.5)){if(a.bPeekT<=0){a.bPeekHide=!a.bPeekHide;a.bPeekT=a.bPeekHide?.55+Math.random()*.4:.75+Math.random()*.5}if(a.bPeekHide)goal={x:a.coverPt[0],z:a.coverPt[1],y:a.y,r:1,kind:'peek'}}
+  if(!goal&&cls==='support'&&G.m==='team'){let low=null,lr=1;for(const q of all)if(q!==a&&q.hp>0&&q.tm===a.tm){const r=q.hp/(q.mhp||100);if(r<lr){lr=r;low=q}}if(low&&(lr<.7||!a.vis)&&Math.hypot(low.x-a.x,low.z-a.z)>8)goal={x:low.x,z:low.z,y:low.y||0,r:3.5,kind:'support'}}
+  if(!goal&&OD_ORB.active&&hr>.35&&(Math.hypot(OD_ORB.x-a.x,OD_ORB.z-a.z)<24||((a.role==='entry'||a.role==='flanker')&&d>16)))goal={x:OD_ORB.x,z:OD_ORB.z,y:Math.max(0,OD_ORB.y-1.6),r:1.4,kind:'orb'};
+  if(!goal&&((!a.vis&&d>10)||hr<.55||!a.sp)){let cd=hr<.55?17:11,bch=null;for(const ch of chests){if(ch.o)continue;const cl=Math.hypot(ch.x-a.x,ch.z-a.z);if(cl<cd&&(d>14||!a.vis)){cd=cl;bch=ch}}if(bch)goal={x:bch.x,z:bch.z,y:bch.m?Math.max(0,bch.m.position.y-.35):0,r:1.7,kind:'chest'}}
+  if(a.detourPt&&t<(a.detourUntil||0)&&Math.hypot(a.detourPt.x-a.x,a.detourPt.z-a.z)>1.6)goal=a.detourPt;else a.detourPt=null;
 
-  if(goal&&Math.hypot(goal[0]-a.x,goal[1]-a.z)>2.2){
-   const gx=goal[0]-a.x,gz=goal[1]-a.z,gl=Math.hypot(gx,gz)||1;mx=gx/gl;mz=gz/gl;a.yaw=Math.atan2(-fx,-fz)}
+  const goalDist=goal?Math.hypot(goal.x-a.x,goal.z-a.z):1e9;
+  if((a.recoverT||0)>0){
+   a.recoverT-=dt;
+   const mv=botSteer(a,a.recoverX||0,a.recoverZ||0,all,true);mx=mv[0];mz=mv[1];
+   a.yaw=a.vis?Math.atan2(-fx,-fz):Math.atan2(-mx,-mz);
+   if(a.vis)a.see+=dt;else a.see=0;
+  }
+  else if(goal&&goalDist>goal.r){
+   const key='goal:'+goal.kind+':'+Math.round(goal.x/3)+','+Math.round(goal.z/3)+','+Math.round(goal.y||0);
+   const mv=botNavTo(a,goal,key,t,all);mx=mv[0];mz=mv[1];
+   if(a.vis){a.yaw=Math.atan2(-fx,-fz);a.see+=dt}else a.see=0;
+  }
   else if(a.dv){
-   // アサシン潜航中は敵の背後へ回り込む
-   const bx=e.x+Math.sin(e.yaw||0)*3.6,bz=e.z+Math.cos(e.yaw||0)*3.6,bl=Math.hypot(bx-a.x,bz-a.z)||1;
-   mx=(bx-a.x)/bl;mz=(bz-a.z)/bl;a.yaw=Math.atan2(-mx,-mz)}
+   // アサシン潜航中は敵の背後へ回り込む（壁は経路で回避）
+   const bx=e.x+Math.sin(e.yaw||0)*3.6,bz=e.z+Math.cos(e.yaw||0)*3.6;
+   const mv=botNavTo(a,{x:bx,z:bz,y:e.y||0},'dive:'+e.id,t,all);mx=mv[0];mz=mv[1];a.see=0;
+  }
   else if(a.vis){
    const c=botNet(BOT_W,botObs(a,{x:e.x,z:e.z,vx:e.vx||0,vz:e.vz||0,hp:e.hp},t));
    a.st=c[0];
@@ -3187,22 +3419,97 @@ function botTick(){const now=performance.now(),dt=Math.min(.1,(now-botT)/1000),t
    else if(a.bMode==='flank'){mx=-fz*sd*1.15+fx*.35;mz=fx*sd*1.15+fz*.35}
    else if(a.bMode==='hold'){mx=-fz*sd*.35+fx*(d>pref+2?.5:d<pref-2?-.5:0);mz=fx*sd*.35+fz*(d>pref+2?.5:d<pref-2?-.5:0)}
    else if(a.bMode==='peek'){mx=-fz*sd*1.0+fx*.15;mz=fx*sd*1.0+fz*.15}
+   const mv=botSteer(a,mx,mz,all,false);mx=mv[0];mz=mv[1];
    a.yaw=Math.atan2(-fx,-fz);a.see+=dt}
   else{
-   a.see=0;const w=a.path[0];
-   if(w){const l=Math.hypot(w[0]-a.x,w[1]-a.z);if(l<.4)a.path.shift();else{mx=(w[0]-a.x)/l;mz=(w[1]-a.z)/l;a.yaw=Math.atan2(-mx,-mz)}}
-   else if(a.lastSeen&&t-(a.lastSeenT||0)<7){
-    // 最後に見た場所周辺を索敵
-    if(!a.searchPt||Math.hypot(a.searchPt[0]-a.x,a.searchPt[1]-a.z)<1.2){const an=Math.random()*6.28,rr=3+Math.random()*5;a.searchPt=[a.lastSeen[0]+Math.cos(an)*rr,a.lastSeen[1]+Math.sin(an)*rr]}
-    const sl=Math.hypot(a.searchPt[0]-a.x,a.searchPt[1]-a.z)||1;mx=(a.searchPt[0]-a.x)/sl;mz=(a.searchPt[1]-a.z)/sl;a.yaw=Math.atan2(-mx,-mz)+Math.sin(t*2.2+a.ph)*.5}
-   else if(a.role==='entry'||a.role==='flanker'||a.pers===0){const cl=Math.hypot(a.x,a.z);if(cl>6){mx=-a.x/cl;mz=-a.z/cl;a.yaw=Math.atan2(-mx,-mz)}}else a.yaw+=Math.sin(t*1.7+a.ph)*dt*.8}
+   a.see=0;
+   let dest=null,key='';
+   const base=a.investigate||a.lastSeen;
+   if(base&&t-(a.lastSeenT||0)<9){
+    if(Math.hypot(base[0]-a.x,base[1]-a.z)>2.2){
+     dest={x:base[0],z:base[1],y:a.lastSeenY||0,r:1.8,kind:'search'};
+     key='search:'+Math.round(base[0]/3)+','+Math.round(base[1]/3);
+    }else{
+     // 最後に見た場所周辺を索敵（壁の中の点は選ばない）
+     if(!a.searchPt||Math.hypot(a.searchPt[0]-a.x,a.searchPt[1]-a.z)<1.4||t>(a.searchUntil||0)){
+      a.searchTry=(a.searchTry||0)+1;
+      const an=Math.random()*6.28,rr=3+Math.random()*5;
+      a.searchPt=botNearestFree(base[0]+Math.cos(an)*rr,base[1]+Math.sin(an)*rr,a.y,.52);
+      a.searchUntil=t+4.5;a.navKey=null;
+     }
+     if(a.searchTry>3){a.lastSeen=null;a.investigate=null;a.searchPt=null;a.searchTry=0}
+     else{dest={x:a.searchPt[0],z:a.searchPt[1],y:a.y,r:1.4,kind:'search-pt'};key='searchpt:'+Math.round(dest.x)+','+Math.round(dest.z)}
+    }
+   }
+   if(!dest){dest=botPatrolPoint(a,t,all);key='patrol:'+dest.kind+':'+Math.round(dest.x/4)+','+Math.round(dest.z/4);
+    if(Math.hypot(dest.x-a.x,dest.z-a.z)<=dest.r){a.patrolPt=null;dest=botPatrolPoint(a,t,all);key='patrol:'+dest.kind+':'+Math.round(dest.x/4)+','+Math.round(dest.z/4)}}
+   const mv=botNavTo(a,dest,key,t,all);mx=mv[0];mz=mv[1];
+   if(base)a.yaw+=Math.sin(t*2.2+a.ph)*dt*.7;
+  }
 
   if(a.bSlideT>0||a.bDashT>0){mx=a.bMoveX||mx;mz=a.bMoveZ||mz;a.yaw=Math.atan2(-fx,-fz)}
   if(a.bJump){jump=true;a.bJump=false}
-  const m=Math.max(1,Math.hypot(mx,mz)),k=Math.min(1,dt*12),y=a.y;
+  {const ml=Math.hypot(mx,mz);if(ml>.3)for(const q of all){if(q===a||!q.bot||q.hp<=0||Math.abs((q.y||0)-(a.y||0))>1.6)continue;const qd=Math.hypot(q.x-a.x,q.z-a.z);if(qd<1.05&&((q.x-a.x)*mx+(q.z-a.z)*mz)/(qd*ml||1)>.72){spd*=.5;break}}}
+  const m=Math.max(1,Math.hypot(mx,mz)),k=Math.min(1,dt*12);let y=a.y;
   a.vx+=(mx/m*spd-a.vx)*k;a.vz+=(mz/m*spd-a.vz)*k;
-  const nx=a.x+a.vx*dt,nz=a.z+a.vz*dt;let _bxHit=false;if(!botBlocked(nx,a.z,y))a.x=nx;else{a.vx=0;_bxHit=true}if(!botBlocked(a.x,nz,y))a.z=nz;else{a.vz=0;_bxHit=true}
-  if(_bxHit&&!a.dv&&Math.hypot(mx,mz)>.3){a.stuckT=(a.stuckT||0)+dt;if(a.stuckT>.35){a.stuckT=0;const sx=a.x-fz*1.1,sz=a.z+fx*1.1;if(!botBlocked(sx,sz,y)){a.x=sx;a.z=sz}jump=true}}else a.stuckT=0;
+  {const g0=groundAt(a.x,a.z,y);if(g0>y&&a.vy<=0){y=g0;a.y=g0}}
+  let _bxHit=false;
+  {const steps=Math.max(1,Math.min(5,Math.ceil(Math.hypot(a.vx,a.vz)*dt/.16)));
+   for(let si=0;si<steps;si++){
+    const dx=a.vx*dt/steps,dz=a.vz*dt/steps;
+    if(dx){const nx=a.x+dx;
+     if(!botBlocked(nx,a.z,y))a.x=nx;
+     else if(botBlocked(a.x,a.z,y)&&botClearance(nx,a.z,y)>botClearance(a.x,a.z,y)+.01)a.x=nx;
+     else{a.vx=0;_bxHit=true}}
+    if(dz){const nz=a.z+dz;
+     if(!botBlocked(a.x,nz,y))a.z=nz;
+     else if(botBlocked(a.x,a.z,y)&&botClearance(a.x,nz,y)>botClearance(a.x,a.z,y)+.01)a.z=nz;
+     else{a.vz=0;_bxHit=true}}
+    const gg=groundAt(a.x,a.z,y);if(gg>y&&gg-y<=.85){y=gg;a.y=gg}
+   }}
+  // 壁に擦り続けたら反対側へ寄せて経路を引き直す
+  if(_bxHit&&Math.hypot(mx,mz)>.3&&!(a.bSlideT>0||a.bDashT>0)){
+   a.scrapeT=(a.scrapeT||0)+dt;
+   if(a.scrapeT>.22&&(a.recoverT||0)<=0){
+    a.scrapeT=0;a.strafeDir*=-1;a.avoidSide=a.strafeDir;
+    const il=Math.hypot(mx,mz)||1,px=-mz/il*a.strafeDir,pz=mx/il*a.strafeDir;
+    if(botDirFree(a,px,pz,1.6)){a.recoverT=.38;a.recoverX=px;a.recoverZ=pz}
+    a.path=[];a.navKey=null;
+   }
+  }else a.scrapeT=0;
+  // 進みたいのに進めていない状態を検知して段階的に脱出
+  a.intendAcc=(a.intendAcc||0)+Math.hypot(mx,mz)*dt;a.progTime=(a.progTime||0)+dt;
+  if(a.progX===undefined){a.progX=a.x;a.progZ=a.z}
+  if(a.progTime>=.5){
+   const moved=Math.hypot(a.x-a.progX,a.z-a.progZ),want=a.intendAcc/a.progTime;
+   const exempt=a.bGuardT>0||a.bBeam>0||a.bBeamChg>0||a.bHover>0||a.bRushT>0||a.bMeleeT>0;
+   if(want>.45&&moved<.38&&!exempt){
+    a.stuckLv=(a.stuckLv||0)+1;
+    const il=Math.hypot(mx,mz)||1,ix=mx/il,iz=mz/il;
+    let bestDir=null,bs=-1e9;
+    for(const off of[Math.PI/2,-Math.PI/2,2.35,-2.35,Math.PI]){
+     const c=Math.cos(off),s=Math.sin(off),ux=ix*c-iz*s,uz=ix*s+iz*c;
+     let sc=Math.min(botClearance(a.x+ux*1.6,a.z+uz*1.6,a.y),1.6)*1.4;
+     if(botDirFree(a,ux,uz,1.9))sc+=2;
+     if(goal)sc+=((goal.x-a.x)*ux+(goal.z-a.z)*uz)/(goalDist||1)*.5;
+     if(sc>bs){bs=sc;bestDir=[ux,uz]}
+    }
+    a.bSlideT=0;a.bDashT=0;a.strafeDir*=-1;
+    a.recoverT=.5;a.recoverX=bestDir[0];a.recoverZ=bestDir[1];
+    a.path=[];a.navKey=null;if(a.searchPt)a.searchPt=null;
+    if(a.stuckLv>=2){
+     const dp=botNearestFree(a.x+bestDir[0]*4.5,a.z+bestDir[1]*4.5,a.y,.52);
+     a.detourPt={x:dp[0],z:dp[1],y:a.y,r:1.6,kind:'detour'};a.detourUntil=t+3.5;
+     jump=true;
+    }
+    if(a.stuckLv>=3&&botBlocked(a.x,a.z,a.y,.3)){
+     const nf=botNearestFree(a.x,a.z,a.y,.52);
+     if(Math.hypot(nf[0]-a.x,nf[1]-a.z)<3){a.x=nf[0];a.z=nf[1];a.vx=a.vz=0}
+     a.stuckLv=0;
+    }
+   }else if(moved>=.38)a.stuckLv=0;
+   a.progX=a.x;a.progZ=a.z;a.intendAcc=0;a.progTime=0;
+  }
   for(const jp of pads)if(Math.abs(a.y-jp.y)<.45&&Math.hypot(a.x-jp.x,a.z-jp.z)<jp.r&&a.vy<=1){a.vy=jp.vy;a.vx=jp.vx;a.vz=jp.vz;break}
   const g=groundAt(a.x,a.z,y);
   if(a.bHover>0){if(a.bHover>.78)a.vy=18;else a.vy*=Math.max(0,1-dt*12)}
