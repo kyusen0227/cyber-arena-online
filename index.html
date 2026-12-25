@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.11</title>
+<title>CYBER ARENA ONLINE v4.10</title>
 <meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
 <meta name="theme-color" content="#090d16">
 <meta property="og:type" content="website">
@@ -492,40 +492,18 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.11</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.10</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.11</span></div>
- <h1>CYBER ARENA <small>— v4.11 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
- <ol class="steps"><li><b>STEP 1</b>遊び方ガイドを読む</li><li><b>STEP 2</b>エイムラボで操作を練習</li><li><b>STEP 3</b>部屋を作って友だちを招待</li></ol>
- <div class="sec-h">PLAYER / プレイヤー</div>
- <label for="nm">プレイヤー名</label>
- <div class="player-row"><input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button></div>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.10</span></div>
+ <h1>CYBER ARENA <small>— v4.10 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
+ <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
+ <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
- <div id="st0">
-  <div class="sec-h" style="grid-column:1/-1;order:0">PLAY / 遊ぶ</div>
-  <button id="qm"><span class="btn-t"><svg class="ca-ic" aria-hidden="true"><use href="#ic-bolt"/></svg>ランダムマッチ</span><span class="btn-d">コード入力なし。すぐにオンライン対戦へ</span></button>
-  <button id="bh"><span class="btn-t">部屋を作る・友だちと対戦</span><span class="btn-d">招待リンクを送るだけ · ONLINE 2–8人</span></button>
-  <button id="bg"><span class="btn-t">友だちの部屋に参加</span><span class="btn-d">ルームコード／招待リンクで入る</span></button>
-  <button id="bl"><span class="btn-t">エイムラボ</span><span class="btn-d">1人で60秒練習 · ベストスコア保存</span></button>
-  <button id="bcx"><span class="btn-t">キャラクター作成</span><span class="btn-d">見た目・タイプ・スキン共有（現在：<span class="mode-tag" id="cxsum"></span>）</span></button>
-  <button id="bgd"><svg class="ca-ic" aria-hidden="true"><use href="#ic-help"/></svg><span class="btn-t">遊び方ガイド</span><span class="btn-d">はじめての方はここから</span></button>
-  <div class="match-settings">
-   <div class="sec-h">MATCH / 試合設定</div>
-   <div class="field-grid">
-    <label class="field"><span>ルール</span><select id="gm"><option value="team">チーム戦</option><option value="ffa">個人戦</option></select></label>
-    <label class="field"><span>先取ラウンド</span><select id="rw"><option value="5">5</option><option value="7" selected>7</option><option value="13">13</option></select></label>
-    <label class="field"><span>CPUの人数</span><select id="botn"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></label>
-    <label class="field"><span>CPUの強さ</span><select id="botlv"><option value="0">弱い</option><option value="1" selected>普通</option><option value="2">強い</option></select></label>
-    <label class="field wide"><span>ステージ</span><select id="mp"><option value="cyber">サイバーアリーナ</option><option value="colosseum">ネオンコロシアム</option><option value="citadel">ネオンシティ</option><option value="bridge">スカイブリッジ</option><option value="ring" data-ffa="1" hidden>ネオンリング（個人戦専用）</option></select></label>
-    <label class="field"><span>UIの大きさ</span><select id="uis"><option value="1">標準</option><option value="1.2">大きい</option><option value="1.4">特大</option></select></label>
-    <label class="field check-field"><input type="checkbox" id="tipt" checked><span>初回ヒントを表示</span></label>
-   </div>
-  </div>
- </div>
+ <div id="st0" class="row" style="flex-wrap:wrap"><button id="bgd" style="flex-basis:100%;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-help"/></svg> 遊び方ガイド（はじめての方はここから）</button><button id="bcx" style="flex-basis:100%"><span class="mode-no">00</span> キャラクター作成・スキン共有 <span class="mode-tag" id="cxsum"></span></button><button id="bh" style="flex-basis:100%;background:#059669"><span class="mode-no">01</span> 部屋を作る・友だちと対戦 <span class="mode-tag">ONLINE · 2–8P</span></button><button id="qm" style="flex-basis:100%;background:#d97706"><svg class="ca-ic" aria-hidden="true"><use href="#ic-bolt"/></svg> ランダムマッチ（コード入力なし）</button><button id="bg" style="flex-basis:100%">友だちの部屋に参加（コード／リンク）</button><button id="bl" style="flex-basis:100%;background:#7c3aed"><span class="mode-no">02</span> エイムラボ・1人で練習 <span class="mode-tag">SOLO · 60 SEC</span></button><div class="settings-row" style="flex-basis:100%"><label for="gm">ルール</label><select id="gm"><option value="team">チーム戦</option><option value="ffa">個人戦</option></select><label for="rw">先取ラウンド（勝利に必要な数）</label><select id="rw"><option value="5">5</option><option value="7" selected>7</option><option value="13">13</option></select><label for="botn">CPUの人数</label><select id="botn"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select><label for="botlv">CPUの強さ</label><select id="botlv"><option value="0">弱い</option><option value="1" selected>普通</option><option value="2">強い</option></select><label for="mp">ステージ</label><select id="mp"><option value="cyber">サイバーアリーナ</option><option value="colosseum">ネオンコロシアム</option><option value="citadel">ネオンシティ</option><option value="bridge">スカイブリッジ</option><option value="ring" data-ffa="1" hidden>ネオンリング（個人戦専用）</option></select></div><div class="settings-row" style="flex-basis:100%"><label for="uis">UIの大きさ</label><select id="uis"><option value="1">標準</option><option value="1.2">大きい</option><option value="1.4">特大</option></select><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="tipt" checked style="min-height:0;width:auto"> 初回ヒントを表示</label></div></div>
  <div id="gd" hidden><div class="gd-tabs" id="gdt"></div><div class="gd-body" id="gdb"></div><button id="gdx" style="width:100%;background:#334155;margin-top:10px">戻る</button></div>
  <div id="pcx" hidden>
   <div class="cx-top"><canvas id="cxv" width="300" height="340" aria-label="キャラクタープレビュー"></canvas><div class="cx-opts">
@@ -585,15 +563,7 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
   <p class="sub" style="opacity:.78;font-size:11px;margin:4px 0 6px">※ P2P通信（PeerJS）の仕様上、直接接続時は相手とIPアドレスを共有する場合があります。</p>
   <button type="button" id="pgback">← トップへ戻る</button>
  </div>
- <div class="sys-settings">
-  <div class="sec-h">SETTINGS / 設定</div>
-  <div class="sys-grid">
-   <label class="field"><span>描画品質</span><select id="quality"><option value="high">高画質</option><option value="low">軽量</option></select></label>
-   <label class="field"><span>感度 <output id="sensv" for="sens">1.0</output></span><input id="sens" type="range" min="0.4" max="2" step="0.1" value="1" aria-describedby="sens-hint"></label>
-   <label class="field"><span>視野角 <output id="fovv" for="fov">75</output></span><input id="fov" type="range" min="70" max="100" step="1" value="75"></label>
-  </div>
-  <small id="sens-hint" class="sens-hint">感度はプレイ中、1・2・3 キーでも切り替えられます</small>
- </div>
+ <div class="settings-row"><label for="quality">描画品質</label><select id="quality"><option value="high">高画質</option><option value="low">軽量</option></select><label for="sens" class="sens-label">感度 <output id="sensv" for="sens">1.0</output></label><input id="sens" type="range" min="0.4" max="2" step="0.1" value="1" aria-describedby="sens-hint"><small id="sens-hint" class="sens-hint">プレイ中は 1・2・3 キーでも切替</small><label for="fov">視野角 <output id="fovv" for="fov">75</output></label><input id="fov" type="range" min="70" max="100" step="1" value="75" style="width:92px"></div>
  <p id="stat" role="status" aria-live="polite"></p>
  <button id="tsw" type="button" hidden style="width:100%;background:#2563eb">⇄ 自分のチームを変更</button>
   <button id="go" hidden>ゲーム開始</button>
@@ -652,7 +622,7 @@ function showKillBanner(victim,w){
 function onMyKill(){V4.strk++;if(V4.strk>V4.bstrk)V4.bstrk=V4.strk;PST.k++;if(V4.bstrk>PST.best)PST.best=V4.bstrk;savePst();v4Hitstop(34);if(typeof sfxTone==='function'){sfxTone(540,780,.1,'triangle',.11);setTimeout(()=>sfxTone(780,1040,.14,'triangle',.1),85)}}
 // --- v4.0 OVERDRIVE: テレメトリ / 動的ヒットマーカー / 3Dダメージ投影 / マップ環境光 ---
 const V4={shots:0,hits:0,hs:0,tdmg:0,parry:0,bstrk:0,strk:0,aces:0,clutches:0,lastHitAt:0,lastKillerW:''};
-// --- v4.11: 通算戦績 & 称号（localStorage） ---
+// --- v4.10: 通算戦績 & 称号（localStorage） ---
 const PST=(()=>{const d={k:0,d:0,m:0,w:0,parry:0,best:0};try{const s=JSON.parse(localStorage.getItem('ca_stats_v1')||'{}');for(const key in d)d[key]=Math.max(0,+s[key]||0)}catch(e){}return d})();
 function pstTitle(){if(PST.parry>=50)return'パリィ職人';if(PST.k>=300)return'アリーナの支配者';if(PST.k>=150)return'百戦錬磨';if(PST.w>=20)return'常勝ファイター';if(PST.k>=50)return'熟練ファイター';if(PST.k>=10)return'駆け出しファイター';return'ルーキー'}
 function renderPst(){const el=$('pst');if(el)el.textContent='称号「'+pstTitle()+'」／ 通算 '+PST.k+'キル・'+PST.d+'デス・'+PST.w+'勝（'+PST.m+'試合）・ジャストパリィ '+PST.parry+'回・最高連続 '+PST.best+'キル'}
@@ -2933,7 +2903,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('🛠 v4.11 起動！ ホーム画面とUIを全面リニューアルしました'),1200);
+setTimeout(()=>chatSys('🛠 v4.10 起動！ 通算戦績＆称号 / 視野角スライダー / CPUに名前と性格 / リンク共有用OGP追加'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
@@ -3434,167 +3404,5 @@ addEventListener('pointerdown',e=>{if(menu.style.display==='none')return;wake();
   else if(hiC>=8&&cur<base-.01){renderer.setPixelRatio(Math.min(base,cur+.1));hiC=0}},1000);
 })();
 </script>
-
-<style id="ui-v411">
-/* ===== v4.11 UI REDESIGN ===== */
-:root{--cy:#22d3ee;--mg:#a78bfa;--bd:#263b63;--mu:#a9bcd6;--tx:#eef4ff;--bf:'Noto Sans JP',system-ui,sans-serif;--hf:'Orbitron','Noto Sans JP',sans-serif}
-body{font-family:var(--bf);background:#070b14;color:var(--tx)}
-button{font-family:var(--bf)}
-button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #22d3ee!important;outline-offset:2px}
-
-/* Home layout */
-#menu{padding:28px clamp(16px,4vw,56px);gap:clamp(24px,4vw,64px);justify-content:center;align-items:center;background:radial-gradient(ellipse at 12% 20%,rgba(34,211,238,.14),transparent 55%),radial-gradient(ellipse at 88% 85%,rgba(167,139,250,.12),transparent 55%),#070b14}
-#menu::before{opacity:.16}#menu::after{opacity:.1}
-.briefing{flex:0 1 440px;max-width:440px;padding:8px 4px;background:none}
-.hero-title{font-size:clamp(44px,4.6vw,68px);line-height:1.05;margin:22px 0 16px}
-.hero-copy{font-size:15px;line-height:1.85;color:#c3d3e8}
-.arena-map{height:180px;margin:24px 0;border-radius:16px}
-.card{flex:0 1 580px;max-width:600px;width:100%;padding:26px 28px;gap:14px;border-radius:20px;background:linear-gradient(160deg,rgba(16,26,48,.97),rgba(9,15,30,.98));border:1px solid #263b63;box-shadow:0 30px 80px rgba(0,0,0,.55);animation:none!important;max-height:calc(100dvh - 40px)}
-.card h1{font-size:28px;line-height:1.25;color:#f4f8ff}
-.card h1 small{display:inline;margin-left:10px;font-size:12px;color:#22d3ee;letter-spacing:.18em}
-.eyebrow{font-size:11px;color:#8fb8d8}
-.sec-h{display:flex;align-items:center;gap:10px;margin:10px 0 2px;font-size:12px;font-weight:800;letter-spacing:.14em;color:#8fb8d8}
-.sec-h::after{content:"";flex:1;height:1px;background:#22345c}
-#pst{margin:0;padding:10px 14px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);border-radius:12px;color:#fde68a!important;font-size:13px!important;line-height:1.65}
-#bests{display:flex;gap:6px;flex-wrap:wrap}
-#bests span{padding:4px 10px;border-radius:999px;font-size:12px}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0;padding:0;list-style:none}
-.steps li{background:#0b1428;border:1px solid #1e3054;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.55;color:#c9d8ee}
-.steps b{display:block;color:#67e8f9;font-size:11px;letter-spacing:.12em;margin-bottom:2px}
-label{font-size:13px;font-weight:700;color:#b9cbe4}
-.player-row{display:flex;gap:10px;align-items:stretch}
-.player-row #nm{flex:1;min-width:0;font-size:16px;font-weight:700}
-#bgmb{flex:0 0 auto;align-self:stretch;min-height:48px;padding:0 16px;background:#14223f!important;border:1px solid #2b4470;color:#dbeafe;border-radius:12px;font-size:13px;font-weight:700}
-input,select,textarea{min-height:46px;border-radius:12px;background:#0a1326;border:1px solid #2b4470;color:#eef4ff;font-size:15px;padding:10px 12px;font-family:var(--bf)}
-input:focus,select:focus,textarea:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.18);outline:none}
-input[type=range]{accent-color:#22d3ee;min-height:34px;padding:0;background:transparent;border:0;width:100%}
-
-/* Mode buttons */
-#st0:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#st0 button{order:3;min-height:72px;border-radius:16px;clip-path:none;background:#101d38!important;border:1px solid #263b63;box-shadow:none;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:14px 16px;text-align:left;color:#eef4ff;transition:transform .15s ease,border-color .15s ease,background .15s ease,box-shadow .15s ease}
-#st0 button:hover{background:#16264a!important;border-color:#22d3ee!important;transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.35);filter:none}
-#st0 button:active{transform:translateY(0) scale(.99)}
-.btn-t{font-size:16.5px;font-weight:800;line-height:1.3;display:flex;align-items:center;gap:8px}
-.btn-d{font-size:12.5px;font-weight:500;color:#a9bcd6;line-height:1.45}
-#st0 #qm{order:1;grid-column:1/-1;min-height:88px;background:linear-gradient(100deg,#0891b2,#2563eb 55%,#7c3aed)!important;border-color:transparent;color:#fff}
-#st0 #qm .btn-t{font-size:22px}
-#st0 #qm .btn-d{color:rgba(255,255,255,.9);font-size:13.5px}
-#st0 #qm::after{content:none}
-#st0 #bh{order:2;border-color:rgba(52,211,153,.55)!important}
-#st0 #bh .btn-t{color:#6ee7b7}
-#st0 #bg{order:2;min-height:72px;justify-content:center;font-size:inherit;color:#eef4ff}
-#st0 #bl{order:3}#st0 #bcx{order:3}
-#st0 #bgd{order:4;grid-column:1/-1;min-height:50px;flex-direction:row;align-items:center;gap:10px;background:transparent!important;border:1px dashed #334e7d;color:#b9cbe4}
-#st0 #bgd .btn-t{font-size:14.5px}
-#st0 .mode-tag{font-size:12.5px;color:#fde68a}
-
-/* Settings panels */
-.match-settings{order:5;grid-column:1/-1;background:#0b1428;border:1px solid #1e3054;border-radius:16px;padding:6px 16px 16px}
-.sys-settings{background:#0b1428;border:1px solid #1e3054;border-radius:16px;padding:6px 16px 14px}
-.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.sys-grid{display:grid;grid-template-columns:1fr 1.2fr 1.2fr;gap:14px;align-items:end}
-.field{display:flex;flex-direction:column;gap:6px}
-.field>span{font-size:12.5px;font-weight:700;color:#93a9c9}
-.field select{width:100%}
-.field.wide{grid-column:1/-1}
-.field output{color:#67e8f9;font-family:var(--hf);margin-left:6px}
-.check-field{flex-direction:row;align-items:center;gap:10px;min-height:46px;background:#0a1326;border:1px solid #2b4470;border-radius:12px;padding:10px 12px;cursor:pointer}
-.check-field input{width:20px;height:20px;min-height:0;accent-color:#22d3ee}
-.check-field span{font-size:13.5px;color:#dbeafe}
-.sens-hint{display:block;margin-top:8px;font-size:12px;color:#7e93b5}
-#stat:not(:empty){padding:12px 14px;background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.35);border-left:4px solid #22d3ee;border-radius:12px;font-size:14px;line-height:1.7;color:#e0f2fe}
-#go{min-height:58px;border-radius:16px;font-size:18px;font-weight:900;background:linear-gradient(100deg,#22d3ee,#34d399)!important;color:#04121a;border:0}
-#tsw{min-height:50px;border-radius:14px;font-size:15px;font-weight:800}
-.kd{border-top:1px solid #22345c;padding-top:12px}
-.kd summary{font-size:14px;font-weight:800;color:#b9cbe4;cursor:pointer;padding:6px 0}
-.keys{font-size:13.5px;line-height:1.95!important;color:#c3d3e8}
-
-/* Sub panels: guide / character / lab / lobby / join */
-#gd,#pcx,#pl,#ph,#pg{background:#0b1428;border:1px solid #1e3054;border-radius:16px;padding:18px}
-#gd .gd-tabs{display:flex;gap:8px;flex-wrap:wrap}
-#gd .gd-tabs button{flex:1;min-width:84px;min-height:44px;border-radius:999px;background:#14223f;border:1px solid #2b4470;color:#dbeafe;font-size:13.5px;font-weight:700}
-#gd .gd-tabs button.on{background:#22d3ee;color:#04121a;border-color:#22d3ee}
-#gd .gd-body{font-size:15px;line-height:1.85;color:#dbeafe;max-height:48vh}
-#gdx,#bk,#lbback,#pgback{min-height:50px;border-radius:14px;background:#1a2a4a!important;border:1px solid #2b4470;color:#dbeafe;font-size:15px;font-weight:700;width:100%}
-#pl .row button{min-height:56px;border-radius:14px;font-size:15px;font-weight:800}
-.cx-seg button{min-height:42px;border-radius:10px;background:#14223f;border:1px solid #2b4470;color:#dbeafe;font-size:13px;font-weight:700;padding:8px 12px}
-.cx-seg button.on,.cx-sw button.on{border-color:#22d3ee;background:rgba(34,211,238,.16);color:#e0f2fe}
-.cx-sk button{min-height:78px;border-radius:14px;background:#101d38;border:1px solid #263b63;padding:14px}
-.cx-sk button.on{border-color:#22d3ee;background:rgba(34,211,238,.12)}
-.cx-sk b{font-size:15px}.cx-sk span{font-size:12.5px;line-height:1.6;color:#a9bcd6}
-#cxok,#cxno{min-height:54px;border-radius:14px;font-size:15.5px;font-weight:900}
-.room-code-card{border-radius:14px;padding:16px 18px;background:linear-gradient(120deg,rgba(8,145,178,.28),rgba(15,23,42,.9));border:1px solid rgba(34,211,238,.5)}
-.room-code-card b{font-size:34px}
-.share-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.share-row button{min-height:50px!important;border-radius:12px;font-size:14px!important;font-weight:800}
-.lobby-box{border-radius:14px;background:#0a1326;border:1px solid #22345c;padding:14px}
-.lb-cfg{background:#0a1326;border:1px solid #22345c;border-radius:14px;padding:14px}
-.lb-cfg-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.lb-cfg-grid label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:#93a9c9}
-.lb-cfg-grid select{width:100%}
-.lb-bot-btns{display:flex;gap:10px;margin-top:12px}
-.lb-bot-btns button{flex:1;min-height:48px!important;border-radius:12px;font-size:14px!important;font-weight:800}
-#mk{min-height:58px;border-radius:16px;font-size:17px;font-weight:900;background:linear-gradient(100deg,#0891b2,#7c3aed);color:#fff;border:0}
-#c1{min-height:58px;font-size:24px!important;border-radius:14px}
-.sub{font-size:13.5px;line-height:1.75;color:#b9cbe4}
-
-/* HUD readability */
-.hud{border-radius:14px!important;background:rgba(8,14,28,.84)!important;border:1px solid rgba(56,189,248,.35)!important;backdrop-filter:blur(10px);padding:12px 16px!important}
-#hpt{font-size:34px}
-#hpw{height:16px!important;border-radius:999px;background:#16233f}
-#hpb{border-radius:999px}
-#am{font-size:40px!important}
-#wl{font-size:12px;letter-spacing:.14em;color:#a9bcd6!important}
-#sb{top:64px!important;right:16px;min-width:214px;font-size:14px;line-height:1.75}
-#fd{font-size:13px!important}
-#fd>div{border-radius:8px;padding:6px 12px!important;margin-top:5px!important}
-#chatbox{width:320px;bottom:172px}
-#chatlog{font-size:13px;line-height:1.6}
-.qbtn{min-height:34px;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:700}
-#chatin{min-height:40px!important;height:40px;border-radius:12px!important;font-size:14px!important;padding:8px 12px!important}
-#skh{border-radius:999px;padding:10px 18px;font-size:14px;background:rgba(8,14,28,.86)}
-#combat-help{font-size:12.5px;background:rgba(8,14,28,.74);padding:8px 16px;border-radius:999px;color:#dbeafe}
-#rd{width:128px;height:128px}
-.sbcard{border-radius:18px;padding:22px}
-.sbgrid{font-size:13.5px}
-.sbgrid th,.sbgrid td{padding:8px 8px}
-#rmvp{border-radius:18px}
-.tb{background:rgba(13,27,52,.74)!important;border:2px solid rgba(103,232,249,.65);color:#e0f2fe;font-size:13px;font-weight:800;backdrop-filter:blur(8px)}
-#bf{background:rgba(190,18,60,.8)!important}
-body #ac-settings-bar{border-radius:14px;padding:10px 14px;font-size:13px;background:rgba(9,15,30,.95);border-color:#2b4470;max-width:284px}
-body .ac-row{min-height:38px}
-body .ac-row select{min-height:34px;border-radius:8px;font-size:13px;padding:4px 8px}
-#toast{font-size:14px;padding:12px 20px;max-width:92vw;white-space:normal;text-align:center;line-height:1.6}
-
-/* Mobile */
-@media(max-width:980px){
- #menu{flex-direction:column;align-items:stretch;justify-content:flex-start;padding:18px 14px 28px;gap:14px;overflow-y:auto}
- .briefing{flex:none;max-width:none;padding:4px 2px}
- .hero-title{font-size:38px;margin:12px 0 8px}
- .hero-copy{font-size:14px;line-height:1.75}
- .arena-map,.briefing-footer{display:none}
- .card{flex:none;max-width:none;max-height:none;overflow:visible;padding:20px 18px}
- .steps{grid-template-columns:1fr}
- .steps li{padding:8px 12px}
- .steps b{display:inline;margin-right:8px}
-}
-@media(max-width:560px){
- #st0:not([hidden]){grid-template-columns:1fr}
- #st0 button{min-height:64px}
- #st0 #qm{min-height:80px}
- .sys-grid{grid-template-columns:1fr}
- .share-row{grid-template-columns:1fr}
- .cx-top{grid-template-columns:1fr}
- .cx-sk{grid-template-columns:1fr}
- .player-row{flex-direction:column}
- #bgmb{min-height:46px}
- #chatbox{width:240px;bottom:196px}
- #sb{min-width:156px;font-size:12.5px;top:56px!important;right:10px}
- #rd{width:92px;height:92px}
- #hud .hud[style*="width:240px"]{width:182px!important}
- .card h1{font-size:24px}
-}
-@media(prefers-reduced-motion:reduce){#st0 button{transition:none}#st0 button:hover{transform:none}}
-</style>
 </body>
 </html>
