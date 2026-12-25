@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.17</title>
+<title>CYBER ARENA ONLINE v4.18</title>
 <meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
 <meta name="theme-color" content="#090d16">
 <meta property="og:type" content="website">
@@ -492,14 +492,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.17</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.18</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.17</span></div>
- <h1>CYBER ARENA <small>— v4.17 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.18</span></div>
+ <h1>CYBER ARENA <small>— v4.18 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -572,6 +572,13 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div></div>
 <script>
 const $=id=>document.getElementById(id),J=JSON.stringify;
+window.__caErrs=[];
+addEventListener('error',e=>{try{const m='⚠ エラー: '+(e.message||e.type)+(e.lineno?' (line '+e.lineno+')':'');
+ if(window.__caErrs.includes(m))return;window.__caErrs.push(m);
+ const el=document.getElementById('stat');if(el)el.textContent=m;
+ const log=document.getElementById('chatlog');
+ if(log){const d=document.createElement('div');d.className='cm sys';d.textContent=m;log.appendChild(d);log.scrollTop=log.scrollHeight}
+}catch(_){}});
 const safeParse=x=>{if(typeof x!=='string')return x&&typeof x==='object'?x:null;try{return JSON.parse(x)}catch(e){return null}};
 const f2=n=>Number.isFinite(+n)?+(+n).toFixed(2):0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(+v)?+v:0));
@@ -597,6 +604,7 @@ let LOW_Q=false;
 let gun,muz,scene,camera,renderer,solids=[],boxes=[],labSolids=[],labBoxes=[],mapGroup=null,curMapId='cyber',players={},myId=-1,isHost=false,started=false,over=false,banMsg='',peers={},guestDC=null,locked=false,mouseDown=false,sens=.0025,ac;
 const me={x:0,z:0,yaw:0,pitch:0,air:false,hp:100,ammo:30,rl:false,lastRs:-1,last:0,y:0,vx:0,vz:0,vy:0,rec:0,flash:0,bob:0,slide:0,slideCd:0,slx:0,slz:0,crouch:false,eyeY:1.6,killer:''},keys={};
 const COL=[0x22d3ee,0xf43f5e,0xfacc15,0x4ade80,0xa78bfa,0xfb923c,0xf472b6,0xe2e8f0],SP=[[0,70],[0,-70],[-22,38],[22,-38],[22,38],[-22,-38],[-30,12],[30,-12]],MAXP=8,TS=[[[0,72],[-20,72],[20,72],[-34,66]],[[0,-72],[20,-72],[-20,-72],[34,-66]]],G={m:'team',win:7,ph:'wait',t:0,rd:0,sc:{},hist:[],msg:'',until:0,map:'cyber'};
+const BOT_CLS=['tank','assassin','esper','support'],BOT_NAMES=['レイジ','ノヴァ','カイト','ミラ','ゼロ','ユキ','ドラグ'];
 const MAPS={cyber:'サイバーアリーナ',colosseum:'ネオンコロシアム',citadel:'ネオンシティ',ring:'ネオンリング（個人戦専用）',bridge:'スカイブリッジ'};
 const FFA_ONLY_MAPS=new Set(['ring']);
 const FFA_SP=[[0,38],[27,27],[38,0],[27,-27],[0,-38],[-27,-27],[-38,0],[-27,27]];
@@ -1035,7 +1043,8 @@ function tickTracers(dt){
 }
 
 // ---------- Network ----------
-function updateLobbyList(){if($('rccnt')){const _hc=Object.values(players).filter(p=>!p.bot).length;$('rccnt').textContent=_hc+' / '+MAXP+' 人'}
+function updateLobbyList(){try{updateLobbyListInner()}catch(e){console.error('lobby list',e);st('⚠ 待機リストでエラー: '+(e&&e.message||e))}}
+function updateLobbyListInner(){if($('rccnt')){const _hc=Object.values(players).filter(p=>!p.bot).length;$('rccnt').textContent=_hc+' / '+MAXP+' 人'}
 const el=$('lbm');if(!el)return;let a=Object.values(players).slice();if(!a.length)a=[{id:0,name:name(),tm:0}];
 // 試合開始前は選択中のCPU人数も待機リストにプレビュー表示
 if(!started&&isHost){const bn=+$('botn').value||0,exist=a.filter(p=>p.bot).length;
@@ -1079,7 +1088,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.17';
+const VER='4.18';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1501,7 +1510,12 @@ if($('pgback'))$('pgback').onclick=()=>{if(joinPeer){try{joinPeer.destroy()}catc
 if($('pgpaste'))$('pgpaste').onclick=async()=>{try{const t=await navigator.clipboard.readText();const cd=extractRoomCode(t);if(cd){$('c1').value=cd;toast('✓ コード '+cd.toUpperCase()+' を貼り付けました')}else toast('コードが見つかりませんでした')}catch(e){$('c1').focus();toast('手動で貼り付けてください')}};
 {const q=new URLSearchParams(location.search).get('room');if(q){$('st0').hidden=true;$('pg').hidden=false;$('c1').value=q;st('ルームコード '+q+' が入力済みです。名前を入れて「参加」を押してください')}}
 function startGame(){started=true;$('hud').hidden=false;$('go').hidden=false;$('go').textContent='ゲームに戻る';syncSelf()}
-function hostStart(){Object.assign(players[0],{name:name(),ch:CH,mhp:maxHP(),hp:maxHP()});startGame();toAll({t:'start'});spawnBots();startMatch();st('');if(!Object.values(players).some(p=>p.bot)&&!Object.keys(peers).length)setTimeout(()=>{if(typeof chatSys==='function')chatSys('CPUは0人設定です。増やすならチャットで /bot 3 と打ってください')},800)}
+function hostStart(){Object.assign(players[0],{name:name(),ch:CH,mhp:maxHP(),hp:maxHP()});
+ const step=(label,fn)=>{try{fn()}catch(e){const m='⚠ '+label+'でエラー: '+(e&&e.message||e);st(m);if(typeof chatSys==='function')chatSys(m);console.error(label,e)}};
+ step('開始処理',()=>{startGame();toAll({t:'start'})});
+ step('CPU生成',spawnBots);
+ step('試合開始',startMatch);
+ st('');if(!Object.values(players).some(p=>p.bot)&&!Object.keys(peers).length)setTimeout(()=>{if(typeof chatSys==='function')chatSys('CPUは0人設定です。増やすならチャットで /bot 3 と打ってください')},800)}
 $('go').onclick=e=>{if(e.pointerType==='touch')TOUCH=true;if(isHost&&!started){hostStart()}TOUCH?(fs(),setPlay(true)):$('cv').requestPointerLock()};
 let TOUCH=matchMedia('(pointer:coarse)').matches;
 function fs(){try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();r&&r.catch&&r.catch(()=>{})}catch(e){}}
@@ -2977,7 +2991,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('🛠 v4.17 起動！ CPU人数の初期値を3人にしました（設定は次回も保存）。学習状況は /botlearn 。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('🛠 v4.18 起動！ CPUが出ない問題の修正とエラー表示を追加しました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
@@ -3233,8 +3247,6 @@ function botPatrolPoint(a,t,all){
  a.patrolUntil=t+10;a.patrolStage=stage+1;
  return a.patrolPt;
 }
-const BOT_CLS=['tank','assassin','esper','support'];
-const BOT_NAMES=['レイジ','ノヴァ','カイト','ミラ','ゼロ','ユキ','ドラグ'];
 const BOT_LINES={
  kill:['ナイス、もらった！','その動き、読めてた','次も来い！','ふふ、計算通り','学習した通りだ'],
  death:['ぐっ…やるな','次は負けない！','今のは偶然だ…','リベンジする！','その手、覚えた'],
@@ -3415,7 +3427,7 @@ function botChatReact(sender,text){
 }
 function spawnBots(){for(const p of Object.values(players))if(p.bot){if(p.mesh){scene.remove(p.mesh);disp(p.mesh)}delete players[p.id]}
  for(let n=0;n<+$('botn').value;n++){const id=100+n,all=Object.values(players),tm=G.m!=='team'?id:all.filter(p=>p.tm===0).length<=all.filter(p=>p.tm===1).length?0:1,[x,z]=(G.m==='ffa'&&G.map==='ring'?FFA_SP:SP)[id%SP.length],cls=BOT_CLS[n%4],hp=ACT[cls].hp;
-  players[id]={id,bot:1,name:BOT_NAMES[n%BOT_NAMES.length],pers:n%3,x,y:0,z,sx:x,sz:z,yaw:0,hp,mhp:hp,k:0,d:0,r:0,tm,ch:chFix({c:n%8,f:n%4,s:cls,w:botWeapon(n,cls,n%3)}),role:cls==='tank'?'entry':cls==='assassin'?'flanker':cls==='support'?'support':'anchor',vx:0,vz:0,vy:0,hurt:-9,st:0,ph:Math.random()*6,cd:0,see:0,think:0,path:[],ug:20,dv:false,bHover:0,bPunchT:0,bDive:0,bBeamChg:0,bBeam:0,bBeamTick:0,bDir:null,bMode:'strafe',strafeDir:n%2?1:-1,bAmmo:WEAPONS[botWeapon(n,cls,n%3)].mag,burstLeft:4,bSmoke:(cls==='support'||cls==='assassin')?1:0};makeAvatar(players[id])}
+  players[id]={id,bot:1,name:BOT_NAMES[n%BOT_NAMES.length],pers:n%3,x,y:0,z,sx:x,sz:z,yaw:0,hp,mhp:hp,k:0,d:0,r:0,tm,ch:chFix({c:n%8,f:n%4,s:cls,w:botWeapon(n,cls,n%3)}),role:cls==='tank'?'entry':cls==='assassin'?'flanker':cls==='support'?'support':'anchor',vx:0,vz:0,vy:0,hurt:-9,st:0,ph:Math.random()*6,cd:0,see:0,think:0,path:[],ug:20,dv:false,bHover:0,bPunchT:0,bDive:0,bBeamChg:0,bBeam:0,bBeamTick:0,bDir:null,bMode:'strafe',strafeDir:n%2?1:-1,bAmmo:WEAPONS[botWeapon(n,cls,n%3)].mag,burstLeft:4,bSmoke:(cls==='support'||cls==='assassin')?1:0};try{makeAvatar(players[id])}catch(e){console.error('bot avatar',e);st('⚠ CPU表示でエラー: '+(e&&e.message||e))}}
  updateLobbyList()}
 
 function botBroadcastFx(m){handleSkFx(m,false);toAll(m)}
