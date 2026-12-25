@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.24</title>
+<title>CYBER ARENA ONLINE v4.25</title>
 <meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
 <meta name="theme-color" content="#090d16">
 <meta property="og:type" content="website">
@@ -492,14 +492,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.24</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.25</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.24</span></div>
- <h1>CYBER ARENA <small>— v4.24 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.25</span></div>
+ <h1>CYBER ARENA <small>— v4.25 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -1090,7 +1090,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.24';
+const VER='4.25';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -3045,7 +3045,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('💬 v4.24 起動！ OWのCPU会話を改善（日常会話・「どこにいる？」「一緒に来て」「勝負しよう」「平和に」等に返事＆行動）。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.25 起動！ OWのCPU会話を改善（日常会話・「どこにいる？」「一緒に来て」「勝負しよう」「平和に」等に返事＆行動）。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
@@ -3325,7 +3325,7 @@ const BOT_LINES={
  roam_intent_rotate:['反対側も見てくる','散歩してくるね'],roam_intent_loot:['何か落ちてないかな','補給探しの旅に出る'],roam_spotted:['あ、いた！','見つけた！'],roam_item:['お、いい物！','拾った、ラッキー'],
  chatGeneric:['うんうん','へえ、そうなんだ','なるほどね','聞いてるよ、続けて','それでそれで？'],chatQuestion:['うーん、どうだろう','たぶん大丈夫だと思う','今のところ順調だよ'],
  followReply:['いいよ、ついて行く！','任せて、そばにいるよ','行く行く！待ってて'],duelReply:['いいね、勝負だ！','受けて立つ！','中央プラザで待ってるよ'],
- peaceReply:['了解、撃たないよ','平和に行こう','わかった、練習に戻るね'],trainReply:['一緒に練習しよう！中央プラザ集合','いいね、的当てしよう！']};
+ peaceReply:['了解、撃たないよ','平和に行こう','わかった、練習に戻るね'],trainReply:['一緒に練習しよう！中央プラザ集合','いいね、的当てしよう！'],roam_ult:['ここで決めるよ！','全力で行く！'],roam_intent_orb:['オーバーコア見に行く','中央の光、気になるな'],roam_parry:['読めてた！','その弾、返すね']};
 const BOT_MODES=['push','kite','flank','hold','peek','strafe'];
 const BOT_MODE_JP={push:'突撃',kite:'距離維持',flank:'側面',hold:'定点',peek:'ピーク',strafe:'ストレイフ'};
 // ---- CPU個体別学習（ホスト端末のlocalStorageに保存） ----
@@ -3459,7 +3459,7 @@ function botChatReact(sender,text){
  const foe=G.m==='team'?bots.filter(b=>b.tm!==sender.tm):[];
  const nearest=list=>list.slice().sort((p,q)=>Math.hypot(p.x-sender.x,p.z-sender.z)-Math.hypot(q.x-sender.x,q.z-sender.z))[0];
  const named=bots.find(b=>s.includes(b.name));
- let bot=null,kind=null,opts={prob:1,cd:800,reply:true};
+ let bot=null,kind=null,opts={prob:1,cd:0,reply:true};
  const pick=list=>named||nearest(list&&list.length?list:bots);
  const doing=b=>({hunt:'散歩しながら相手を探してる',loot:'チェストを探してる',support:'近くを一緒に回ってる',hold:'休憩しながら様子見してる',rotate:'反対側へ散歩中',orb:'オーバーコアを狙ってる',train:'中央プラザで練習中'}[b.intent]||'自由に回ってる');
  if(/一緒|ついて|付いて|来て|おいで|集合|follow/.test(s)){bot=pick(ally);kind='followReply';if(bot){bot.followId=sender.id;bot.followUntil=performance.now()/1000+30;bot.peaceId=sender.id;bot.peaceUntil=performance.now()/1000+30;bot.intent='support';bot.intentT=performance.now()/1000+30}}
@@ -3498,7 +3498,7 @@ function botChatReact(sender,text){
  else if(/笑|www|草/.test(s)){bot=pick(bots);kind='laugh'}
  else if(/[？?]/.test(s)){bot=pick(ally);kind='chatQuestion'}
  else if(G.m==='roam'){bot=pick(ally);kind='chatGeneric'}
- if(bot&&(kind||opts.text)){botChatReact._at=now;botSay(bot,kind,opts)}
+ if(bot&&(kind||opts.text)){botChatReact._at=now;if(!botSay(bot,kind,opts)){const alt=bots.filter(b=>b!==bot).sort((p,q)=>Math.hypot(p.x-sender.x,p.z-sender.z)-Math.hypot(q.x-sender.x,q.z-sender.z));for(const b of alt.slice(0,3))if(botSay(b,kind,opts))break}}
 }
 function botWeapon(n,cls,pers){if(pers===1)return'rifle';if(pers===0)return cls==='tank'?'scatter':'smg';return['rifle','smg','scatter'][n%3]}
 function botHear(sid,x,z){if(!isHost)return;const now=performance.now()/1000;if(now-(botHear._t||0)<.4)return;botHear._t=now;
