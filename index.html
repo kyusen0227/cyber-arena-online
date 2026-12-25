@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.16</title>
+<title>CYBER ARENA ONLINE v4.17</title>
 <meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
 <meta name="theme-color" content="#090d16">
 <meta property="og:type" content="website">
@@ -492,18 +492,18 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.16</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.17</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.16</span></div>
- <h1>CYBER ARENA <small>— v4.16 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.17</span></div>
+ <h1>CYBER ARENA <small>— v4.17 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
- <div id="st0" class="row" style="flex-wrap:wrap"><button id="bgd" style="flex-basis:100%;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-help"/></svg> 遊び方ガイド（はじめての方はここから）</button><button id="bcx" style="flex-basis:100%"><span class="mode-no">00</span> キャラクター作成・スキン共有 <span class="mode-tag" id="cxsum"></span></button><button id="bh" style="flex-basis:100%;background:#059669"><span class="mode-no">01</span> 部屋を作る・友だちと対戦 <span class="mode-tag">ONLINE · 2–8P</span></button><button id="qm" style="flex-basis:100%;background:#d97706"><svg class="ca-ic" aria-hidden="true"><use href="#ic-bolt"/></svg> ランダムマッチ（コード入力なし）</button><button id="bg" style="flex-basis:100%">友だちの部屋に参加（コード／リンク）</button><button id="bl" style="flex-basis:100%;background:#7c3aed"><span class="mode-no">02</span> エイムラボ・1人で練習 <span class="mode-tag">SOLO · 60 SEC</span></button><div class="settings-row" style="flex-basis:100%"><label for="gm">ルール</label><select id="gm"><option value="team">チーム戦</option><option value="ffa">個人戦</option></select><label for="rw">先取ラウンド（勝利に必要な数）</label><select id="rw"><option value="5">5</option><option value="7" selected>7</option><option value="13">13</option></select><label for="botn">CPUの人数</label><select id="botn"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select><label for="botlv">CPUの強さ</label><select id="botlv"><option value="0">弱い</option><option value="1" selected>普通</option><option value="2">強い</option></select><label for="mp">ステージ</label><select id="mp"><option value="cyber">サイバーアリーナ</option><option value="colosseum">ネオンコロシアム</option><option value="citadel">ネオンシティ</option><option value="bridge">スカイブリッジ</option><option value="ring" data-ffa="1" hidden>ネオンリング（個人戦専用）</option></select></div><div class="settings-row" style="flex-basis:100%"><label for="uis">UIの大きさ</label><select id="uis"><option value="1">標準</option><option value="1.2">大きい</option><option value="1.4">特大</option></select><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="tipt" checked style="min-height:0;width:auto"> 初回ヒントを表示</label></div></div>
+ <div id="st0" class="row" style="flex-wrap:wrap"><button id="bgd" style="flex-basis:100%;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-help"/></svg> 遊び方ガイド（はじめての方はここから）</button><button id="bcx" style="flex-basis:100%"><span class="mode-no">00</span> キャラクター作成・スキン共有 <span class="mode-tag" id="cxsum"></span></button><button id="bh" style="flex-basis:100%;background:#059669"><span class="mode-no">01</span> 部屋を作る・友だちと対戦 <span class="mode-tag">ONLINE · 2–8P</span></button><button id="qm" style="flex-basis:100%;background:#d97706"><svg class="ca-ic" aria-hidden="true"><use href="#ic-bolt"/></svg> ランダムマッチ（コード入力なし）</button><button id="bg" style="flex-basis:100%">友だちの部屋に参加（コード／リンク）</button><button id="bl" style="flex-basis:100%;background:#7c3aed"><span class="mode-no">02</span> エイムラボ・1人で練習 <span class="mode-tag">SOLO · 60 SEC</span></button><div class="settings-row" style="flex-basis:100%"><label for="gm">ルール</label><select id="gm"><option value="team">チーム戦</option><option value="ffa">個人戦</option></select><label for="rw">先取ラウンド（勝利に必要な数）</label><select id="rw"><option value="5">5</option><option value="7" selected>7</option><option value="13">13</option></select><label for="botn">CPUの人数</label><select id="botn"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select><label for="botlv">CPUの強さ</label><select id="botlv"><option value="0">弱い</option><option value="1" selected>普通</option><option value="2">強い</option></select><label for="mp">ステージ</label><select id="mp"><option value="cyber">サイバーアリーナ</option><option value="colosseum">ネオンコロシアム</option><option value="citadel">ネオンシティ</option><option value="bridge">スカイブリッジ</option><option value="ring" data-ffa="1" hidden>ネオンリング（個人戦専用）</option></select></div><div class="settings-row" style="flex-basis:100%"><label for="uis">UIの大きさ</label><select id="uis"><option value="1">標準</option><option value="1.2">大きい</option><option value="1.4">特大</option></select><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="tipt" checked style="min-height:0;width:auto"> 初回ヒントを表示</label></div></div>
  <div id="gd" hidden><div class="gd-tabs" id="gdt"></div><div class="gd-body" id="gdb"></div><button id="gdx" style="width:100%;background:#334155;margin-top:10px">戻る</button></div>
  <div id="pcx" hidden>
   <div class="cx-top"><canvas id="cxv" width="300" height="340" aria-label="キャラクタープレビュー"></canvas><div class="cx-opts">
@@ -545,7 +545,7 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
    <div class="lb-cfg-grid">
     <label>ルール<select id="lgm"><option value="team">チーム戦</option><option value="ffa">個人戦</option></select></label>
     <label>先取ラウンド<select id="lrw"><option value="5">5</option><option value="7" selected>7</option><option value="13">13</option></select></label>
-    <label>CPUの人数<select id="lbotn"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></label>
+    <label>CPUの人数<select id="lbotn"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></label>
     <label>CPUの強さ<select id="lbotlv"><option value="0">弱い</option><option value="1" selected>普通</option><option value="2">強い</option></select></label><label style="grid-column:1/-1">ステージ<select id="lmp"><option value="cyber">サイバーアリーナ</option><option value="colosseum">ネオンコロシアム</option><option value="citadel">ネオンシティ</option><option value="bridge">スカイブリッジ</option><option value="ring" data-ffa="1" hidden>ネオンリング（個人戦専用）</option></select></label>
    </div>
    <div class="lb-bot-btns">
@@ -1063,7 +1063,7 @@ function syncLobbyCfgToUI(){
 function applyLobbyCfg(){
  G.m=$('lgm').value;G.win=+$('lrw').value;
  $('gm').value=G.m;$('rw').value=String(G.win);
- $('botn').value=$('lbotn').value;$('botlv').value=$('lbotlv').value;
+ $('botn').value=$('lbotn').value;$('botlv').value=$('lbotlv').value;try{localStorage.setItem('ca_botn',$('botn').value)}catch(e){}
  syncMapOptions(G.m);
  if(G.m==='team'){Object.values(players).forEach((p,idx)=>{if(!started)p.tm=idx%2})}
  else{Object.values(players).forEach(p=>{if(!started)p.tm=p.id})}
@@ -1073,11 +1073,13 @@ if($('gm'))$('gm').onchange=()=>{syncMapOptions($('gm').value);if($('lgm'))$('lg
 if($('mp'))$('mp').onchange=()=>{loadMap($('mp').value);if(isHost)toAll({t:'map',m:G.map});st('ステージ: '+MAPS[G.map])};
 if($('lmp'))$('lmp').onchange=()=>{loadMap($('lmp').value);if(isHost)toAll({t:'map',m:G.map});applyLobbyCfg()};
 ['lgm','lrw','lbotn','lbotlv'].forEach(id=>{const el=$(id);if(el)el.onchange=applyLobbyCfg});
+try{const _bn=localStorage.getItem('ca_botn');if(_bn!==null&&$('botn')){$('botn').value=_bn;if($('lbotn'))$('lbotn').value=_bn}}catch(e){}
+if($('botn'))$('botn').onchange=()=>{if($('lbotn'))$('lbotn').value=$('botn').value;try{localStorage.setItem('ca_botn',$('botn').value)}catch(e){}updateLobbyList()};
 if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.16';
+const VER='4.17';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1499,7 +1501,7 @@ if($('pgback'))$('pgback').onclick=()=>{if(joinPeer){try{joinPeer.destroy()}catc
 if($('pgpaste'))$('pgpaste').onclick=async()=>{try{const t=await navigator.clipboard.readText();const cd=extractRoomCode(t);if(cd){$('c1').value=cd;toast('✓ コード '+cd.toUpperCase()+' を貼り付けました')}else toast('コードが見つかりませんでした')}catch(e){$('c1').focus();toast('手動で貼り付けてください')}};
 {const q=new URLSearchParams(location.search).get('room');if(q){$('st0').hidden=true;$('pg').hidden=false;$('c1').value=q;st('ルームコード '+q+' が入力済みです。名前を入れて「参加」を押してください')}}
 function startGame(){started=true;$('hud').hidden=false;$('go').hidden=false;$('go').textContent='ゲームに戻る';syncSelf()}
-function hostStart(){Object.assign(players[0],{name:name(),ch:CH,mhp:maxHP(),hp:maxHP()});startGame();toAll({t:'start'});spawnBots();startMatch();st('')}
+function hostStart(){Object.assign(players[0],{name:name(),ch:CH,mhp:maxHP(),hp:maxHP()});startGame();toAll({t:'start'});spawnBots();startMatch();st('');if(!Object.values(players).some(p=>p.bot)&&!Object.keys(peers).length)setTimeout(()=>{if(typeof chatSys==='function')chatSys('CPUは0人設定です。増やすならチャットで /bot 3 と打ってください')},800)}
 $('go').onclick=e=>{if(e.pointerType==='touch')TOUCH=true;if(isHost&&!started){hostStart()}TOUCH?(fs(),setPlay(true)):$('cv').requestPointerLock()};
 let TOUCH=matchMedia('(pointer:coarse)').matches;
 function fs(){try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();r&&r.catch&&r.catch(()=>{})}catch(e){}}
@@ -2975,7 +2977,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('🛠 v4.16 起動！ CPUが個体別に学習してチャットもします。学習状況は /botlearn 。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('🛠 v4.17 起動！ CPU人数の初期値を3人にしました（設定は次回も保存）。学習状況は /botlearn 。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
