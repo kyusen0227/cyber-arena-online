@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.53</title>
+<title>CYBER ARENA ONLINE v4.54</title>
 <meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
 <meta name="theme-color" content="#090d16">
 <meta property="og:type" content="website">
@@ -499,14 +499,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.53</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.54</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.53</span></div>
- <h1>CYBER ARENA <small>— v4.53 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.54</span></div>
+ <h1>CYBER ARENA <small>— v4.54 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -984,6 +984,7 @@ function buildLook(ch,pid){ch=chFix(ch);const col=CH_COL[ch.c],cc=new THREE.Colo
  [-1,1].forEach(s=>{P(tor,B(.1,.09,.045),vest,s*.11*wide,.29,-.15);P(tor,B(.035,.2,.02),boot,s*.12*wide,.6,-.155).rotation.x=.3});
  P(tor,B(.05,.03,.01),gw,.12*wide,.53,-.18);
  let espRing=null,espRing2=null;
+ const MOF=ch.h===5,flM=std(0xfff6e8,.95),pkM=std(0xffb7c9,.7),crmM=std(0xffe9c9,.95);
  if(cls==='support'){P(tor,B(.28,.34,.14),vest,0,.45,.21);P(tor,B(.11,.035,.01),gw,0,.47,.285);P(tor,B(.035,.11,.01),gw,0,.47,.285)}
  else if(cls==='tank'){P(tor,B(.34,.24,.05),vest,0,.48,.17)}
  else if(cls==='assassin'){const k=P(tor,B(.035,.46,.03),metal,.04,.45,.19);k.rotation.z=.7}
@@ -1010,7 +1011,10 @@ function buildLook(ch,pid){ch=chFix(ch);const col=CH_COL[ch.c],cc=new THREE.Colo
    P(hd,S(.028),pk,sd*.125,.155,-.165,1.2,.7,.4)});
   P(hd,S(.02),pk,0,.17,-.205,1.2,.75,.6);P(hd,B(.05,.01,.01),lip,0,.125,-.195);
   P(tor,S(.09),fl,0,.18,.24,1,1.4,1);P(tor,S(.07),fl,0,.38,.3,1,1.3,1);P(tor,S(.055),pk,0,.56,.3);
-  P(tor,S(.045),pk,-.09*wide,.42,-.185,.8,1,.4);[-1,0,1].forEach(i=>P(tor,S(.02),pk,-.09*wide+i*.035,.485,-.185,.8,1,.4))}
+  P(tor,S(.045),pk,-.09*wide,.42,-.185,.8,1,.4);[-1,0,1].forEach(i=>P(tor,S(.02),pk,-.09*wide+i*.035,.485,-.185,.8,1,.4));
+  P(tor,S(.24),fl,0,.38,0,1.05*wide,1.25,.85);P(tor,S(.17),std(0xffffff,.95),0,.34,-.1,1,1.3,.7);
+  P(tor,S(.05),pk,-.09*wide,.5,-.2,.8,1,.4);[-1,0,1].forEach(i=>P(tor,S(.022),pk,-.09*wide+i*.04,.565,-.2,.8,1,.4));
+  [-1,1].forEach(sd=>{P(hd,S(.07),fl,sd*.2,.22,.02,.55,1.1,.9);for(let i=0;i<3;i++){const w=P(hd,C(.003,.003,.16,6),std(0xd8cfc0,.6),sd*.24,.16-i*.03,-.12);w.rotation.z=Math.PI/2+(i-1)*.18;w.rotation.y=sd*.35}})}
  else if(ch.h===4){cap(.176,Math.PI*.5,vest,.232);P(hd,new THREE.TorusGeometry(.171,.012,8,32),m,0,.245,.01).rotation.x=Math.PI/2+.2;[-1,1].forEach(s=>P(hd,B(.012,.15,.012),boot,s*.13,.15,-.04))}
  else if(ch.h===2){cap(.166,Math.PI*.47,m,.232);P(hd,C(.1,.1,.014,20),m,0,.292,-.14,1.1,1,.9).rotation.x=-.08;P(hd,S(.14),hair,0,.19,.035,1.04,.9,.9)}
  else{cap(.163,Math.PI*.56,hair,.222);P(hd,S(.135),hair,0,.215,.042,1.08,1,.95);
@@ -1025,9 +1029,9 @@ function buildLook(ch,pid){ch=chFix(ch);const col=CH_COL[ch.c],cc=new THREE.Colo
  const ua=_lathe('h_ua',[[.01,-.31],[.047,-.3],[.06,-.17],[.072,-.04],[.055,.04],[.01,.06]],16),
   fa=_lathe('h_fa',[[.01,-.28],[.033,-.27],[.045,-.16],[.055,-.05],[.046,.02],[.01,.03]],16);
  const arm=s=>{const sh=rigJoint(tor,s*.3*wide,.6,0);
-  P(sh,S(.082),m,-s*.012,0,0);P(sh,ua,m,0,0,0,wide,1,wide);P(sh,B(.01,.11,.07),gw,s*.071*wide,-.09,0);
-  const el=rigJoint(sh,0,-.31,0);P(el,S(.047),m,0,0,0);P(el,fa,cls==='assassin'?m:skin,0,0,0,wide,1,wide);
-  P(el,C(.04,.038,.055),boot,0,-.25,0);const hn=P(el,S(.048),skin,0,-.315,0,.85,1.15,1);
+  P(sh,S(.082),m,-s*.012,0,0);P(sh,ua,MOF?crmM:m,0,0,0,wide,1,wide);P(sh,B(.01,.11,.07),gw,s*.071*wide,-.09,0);
+  const el=rigJoint(sh,0,-.31,0);P(el,S(.047),m,0,0,0);P(el,fa,MOF?flM:(cls==='assassin'?m:skin),0,0,0,wide,1,wide);
+  P(el,C(.04,.038,.055),boot,0,-.25,0);const hn=P(el,S(MOF?.068:.048),MOF?flM:skin,0,-.315,0,.85,1.15,1);if(MOF){P(el,S(.03),pkM,0,-.33,-.045,.9,1,.5);[-1,0,1].forEach(i=>P(el,S(.014),pkM,i*.032,-.285,-.05))}
   return{sh,el,hn}},la=arm(-1),ra=arm(1);
  const gun=rigJoint(ra.el,0,-.315,0);
  P(gun,B(.065,.09,.42),boot,0,.01,-.18);P(gun,B(.045,.03,.3),metal,0,.068,-.19);P(gun,B(.04,.13,.07),boot,0,-.075,-.12).rotation.x=-.22;
@@ -1035,9 +1039,9 @@ function buildLook(ch,pid){ch=chFix(ch);const col=CH_COL[ch.c],cc=new THREE.Colo
  // 脚
  const th=_lathe('h_th',[[.01,-.41],[.062,-.39],[.078,-.24],[.102,-.06],[.085,.04],[.01,.06]],16),
   sn=_lathe('h_sn',[[.01,-.37],[.05,-.36],[.056,-.24],[.073,-.11],[.06,.02],[.01,.04]],16);
- const leg=s=>{const hj=rigJoint(hip,s*.102*wide,-.06,0);P(hj,th,pants,0,0,0,wide,1,wide);
-  const kn=rigJoint(hj,0,-.4,0);P(kn,S(.062),pants,0,0,0);P(kn,sn,pants,0,0,0,wide,1,wide);
-  P(kn,C(.066,.062,.15),boot,0,-.33,0);P(kn,B(.125,.085,.23),boot,0,-.412,-.04);P(kn,B(.132,.025,.24),vest,0,-.452,-.04);
+ const leg=s=>{const hj=rigJoint(hip,s*.102*wide,-.06,0);P(hj,th,MOF?crmM:pants,0,0,0,wide,1,wide);
+  const kn=rigJoint(hj,0,-.4,0);P(kn,S(.062),pants,0,0,0);P(kn,sn,MOF?flM:pants,0,0,0,wide,1,wide);
+  P(kn,C(.066,.062,.15),boot,0,-.33,0);P(kn,B(.125,.085,.23),MOF?flM:boot,0,-.412,-.04);if(MOF){P(kn,S(.04),pkM,0,-.44,-.13,1,.6,.8);[-1,0,1].forEach(i=>P(kn,S(.018),pkM,i*.04,-.425,-.155))}P(kn,B(.132,.025,.24),vest,0,-.452,-.04);
   if(cls==='tank')P(kn,B(.1,.1,.035),vest,0,0,-.072);
   return{hj,kn}},ll=leg(-1),rl=leg(1);
  // 当たり判定は従来どおり
@@ -1343,7 +1347,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.53';
+const VER='4.54';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -3449,7 +3453,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.53 起動！ マスコット「もっふぇる」がキャラクター作成に追加されました🐾 全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.54 起動！ もっふぇるが全身もふもふ猫になりました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
