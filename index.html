@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.50</title>
+<title>CYBER ARENA ONLINE v4.51</title>
 <meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
 <meta name="theme-color" content="#090d16">
 <meta property="og:type" content="website">
@@ -499,14 +499,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.50</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.51</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.50</span></div>
- <h1>CYBER ARENA <small>— v4.50 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.51</span></div>
+ <h1>CYBER ARENA <small>— v4.51 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -899,7 +899,7 @@ function dmgPop(val,hd,wx,wy,wz){V4.tdmg+=+val||0;if(hd)V4.hs++;if(hd&&!isLab){P
 
 // ---------- キャラクター / スキル ----------
 const PAL=['#000000','#1d2b53','#7e2553','#008751','#ab5236','#5f574f','#c2c3c7','#fff1e8','#ff004d','#ffa300','#ffec27','#00e436','#29adff','#83769c','#ff77a8','#ffccaa'];
-const CH_COL=[0x22d3ee,0xf43f5e,0xfacc15,0x4ade80,0xa78bfa,0xfb923c,0xf472b6,0xe2e8f0],CH_HEAD=['スフィア','キューブ','バイザー','モノアイ','ナイト'],CH_ACC=['なし','アンテナ','ホーン','ヘイロー','ウイング'],CH_FIN=['標準','クローム','ネオン','カーボン'];
+const CH_COL=[0x22d3ee,0xf43f5e,0xfacc15,0x4ade80,0xa78bfa,0xfb923c,0xf472b6,0xe2e8f0],CH_HEAD=['ボブ','ツインテール','ロング','ポニーテール','ショート'],CH_ACC=['なし','ヘッドホン','ネコミミ','ヘイロー','しっぽ'],CH_FIN=['標準','レザー','ネオン','ミリタリー'];
 const ACT={tank:{n:'パワー＆タンク',u:'メテオロケット',hp:140,spd:.9,d:'HP140・速度90%・剣ダメ+35%／ULT: 大ジャンプ滞空し、向いている方へ自分が超高速突進する（50ダメ）'},assassin:{n:'アサシン',u:'シャドウダイブ',hp:85,spd:1.25,d:'HP85・速度125%／ULT: 地面に潜り込み、4.5秒間 敵から見えない状態で移動する（攻撃で解除）'},support:{n:'サポート',u:'サンクチュアリ',hp:100,spd:1,d:'HP100・速度100%／ULT: 全ての攻撃を防ぐ巨大バリアを6.5秒張り、中の自分と味方を回復'},esper:{n:'エスパー',u:'サイコキャノン',hp:100,spd:1,d:'HP100・速度100%／ULT: 壁・ガードを貫通する極太サイコキネシスレーザーを放射する'}};
 const chFix=c=>{c=c&&typeof c==='object'?c:{};const i=(v,n)=>Number.isInteger(v)&&v>=0&&v<n?v:0;return{c:i(c.c,8),h:i(c.h,CH_HEAD.length),a:i(c.a,CH_ACC.length),f:i(c.f,CH_FIN.length),s:ACT[c.s]?c.s:'tank',w:['rifle','scatter','smg','tri'].includes(c.w)?c.w:'rifle',px:typeof c.px==='string'&&/^[0-9a-fx]{256}$/.test(c.px)?c.px:'',fi:typeof c.fi==='string'&&c.fi.length<8000&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(c.fi)?c.fi:''}};
 let CH;try{CH=chFix(JSON.parse(localStorage.getItem('ca_char')))}catch(e){CH=chFix()}
@@ -958,174 +958,96 @@ let CYBER_ENV=null;
 // Cached sculpted LatheGeometry limbs/armor profiles (zero external files)
 const _SCULPT={};
 function _lathe(k,pts,seg){if(_SCULPT[k])return _SCULPT[k];const v=pts.map(([r,y])=>new THREE.Vector2(r,y));const g=new THREE.LatheGeometry(v,seg||16);if(typeof SHARED_RES!=='undefined')SHARED_RES.add(g);return _SCULPT[k]=g}
-function buildLook(ch,pid){ch=chFix(ch);const col=CH_COL[ch.c],cc=new THREE.Color(col),
- cls=ACT[ch.s]?ch.s:'tank',
- isTank=cls==='tank',isAsn=cls==='assassin',isSup=cls==='support',isEsp=cls==='esper',
- fin=ch.f|0,
- ab=getArmorBump(),ar=getArmorRough(),
- baseEm=fin===2?.52:fin===1?.18:.12,
- m=new THREE.MeshStandardMaterial({color:fin===3?0xffffff:cc.clone().multiplyScalar(fin===1?1.08:.92),emissive:col,emissiveIntensity:baseEm,metalness:fin===1?.95:fin===3?.72:.64,roughness:fin===1?.13:fin===2?.24:fin===3?.44:.32,bumpMap:ab,bumpScale:ch.px?.008:.024,roughnessMap:fin===1?null:ar,envMapIntensity:fin===1?1.3:.9}),
- m2=new THREE.MeshStandardMaterial({color:cc.clone().multiplyScalar(isSup?.85:.52),metalness:.74,roughness:.34,bumpMap:ab,bumpScale:.018,envMapIntensity:.82}),
- dk=new THREE.MeshStandardMaterial({color:0x0f1726,metalness:.7,roughness:.42,bumpMap:ab,bumpScale:.014,envMapIntensity:.65}),
- us=new THREE.MeshStandardMaterial({color:0x1b2638,metalness:.28,roughness:.72}),
- st=new THREE.MeshStandardMaterial({color:0x8697ad,metalness:.94,roughness:.22,envMapIntensity:1.18}),
- gw=new THREE.MeshBasicMaterial({color:cc.clone().lerp(new THREE.Color(0xffffff),.42)}),
- vz=new THREE.MeshStandardMaterial({color:ch.h===2?0xfbbf24:0x050e1c,emissive:ch.h===2?0xfde047:col,emissiveIntensity:ch.h===2?1.08:.66,metalness:.98,roughness:.04,envMapIntensity:1.45}),
- g=new THREE.Group(),B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),C=(a,b,h,s)=>new THREE.CylinderGeometry(a,b,h,s||14),S=(r,s)=>new THREE.SphereGeometry(r,s||18,s?Math.max(8,s>>1):14);
- if(ch.px){m.map=skinTex(ch.px,col);m.color.set(0xffffff);m.roughnessMap=null;if(fin===2){m.emissiveMap=m.map;m.emissive.set(0xffffff);m.emissiveIntensity=.42}}
- else if(fin===3){m.map=getCarbonTex();m.color.copy(cc).lerp(new THREE.Color(0xffffff),.28)}
- // Grounded soft contact shadow
- const csh=rigPart(g,new THREE.PlaneGeometry(1.22,1.22),new THREE.MeshBasicMaterial({map:getContactShadow(),transparent:true,opacity:.74,depthWrite:false}),0,.018,0);csh.rotation.x=-Math.PI/2;
- const bodyW=isTank?1.12:(isAsn?.9:1.0);
+let TOON_GRAD=null;
+function toonGrad(){if(TOON_GRAD)return TOON_GRAD;const t=new THREE.DataTexture(new Uint8Array([150,150,150,215,215,215,255,255,255]),3,1,THREE.RGBFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return TOON_GRAD=t}
+function animeFace(eye){const k='anime'+eye;if(TXC[k])return TXC[k];const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+ const el=(cx,cy,rx,ry,f)=>{x.fillStyle=f;x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,7);x.fill()},
+  line=(a,b,cx,cy,d,e,w,s)=>{x.strokeStyle=s;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(a,b);x.quadraticCurveTo(cx,cy,d,e);x.stroke()};
+ [-1,1].forEach(s=>{const X=128+s*50;
+  el(X,122,28,33,'#fff');
+  const g=x.createLinearGradient(0,94,0,154);g.addColorStop(0,'#10122a');g.addColorStop(.45,eye);g.addColorStop(1,'#ffffff');
+  el(X,125,22,29,g);el(X,126,10,14,'#0b0d1c');el(X-8,111,8,10,'#fff');el(X+9,140,4,5,'#fff');
+  line(X-32,104,X,72,X+32,102,10,'#1a1220');line(X+s*29,100,X+s*37,99,X+s*40,92,5,'#1a1220');
+  line(X-22,160,X,167,X+22,159,3,'#8a5a55');line(X-22,66,X,54,X+22,64,4,'#4a3040');
+  el(X+s*14,170,17,8,'rgba(255,110,130,.35)')});
+ line(125,166,128,171,131,167,3,'#c98478');line(114,193,128,203,142,193,4,'#a8454f');
+ const t=new THREE.CanvasTexture(c);t.anisotropy=4;return TXC[k]=t}
+function buildLook(ch,pid){ch=chFix(ch);const col=CH_COL[ch.c],cc=new THREE.Color(col),cls=ACT[ch.s]?ch.s:'tank',fin=ch.f|0,
+ wide=cls==='tank'?1.1:cls==='assassin'?.92:1,
+ toon=(c,o)=>new THREE.MeshToonMaterial(Object.assign({color:c,gradientMap:toonGrad(),toneMapped:false},o)),
+ baseEm=fin===2?.3:.03,
+ m=toon(fin===1?cc.clone().multiplyScalar(.35):cc.clone().lerp(new THREE.Color(0xffffff),.12),{emissive:col,emissiveIntensity:baseEm}),
+ skin=toon([0xffe3d3,0xfcd5bd,0xeab596,0xb57a58][(ch.c+ch.h)%4],{emissive:0x2a1410}),
+ hc=new THREE.Color([0xffb7d5,0xe8ecff,0xffe08a,0x6b5cff,0x4fe0d0,0x3a2a33,0xff6b6b,0xb98a5e][(ch.c*3+ch.h)%8]),
+ hair=toon(hc,{emissive:hc.clone().multiplyScalar(.12),side:THREE.DoubleSide}),
+ white=toon(0xf6f7fb),dark=toon(fin===3?0x39452f:0x232838),sole=toon(0xe5e7eb),
+ gw=new THREE.MeshBasicMaterial({color:cc.clone().lerp(new THREE.Color(0xffffff),.35),toneMapped:false}),
+ ink=new THREE.MeshBasicMaterial({color:0x140f1c,side:THREE.BackSide}),
+ g=new THREE.Group(),B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),C=(a,b,h,s)=>new THREE.CylinderGeometry(a,b,h,s||18),S=r=>new THREE.SphereGeometry(r,28,20);
+ if(ch.px){m.map=skinTex(ch.px,col);m.color.set(0xffffff)}
+ // 輪郭線つきパーツ
+ const P=(par,geo,mat,x,y,z,sx,sy,sz,ol)=>{const o=rigPart(par,geo,mat,x,y,z);if(sx)o.scale.set(sx,sy,sz);
+  if(ol&&!LOW_Q){const e=new THREE.Mesh(geo,ink);e.scale.set(1.08,1.025,1.08);e.userData.ol=1;o.add(e)}return o};
+ const csh=P(g,new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:getContactShadow(),transparent:true,opacity:.7,depthWrite:false}),0,.018,0);csh.rotation.x=-Math.PI/2;
  const hip=rigJoint(g,0,.92,0),tor=rigJoint(hip,0,0,0);
- // Sculpted pelvis & tactical belt
- const pelG=_lathe('pel',[[.01,-.12],[.17,-.1],[.22,-.02],[.235,.06],[.20,.1],[.01,.1]],16);
- rigPart(hip,pelG,us,0,0,0).scale.set(1.06*bodyW,1,.78);
- rigPart(hip,C(.238*bodyW,.225*bodyW,.075,16),dk,0,.04,0).scale.set(1.08,1,.8);
- rigPart(hip,B(.14,.085,.075),st,0,.04,-.19);rigPart(hip,B(.08,.038,.02),gw,0,.04,-.228);
- rigPart(hip,B(.17*bodyW,.15,.07),m2,0,-.065,-.165).rotation.x=.14;
- [-1,1].forEach(s=>{const pch=rigPart(hip,B(.085,.12,.14),dk,s*.245*bodyW,.02,-.03);pch.rotation.z=-s*.12;rigPart(hip,B(.04,.025,.05),st,s*.245*bodyW,.075,-.06)});
- // Sculpted anatomical torso (LatheGeometry core + layered V-taper cuirass)
- const torG=_lathe('tor',[[.01,.05],[.17,.08],[.195,.22],[.24,.38],[.295,.55],[.27,.68],[.18,.73],[.01,.73]],18);
- rigPart(tor,torG,us,0,0,0).scale.set(1.05*bodyW,1,.74);
- // 3 segmented curved abdominal plates
- [0,1,2].forEach(i=>{const y=.165+i*.085,w=(.42+i*.04)*bodyW;const ap=rigPart(tor,B(w,.065,.28),i===1?m2:m,0,y,-.015);ap.rotation.x=-.05;rigPart(tor,B(w-.09,.016,.024),dk,0,y,-.152)});
- // V-tapered cuirass & angled pec armor
- rigPart(tor,C(.315*bodyW,.235*bodyW,.32,12),dk,0,.515,0).scale.set(1.06,1,.74);
- [-1,1].forEach(s=>{
-  const pec=rigPart(tor,B(.265*bodyW,.24,.18),m,s*.145*bodyW,.52,-.105);pec.rotation.y=-s*.22;pec.rotation.x=-.11;
-  const trim=rigPart(tor,B(.026,.21,.035),gw,s*.245*bodyW,.51,-.195);trim.rotation.z=s*.15;
-  const cl=rigPart(tor,B(.125*bodyW,.065,.36),dk,s*.205*bodyW,.695,-.005);cl.rotation.z=-s*.18;
-  rigPart(tor,B(.07*bodyW,.022,.28),st,s*.205*bodyW,.725,-.005).rotation.z=-s*.18;
- });
- // Sternum plate & glowing recessed arc-core
- const stn=rigPart(tor,B(.2,.265,.11),dk,0,.515,-.175);stn.rotation.x=-.08;
- rigPart(tor,C(.084,.09,.045,20),st,0,.52,-.218).rotation.x=Math.PI/2;
- rigPart(tor,C(.056,.056,.03,20),gw,0,.52,-.232).rotation.x=Math.PI/2;
- // Armored neck collar & flexible ribbed neck
- rigPart(tor,C(.105,.122,.12,16),us,0,.715,0);
- rigPart(tor,new THREE.TorusGeometry(isTank?.175:.145,isTank?.045:.032,8,20,Math.PI*1.38),isTank?m:m2,0,isTank?.72:.69,.015).rotation.set(Math.PI/2-.22,0,-Math.PI*.69);
- // Tactical backpack & class-distinct silhouette modules
- rigPart(tor,B(.36*bodyW,.35,.15),dk,0,.515,.22);
- rigPart(tor,B(.25*bodyW,.23,.06),m2,0,.52,.295);
- rigPart(tor,B(.038,.22,.02),gw,0,.52,.328);
- const thr=[];[-1,1].forEach(s=>{
-  rigPart(tor,C(.068,.082,.26,14),m2,s*.14*bodyW,.42,.29);
-  rigPart(tor,new THREE.TorusGeometry(.072,.016,8,18),st,s*.14*bodyW,.285,.295).rotation.x=Math.PI/2;
-  rigPart(tor,C(.058,.04,.07,14),dk,s*.14*bodyW,.25,.295);
-  const f=rigPart(tor,C(.046,.016,.18,12),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.78,depthWrite:false}),s*.14*bodyW,.12,.295);thr.push(f)});
- // Class-distinct built-in back/shoulder silhouettes
+ P(hip,S(.145),dark,0,-.02,0,1.05*wide,.75,.82);
+ if(cls==='support')P(hip,new THREE.CylinderGeometry(.155,.29,.24,24,1,true),toon(0x2b3350,{side:THREE.DoubleSide}),0,-.07,0,1,1,.85);
+ // パーカー
+ const body=_lathe('a_body',[[.01,0],[.19,.01],[.165,.09],[.14,.22],[.17,.36],[.2,.48],[.19,.59],[.12,.67],[.05,.71],[.01,.71]],28);
+ P(tor,body,m,0,0,0,1.08*wide,1,.76,true);
+ P(tor,C(.195,.198,.05,24),white,0,.025,0,1.08*wide,1,.77);
+ P(tor,B(.012,.44,.012),white,0,.37,-.152).rotation.x=-.05;
+ [-1,1].forEach(s=>{P(tor,C(.007,.007,.17,8),white,s*.045,.54,-.163).rotation.z=s*.08;P(tor,S(.014),gw,s*.052,.45,-.168);P(tor,B(.085,.012,.012),dark,s*.1*wide,.2,-.128).rotation.z=s*.5});
+ P(tor,S(.13),m,0,.63,.13,1.2,.75,.7,true);
  let espRing=null,espRing2=null;
- if(isTank){
-  // Heavy reactor canisters + armored collar shield
-  [-1,1].forEach(s=>{rigPart(tor,C(.088,.088,.34,14),m,s*.22,.55,.26);rigPart(tor,C(.094,.094,.06,14),st,s*.22,.71,.26);rigPart(tor,C(.045,.045,.02,12),gw,s*.22,.745,.26)})
- }else if(isAsn){
-  // Swept stealth collar fins & compact delta winglets
-  [-1,1].forEach(s=>{const fn=rigPart(tor,B(.03,.32,.14),m2,s*.16,.66,.29);fn.rotation.set(.48,0,s*.42);const edge=rigPart(tor,B(.012,.28,.025),gw,s*.17,.66,.35);edge.rotation.set(.48,0,s*.42)})
- }else if(isSup){
-  // Medical/shield emitter halo mounted behind shoulders
-  const em=rigPart(tor,new THREE.TorusGeometry(.27,.026,10,28),m2,0,.72,.31);
-  rigPart(tor,new THREE.TorusGeometry(.21,.012,8,24),gw,0,.72,.31);
-  rigPart(tor,B(.16,.042,.03),gw,0,.72,.31);rigPart(tor,B(.042,.16,.03),gw,0,.72,.31);
-  em.rotation.x=.12
- }else if(isEsp){
-  // Dual orbiting psionic energy rings
-  espRing=rigPart(tor,new THREE.TorusGeometry(.42,.014,8,32),gw,0,.62,.3);espRing.rotation.x=.5;
-  espRing2=rigPart(tor,new THREE.TorusGeometry(.30,.012,8,28),new THREE.MeshBasicMaterial({color:0xe879f9}),0,.62,.3);espRing2.rotation.y=.7
- }
- // Head assembly
- const hd=rigJoint(tor,0,.695,0);
- if(ch.h===1){
-  rigPart(hd,B(.31,.29,.32),m,0,.185,0);rigPart(hd,B(.33,.06,.34),dk,0,.065,0);
-  rigPart(hd,B(.26,.08,.06),dk,0,.21,-.155);rigPart(hd,B(.23,.042,.025),vz,0,.215,-.182);
-  rigPart(hd,B(.22,.014,.012),gw,0,.25,-.175);
-  [-1,1].forEach(s=>{rigPart(hd,C(.055,.055,.045,12),st,s*.175,.185,0).rotation.z=Math.PI/2;rigPart(hd,B(.03,.12,.14),dk,s*.165,.185,.02)})}
- else if(ch.h===2){
-  rigPart(hd,C(.18,.195,.28,20),m,0,.175,0).scale.set(1,1,1.08);
-  rigPart(hd,S(.185,20),m,0,.31,0).scale.set(1,.58,1.08);
-  rigPart(hd,B(.2,.06,.24),dk,0,.045,-.02);
-  const v=rigPart(hd,new THREE.CylinderGeometry(.202,.202,.105,28,1,true,Math.PI*.6,Math.PI*.8),vz,0,.2,-.01);v.material.side=THREE.DoubleSide;
-  rigPart(hd,B(.055,.065,.28),st,0,.385,.02);[-1,1].forEach(s=>rigPart(hd,C(.045,.045,.04,12),dk,s*.19,.185,.02).rotation.z=Math.PI/2)}
- else if(ch.h===3){
-  rigPart(hd,S(.195,22),m,0,.195,0).scale.set(.98,1.04,1.06);
-  rigPart(hd,C(.205,.21,.075,22),dk,0,.195,0).scale.set(1,1,1.04);
-  const e=rigPart(hd,C(.082,.082,.055,20),st,0,.195,-.185);e.rotation.x=Math.PI/2;
-  const p=rigPart(hd,S(.048,14),new THREE.MeshBasicMaterial({color:0xff2a55}),0,.195,-.205);p.scale.z=.52;hd.userData.eye=p;
-  rigPart(hd,B(.16,.065,.18),dk,0,.05,-.06)}
- else if(ch.h===4){
-  rigPart(hd,B(.27,.3,.31),m,0,.195,0);rigPart(hd,B(.31,.095,.34),dk,0,.065,0);
-  rigPart(hd,B(.22,.16,.05),dk,0,.195,-.16);rigPart(hd,B(.21,.028,.018),vz,0,.22,-.188);
-  rigPart(hd,B(.028,.1,.018),vz,0,.165,-.188);rigPart(hd,B(.045,.13,.32),gw,0,.4,.02);
-  [-1,1].forEach(s=>{const cp=rigPart(hd,B(.045,.2,.22),m2,s*.15,.185,.02);cp.rotation.z=-s*.08})}
- else{
-  // Sculpted tactical helmet (dome + brow ridge + jaw + ear comms)
-  rigPart(hd,S(.195,24),m,0,.21,0).scale.set(.98,1.02,1.08);
-  rigPart(hd,B(.24,.095,.18),dk,0,.065,-.065);
-  rigPart(hd,B(.18,.04,.06),m2,0,.06,-.165);
-  const v=rigPart(hd,new THREE.CylinderGeometry(.192,.182,.115,28,1,true,Math.PI*.62,Math.PI*.76),vz,0,.205,-.022);v.scale.set(1.06,1,1.08);v.material.side=THREE.DoubleSide;
-  const br=rigPart(hd,new THREE.TorusGeometry(.188,.016,8,22,Math.PI*.82),st,0,.262,-.02);br.rotation.set(Math.PI/2+.12,0,-Math.PI*.91);
-  [-1,1].forEach(s=>{const e=rigPart(hd,C(.064,.064,.055,14),dk,s*.192,.195,.01);e.rotation.z=Math.PI/2;const er=rigPart(hd,C(.038,.038,.02,12),gw,s*.218,.195,.01);er.rotation.z=Math.PI/2})}
- if(ch.fi){const fm=new THREE.Mesh(new THREE.PlaneGeometry(.32,.32),new THREE.MeshBasicMaterial({map:faceTex(ch.fi),transparent:true}));fm.position.set(0,.205,-.238);fm.rotation.y=Math.PI;hd.add(fm)}
- if(ch.a===1){rigPart(hd,C(.012,.012,.38,8),st,.13,.5,.05);rigPart(hd,S(.042,12),gw,.13,.7,.05);rigPart(hd,C(.008,.008,.22,8),st,-.1,.42,.07)}
- if(ch.a===2)[-1,1].forEach(s=>{const c=rigPart(hd,new THREE.ConeGeometry(.052,.3,12),m,s*.145,.43,-.02);c.rotation.z=-s*.5;c.rotation.x=.25;rigPart(hd,C(.058,.058,.04,12),dk,s*.115,.335,-.02).rotation.z=-s*.5});
- if(ch.a===3){const r=rigPart(hd,new THREE.TorusGeometry(.2,.018,8,32),gw,0,.6,0);r.rotation.x=Math.PI/2;hd.userData.halo=r}
- if(ch.a===4)[-1,1].forEach(s=>{const w=rigJoint(tor,s*.18,.62,.3);w.rotation.z=s*.55;w.rotation.y=s*.25;rigPart(w,B(.055,.5,.04),dk,0,.25,0);for(let i=0;i<3;i++){const f=rigPart(w,B(.038,.42-i*.08,.02),gw,s*(.06+i*.06),.2-i*.03,.01);f.rotation.z=s*(.35+i*.25)}});
- // Sculpted layered arms (LatheGeometry bicep & forearm + class-scaled pauldrons)
- const armG=_lathe('arm',[[.01,-.28],[.056,-.26],[.074,-.16],[.082,-.05],[.068,.02],[.01,.02]],14);
- const faG=_lathe('fa',[[.01,-.26],[.05,-.24],[.064,-.13],[.078,-.03],[.064,.02],[.01,.02]],14);
- const pScale=isTank?1.22:(isAsn?.88:1);
- const arm=s=>{
-  const sh=rigJoint(tor,s*.38*bodyW,.61,0);
-  rigPart(sh,S(.105,14),us,0,0,0);
-  const pd=rigPart(sh,S(.138*pScale,18),m,s*.042*pScale,.055,0);pd.scale.set(1.1,.78,1.2);pd.rotation.z=-s*.32;
-  const pd2=rigPart(sh,B(.155*pScale,.042,.21*pScale),dk,s*.068*pScale,-.012,0);pd2.rotation.z=-s*.38;
-  rigPart(sh,B(.022,.03,.215*pScale),gw,s*.115*pScale,.05,0).rotation.z=-s*.32;
-  rigPart(sh,armG,us,0,0,0);
-  rigPart(sh,C(.084,.074,.125,14),m2,s*.008,-.145,0).scale.set(1.06,1,1.08);
-  const el=rigJoint(sh,0,-.31,0);
-  rigPart(el,S(.068,12),dk,0,0,0);rigPart(el,B(.085,.08,.05),st,0,0,.055);
-  rigPart(el,faG,m,0,0,0).scale.set(1.05,1,1.12);
-  rigPart(el,B(.022,.15,.09),gw,s*.068,-.14,-.01);
-  rigPart(el,C(.054,.048,.05,12),dk,0,-.26,0);
-  const hn=rigPart(el,B(.09,.095,.1),dk,0,-.315,0);rigPart(el,B(.03,.05,.04),st,s*.042,-.315,-.03);
-  return{sh,el,hn}},la=arm(-1),ra=arm(1);
- // Detailed tactical rifle
- const gun=rigJoint(ra.el,0,-.315,0);
- rigPart(gun,B(.072,.092,.44),dk,0,.01,-.18);
- rigPart(gun,B(.056,.032,.34),m2,0,.068,-.19);
- rigPart(gun,B(.026,.024,.36),gw,0,.01,-.22);
- rigPart(gun,B(.044,.048,.1),st,0,.098,-.15);
- rigPart(gun,B(.032,.028,.012),gw,0,.098,-.205);
- rigPart(gun,B(.042,.13,.075),dk,0,-.075,-.16).rotation.x=-.22;
- rigPart(gun,B(.06,.075,.16),dk,0,.005,.08);
- rigPart(gun,C(.018,.022,.22,10),st,0,.015,-.48).rotation.x=Math.PI/2;
- rigPart(gun,C(.024,.024,.05,10),dk,0,.015,-.56).rotation.x=Math.PI/2;
- // Sculpted athletic legs (LatheGeometry thighs & shins + articulated boots)
- const thG=_lathe('th',[[.01,-.38],[.078,-.35],[.092,-.2],[.112,-.06],[.095,.02],[.01,.02]],14);
- const shG=_lathe('sh',[[.01,-.36],[.058,-.33],[.07,-.18],[.086,-.05],[.072,.02],[.01,.02]],14);
- const leg=s=>{
-  const hj=rigJoint(hip,s*.14*bodyW,-.06,0);
-  rigPart(hj,S(.095,12),us,0,0,0);
-  rigPart(hj,thG,us,0,0,0).scale.set(1.04,1,1.1);
-  rigPart(hj,B(.155*(isTank?1.12:1),.26,.165),m,s*.012,-.19,-.015);
-  rigPart(hj,B(.045,.22,.12),dk,s*.095*(isTank?1.1:1),-.19,0);
-  const kn=rigJoint(hj,0,-.4,0);
-  rigPart(kn,S(.078,12),us,0,0,0);
-  const kp=rigPart(kn,B(.128,.125,.068),m2,0,.015,-.095);kp.rotation.x=-.12;
-  rigPart(kn,B(.092,.06,.03),st,0,.025,-.128).rotation.x=-.12;
-  rigPart(kn,shG,dk,0,0,.01).scale.set(isTank?1.15:1.02,1,1.12);
-  rigPart(kn,B(.105*(isTank?1.14:1),.24,.06),m,0,-.2,-.068);
-  rigPart(kn,B(.022,.18,.02),gw,s*.066*(isTank?1.1:1),-.2,-.055);
-  // Articulated tactical boot
-  rigPart(kn,B(.142,.05,.185),st,0,-.425,-.045);
-  rigPart(kn,B(.138,.088,.17),dk,0,-.375,-.01);
-  rigPart(kn,B(.132,.072,.135),m,0,-.385,-.11).rotation.x=.16;
+ if(cls==='tank')[-1,1].forEach(s=>P(tor,B(.11,.05,.19),dark,s*.21*wide,.64,0,0,0,0,true).rotation.z=-s*.3);
+ else if(cls==='assassin')P(tor,new THREE.TorusGeometry(.095,.038,12,24),dark,0,.68,-.005,1,1,1).rotation.x=Math.PI/2+.15;
+ else if(cls==='esper'){espRing=P(tor,new THREE.TorusGeometry(.36,.006,8,48),gw,0,.55,.2);espRing.rotation.x=.5}
+ else{P(tor,B(.09,.03,.008),gw,-.09,.5,-.165);P(tor,B(.03,.09,.008),gw,-.09,.5,-.165)}
+ // 頭と顔
+ P(tor,C(.045,.052,.13),skin,0,.72,0);
+ const hd=rigJoint(tor,0,.695,0),Y=.21,R=.172;
+ P(hd,S(R),skin,0,Y,0,1,1,.96,true);
+ P(hd,S(.105),skin,0,Y-.078,-.045,1.02,.78,1);
+ const face=new THREE.Mesh(new THREE.SphereGeometry(R+.004,32,24,Math.PI*1.5-.92,1.84,.8,1.7),new THREE.MeshBasicMaterial({map:animeFace('#'+cc.getHexString()),transparent:true,depthWrite:false,toneMapped:false}));
+ face.position.y=Y;face.scale.z=.97;hd.add(face);
+ // 髪（頭頂・後ろ髪・前髪）
+ P(hd,new THREE.SphereGeometry(R+.02,32,18,0,Math.PI*2,0,Math.PI*.34),hair,0,Y+.008,.004,1,1,1,true).rotation.x=.12;
+ P(hd,new THREE.SphereGeometry(R+.018,32,22,Math.PI*-.1,Math.PI*1.2,0,Math.PI*.72),hair,0,Y,.012,1.02,1,1.02,true);
+ const lock=(x,y,z,r,len,rz,rx)=>{const o=P(hd,new THREE.ConeGeometry(r,len,10),hair,x,y,z,1,1,.55);o.rotation.set(Math.PI+(rx||0),0,rz||0);return o};
+ [-.82,-.52,-.24,.04,.32,.6,.86].forEach((a,i)=>{const o=lock(Math.sin(a)*.165,Y+.108-(i%2)*.008,-Math.cos(a)*.162,.045,.13+(i%3)*.018,a*.28,.22);o.rotation.y=-a});
+ [-1,1].forEach(s=>lock(s*.168,Y-.035,-.07,.04,ch.h===4?.19:.3,-s*.07));
+ if(ch.h===0)P(hd,new THREE.CylinderGeometry(.18,.205,.17,28,1,true,-Math.PI*.55,Math.PI*1.1),hair,0,Y-.075,.015,1,1,1);
+ if(ch.h===1)[-1,1].forEach(s=>{P(hd,S(.036),gw,s*.185,Y+.08,.06);P(hd,S(.075),hair,s*.22,Y+.045,.07,.9,1.2,.9,true);lock(s*.265,Y-.2,.08,.075,.46,s*.16)});
+ if(ch.h===2){P(hd,new THREE.CylinderGeometry(.175,.23,.46,28,1,true,-Math.PI*.5,Math.PI),hair,0,Y-.22,.03,1,1,.8);[-.1,0,.1].forEach(x=>lock(x,Y-.46,.18,.07,.24,x))}
+ if(ch.h===3){P(hd,new THREE.TorusGeometry(.045,.016,10,20),gw,0,Y+.09,.19);P(hd,S(.085),hair,0,Y+.09,.22,1,1,1,true);lock(0,Y-.16,.27,.085,.48,0,-.22)}
+ P(hd,new THREE.ConeGeometry(.018,.11,8),hair,.02,Y+R+.055,-.02).rotation.z=-.6;
+ if(ch.fi){const fm=new THREE.Mesh(new THREE.PlaneGeometry(.26,.27),new THREE.MeshBasicMaterial({map:faceTex(ch.fi),transparent:true}));fm.position.set(0,Y-.025,-.19);fm.rotation.y=Math.PI;hd.add(fm);face.visible=false}
+ if(ch.a===1){P(hd,new THREE.TorusGeometry(.207,.016,10,32,Math.PI),dark,0,Y,.02);[-1,1].forEach(s=>{P(hd,C(.062,.062,.055),white,s*.205,Y-.01,.02,0,0,0,true).rotation.z=Math.PI/2;P(hd,C(.033,.033,.062),gw,s*.208,Y-.01,.02).rotation.z=Math.PI/2})}
+ if(ch.a===2)[-1,1].forEach(s=>{const e=P(hd,new THREE.ConeGeometry(.066,.14,4),hair,s*.11,Y+.205,.005,1,1,.6,true);e.rotation.z=-s*.38;P(e,new THREE.ConeGeometry(.038,.085,4),toon(0xffa8bd),0,-.012,-.028,1,1,.4)});
+ if(ch.a===3){const r=P(hd,new THREE.TorusGeometry(.14,.011,10,40),gw,0,.53,0);r.rotation.x=Math.PI/2;hd.userData.halo=r}
+ if(ch.a===4)for(let i=0;i<6;i++)P(hip,S(.05+Math.sin(i/6*Math.PI)*.035),hair,0,-.04-i*.045+i*i*.011,.14+i*.07);
+ // 腕（ゆるい袖）
+ const ua=_lathe('a_ua',[[.01,-.31],[.046,-.3],[.052,-.17],[.062,-.04],[.048,.035],[.01,.05]],18),
+  fa=_lathe('a_fa',[[.01,-.24],[.066,-.235],[.07,-.19],[.048,-.06],[.045,.02],[.01,.03]],18);
+ const arm=s=>{const sh=rigJoint(tor,s*.255*wide,.585,0);
+  P(sh,ua,m,0,0,0,wide,1,wide,true);const el=rigJoint(sh,0,-.31,0);P(el,S(.046),m,0,0,0);P(el,fa,m,0,0,0,1,1,1,true);
+  P(el,C(.068,.068,.025),white,0,-.225,0);const hn=P(el,S(.038),skin,0,-.29,0,.85,1.3,.9,true);return{sh,el,hn}},la=arm(-1),ra=arm(1);
+ const gun=rigJoint(ra.el,0,-.3,0);
+ P(gun,B(.065,.09,.42),white,0,.01,-.18,0,0,0,true);P(gun,B(.07,.022,.3),gw,0,.04,-.2);P(gun,B(.04,.13,.07),dark,0,-.075,-.12).rotation.x=-.22;P(gun,B(.055,.085,.17),dark,0,-.005,.1);P(gun,C(.018,.02,.22,10),dark,0,.015,-.48).rotation.x=Math.PI/2;
+ // 脚（ニーソックス＋厚底スニーカー）
+ const th=_lathe('a_th',[[.01,-.41],[.054,-.39],[.064,-.25],[.09,-.07],[.076,.03],[.01,.05]],18),
+  sn=_lathe('a_sn',[[.01,-.37],[.04,-.36],[.048,-.24],[.063,-.11],[.052,.02],[.01,.04]],18);
+ const leg=s=>{const hj=rigJoint(hip,s*.088*wide,-.06,0);P(hj,th,skin,0,0,0,wide,1,wide,true);
+  P(hj,C(.096,.083,.17),dark,0,-.07,0,wide,1,wide,true);P(hj,C(.072,.066,.17),dark,0,-.32,0,wide,1,wide);
+  const kn=rigJoint(hj,0,-.4,0);P(kn,S(.054),dark,0,0,0);P(kn,sn,dark,0,0,0,wide,1,wide,true);
+  P(kn,S(.085),m,0,-.385,-.035,.95,.72,1.45,true);P(kn,B(.155,.04,.255),sole,0,-.44,-.035,0,0,0,true);P(kn,C(.064,.064,.035),white,0,-.31,0);
   return{hj,kn}},ll=leg(-1),rl=leg(1);
- // Exact unchanged hitboxes for gameplay fairness
- const hb=rigPart(g,B(.7,1.3,.45),HITM,0,.65,0),hh=rigPart(g,S(.24,8),HITM,0,1.6,0);
+ // 当たり判定は従来どおり
+ const hb=rigPart(g,B(.7,1.3,.45),HITM,0,.65,0),hh=rigPart(g,S(.24),HITM,0,1.6,0);
  hb.userData.pid=hh.userData.pid=pid;hh.userData.head=1;
- g.traverse(o=>{if(o.isMesh&&o.material!==HITM)o.userData.cosm=1});
- g.userData.rig={hip,tor,hd,la,ra,ll,rl,gun,thr,m,csh,baseEm,espRing,espRing2,ph:Math.random()*6,sp:0,t:0,fl:0,col};
+ g.traverse(o=>{if(o.isMesh&&o.material!==HITM){o.userData.cosm=1;if(!o.userData.ol&&!o.material.transparent)o.castShadow=true}});
+ g.userData.rig={hip,tor,hd,la,ra,ll,rl,gun,thr:[],m,csh,baseEm,espRing,espRing2,ph:Math.random()*6,sp:0,t:0,fl:0,col};
  return{g,parts:[hb,hh]}}
 
 function _animLerp(a,b,k,dt){return a+(b-a)*Math.min(1,dt*k)}
@@ -1316,6 +1238,23 @@ function ban(t){banMsg=t}
 // ============================================================
 // 3D初期化・アバター
 // ============================================================
+// ---------- グラフィック強化: トーンマッピング / 影 / グラデーション空 ----------
+function caShadows(){if(!mapGroup)return;mapGroup.traverse(o=>{if(o.isMesh&&o.material&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}})}
+function caGfx(floor){
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+ if(!LOW_Q){renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  keyLight.castShadow=true;const s=keyLight.shadow;s.mapSize.set(2048,2048);s.bias=-.0004;s.normalBias=.03;
+  Object.assign(s.camera,{left:-90,right:90,top:90,bottom:-90,near:1,far:180});s.camera.updateProjectionMatrix();
+  floor.receiveShadow=true;caShadows()}
+ keyLight.color.set(0xffe2c4);keyLight.intensity=1.05;
+ const sky=new THREE.Mesh(new THREE.SphereGeometry(10,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:false,
+  uniforms:{hz:{value:scene.fog.color}},
+  vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.0);}',
+  fragmentShader:'uniform vec3 hz;varying vec3 d;void main(){float h=max(d.y,0.0);vec3 c=mix(hz*1.25,vec3(.008,.014,.05),pow(h,.45));c+=vec3(.55,.16,.42)*pow(1.0-h,9.0);float s=max(dot(d,normalize(vec3(-.5,.22,-.84))),0.0);c+=vec3(1.0,.48,.36)*(pow(s,600.0)+pow(s,14.0)*.28);vec3 q=floor(d*190.0);float r=fract(sin(dot(q,vec3(12.99,78.23,37.72)))*43758.55);c+=step(.9965,r)*smoothstep(.12,.5,h)*.8;gl_FragColor=vec4(c,1.0);}'}));
+ sky.frustumCulled=false;sky.renderOrder=-10;scene.add(sky);
+ const lm=loadMap;loadMap=function(id){const r=lm.apply(this,arguments);if(!LOW_Q)caShadows();return r};
+}
+
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x0f172a);scene.fog=new THREE.FogExp2(0x0f172a,.009);
  camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,300);camera.rotation.order='YXZ';scene.add(camera);
@@ -1330,7 +1269,7 @@ function init(){
  mapGroup=new THREE.Group();scene.add(mapGroup);
  buildLab(labBx);buildDecor();loadMap(G.map);
  gun=buildGun();gun.position.set(.25,-.22,-.5);camera.add(gun);muz=new THREE.Mesh(new THREE.SphereGeometry(.07,8,8),new THREE.MeshBasicMaterial({color:0x67e8f9,transparent:true,opacity:0}));muz.position.set(0,.02,-.7);gun.add(muz);muzLight=new THREE.PointLight(0x67e8f9,0,6);muzLight.position.set(0,.05,-.85);gun.add(muzLight);
-applyWeapon();
+applyWeapon();caGfx(fl);
  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 }
 function makeAvatar(p){if(p.mesh){scene.remove(p.mesh);disp(p.mesh)}const L=buildLook(Object.assign({},p.ch||{c:p.id%4},hvOf(p)),p.id);L.g.position.set(p.x||0,0,p.z||0);scene.add(L.g);p.mesh=L.g;p.parts=L.parts;p.sbr=avatarSaber(L.g,CH_COL[chFix(p.ch||{c:p.id%8}).c]);p.lk=J(p.ch||null)}
@@ -1407,7 +1346,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.50';
+const VER='4.51';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -3513,7 +3452,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.50 起動！ 復活無敵が見えるようになりました（金色リング＋通知）。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.51 起動！ キャラクターがアニメ風になりました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
