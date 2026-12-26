@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.46</title>
+<title>CYBER ARENA ONLINE v4.47</title>
 <meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
 <meta name="theme-color" content="#090d16">
 <meta property="og:type" content="website">
@@ -499,14 +499,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.46</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.47</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.46</span></div>
- <h1>CYBER ARENA <small>— v4.46 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.47</span></div>
+ <h1>CYBER ARENA <small>— v4.47 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -766,8 +766,8 @@ function toast(msg,ms=2000){const el=$('toast');if(!el)return;el.innerHTML=caIco
 let _coyoteT=0,_jumpBuf=0,_curRoomCode='',_activeHostPeer=null;
 function extractRoomCode(raw){const s=String(raw||'').trim();if(!s)return'';const m=s.match(/[?&]room=([a-z0-9]{3,10})/i);if(m)return m[1].toLowerCase();return s.replace(/[^a-z0-9]/gi,'').toLowerCase().slice(0,10)}
 
-const AC_PREFS={touchMode:'auto',aaLevel:0,invY:false,autoFire:false,vibeOn:true,autoSprint:false,chStyle:'cross',chColor:'#22d3ee',bgmVol:1,sfxVol:1,muteChat:false,hideFace:false,fov:75};
-try{const _ap=JSON.parse(localStorage.getItem('ca_ac_v4')||'{}');Object.assign(AC_PREFS,{touchMode:_ap.touchMode||'auto',aaLevel:+_ap.aaLevel||0,invY:!!_ap.invY,autoFire:!!_ap.autoFire,vibeOn:_ap.vibeOn!==false,autoSprint:!!_ap.autoSprint,chStyle:_ap.chStyle||'cross',chColor:_ap.chColor||'#22d3ee',bgmVol:typeof _ap.bgmVol==='number'?clamp(_ap.bgmVol,0,1):1,sfxVol:typeof _ap.sfxVol==='number'?clamp(_ap.sfxVol,0,1):1,muteChat:!!_ap.muteChat,hideFace:!!_ap.hideFace,fov:typeof _ap.fov==='number'?clamp(_ap.fov,70,100):75})}catch(e){}
+const AC_PREFS={touchMode:'auto',aaLevel:0,invY:false,autoFire:false,vibeOn:true,autoSprint:false,chStyle:'cross',chColor:'#22d3ee',bgmVol:1,sfxVol:1,muteChat:false,hideFace:false,fov:75,touchSens:2.4};
+try{const _ap=JSON.parse(localStorage.getItem('ca_ac_v4')||'{}');Object.assign(AC_PREFS,{touchMode:_ap.touchMode||'auto',aaLevel:+_ap.aaLevel||0,invY:!!_ap.invY,autoFire:!!_ap.autoFire,vibeOn:_ap.vibeOn!==false,autoSprint:!!_ap.autoSprint,chStyle:_ap.chStyle||'cross',chColor:_ap.chColor||'#22d3ee',bgmVol:typeof _ap.bgmVol==='number'?clamp(_ap.bgmVol,0,1):1,sfxVol:typeof _ap.sfxVol==='number'?clamp(_ap.sfxVol,0,1):1,muteChat:!!_ap.muteChat,hideFace:!!_ap.hideFace,fov:typeof _ap.fov==='number'?clamp(_ap.fov,70,100):75,touchSens:typeof _ap.touchSens==='number'?clamp(_ap.touchSens,.8,6):2.4})}catch(e){}
 function saveAcPrefs(){try{localStorage.setItem('ca_ac_v4',J(AC_PREFS))}catch(e){}}
 function v4Rank(){const p=players[myId]||{};const score=(p.k|0)*120+V4.hs*55+V4.parry*90+Math.round(V4.tdmg*.4)-(p.d|0)*35+V4.bstrk*60;
  if(score>=900)return'S+';if(score>=650)return'S';if(score>=420)return'A';if(score>=220)return'B';return'C'}
@@ -844,6 +844,26 @@ function updateCompass(){if(!_compassBoxEl)_compassBoxEl=$('compass');const box=
  const dTxt=String(_degR).padStart(3,'0')+'°';
  if(_v4DegEl.textContent!==dTxt)_v4DegEl.textContent=dTxt}
 const _v4AutoRay=new THREE.Raycaster();
+// v4.47: エイム補助スクラッチ（確保ゼロ化）+ LOSキャッシュ（壁越し吸着防止・80ms）
+const _aaFwd=new THREE.Vector3(),_aaTv=new THREE.Vector3(),_aaDir=new THREE.Vector3(),_aaScr=new THREE.Vector3(),_aaHit=new THREE.Vector3(),_aaRay=new THREE.Ray(),_aaOut=[0,0],_aaLos={};
+let _aaLastT=0;
+function _aaLosOk(key,tx,ty,tz,dist,now){
+ const cx=camera.position.x,cy=camera.position.y,cz=camera.position.z;
+ let e=_aaLos[key];
+ if(e&&now-e.t<80&&e.bx===boxes&&e.bl===boxes.length){
+  const mx=cx-e.cx,my=cy-e.cy,mz=cz-e.cz,gx=tx-e.tx,gy=ty-e.ty,gz=tz-e.tz;
+  if(mx*mx+my*my+mz*mz<.36&&gx*gx+gy*gy+gz*gz<.36)return e.ok;
+ }
+ _aaRay.origin.set(cx,cy,cz);
+ _aaRay.direction.set(tx-cx,ty-cy,tz-cz).multiplyScalar(1/dist);
+ const lim=dist-.4;let ok=true;
+ for(let i=0;i<boxes.length;i++){
+  if(_aaRay.intersectBox(boxes[i],_aaHit)&&camera.position.distanceTo(_aaHit)<lim){ok=false;break}
+ }
+ if(!e)e=_aaLos[key]={t:0,ok:true,cx:0,cy:0,cz:0,tx:0,ty:0,tz:0,bx:null,bl:-1};
+ e.t=now;e.ok=ok;e.cx=cx;e.cy=cy;e.cz=cz;e.tx=tx;e.ty=ty;e.tz=tz;e.bx=boxes;e.bl=boxes.length;
+ return ok;
+}
 function v4HasAimTarget(){
  if(!started||!locked||me.hp<=0||!camera)return false;
  _v4AutoRay.setFromCamera({x:0,y:0},camera);_v4AutoRay.far=95;
@@ -853,17 +873,27 @@ function v4HasAimTarget(){
  const dh=_v4AutoRay.intersectObjects(tg,false)[0];if(!dh)return false;
  const wh=rayHitBoxes(_v4AutoRay.ray,dh.distance);return !wh||dh.distance<wh.distance}
 function v4AimAssist(dx,dy){
- const lv=AC_PREFS.aaLevel|0;if(lv<=0||!started||!locked||!camera)return[dx,dy];
- _v4AutoRay.setFromCamera({x:0,y:0},camera);_v4AutoRay.far=80;
- let bestDot=.965,bestScreen=null;
- const fwd=new THREE.Vector3();camera.getWorldDirection(fwd);
+ const lv=AC_PREFS.aaLevel|0;
+ if(lv<=0||!started||!locked||!camera){_aaOut[0]=dx;_aaOut[1]=dy;return _aaOut}
+ const now=performance.now(),dtMs=now-_aaLastT;_aaLastT=now;
+ const f=dtMs>100?1:Math.min(2,dtMs/16.667);
+ camera.getWorldDirection(_aaFwd);
+ let bestDot=.965,bestX=0,bestY=0,found=false;
  for(const i in players){const p=players[i];if(+i===myId||!(p.hp>0)||p.x===undefined||!foe(p)||p.dv)continue;
-  const tv=new THREE.Vector3(p.x,(p.y||0)+1.25,p.z);const dir=tv.clone().sub(camera.position);const dist=dir.length();if(dist<1||dist>80)continue;
-  dir.multiplyScalar(1/dist);const dt=fwd.dot(dir);if(dt>bestDot){bestDot=dt;bestScreen=tv.project(camera)}}
- if(isLab)for(const t of tgs){const dir=t.position.clone().sub(camera.position);const dist=dir.length();if(dist<1||dist>60)continue;dir.multiplyScalar(1/dist);const dt=fwd.dot(dir);if(dt>bestDot){bestDot=dt;bestScreen=t.position.clone().project(camera)}}
- if(!bestScreen)return[dx,dy];
- const slow=lv===2?.58:.78,pull=lv===2?.065:.03;
- return[dx*slow+bestScreen.x*pull*12,dy*slow-bestScreen.y*pull*12]}
+  _aaTv.set(p.x,(p.y||0)+1.25,p.z);
+  _aaDir.copy(_aaTv).sub(camera.position);const dist=_aaDir.length();if(dist<1||dist>80)continue;
+  _aaDir.multiplyScalar(1/dist);const dt=_aaFwd.dot(_aaDir);
+  if(dt>bestDot&&_aaLosOk('P'+i,_aaTv.x,_aaTv.y,_aaTv.z,dist,now)){bestDot=dt;_aaScr.copy(_aaTv).project(camera);bestX=_aaScr.x;bestY=_aaScr.y;found=true}}
+ if(isLab)for(let j=0;j<tgs.length;j++){const t=tgs[j];if(!t||!t.position)continue;
+  _aaTv.copy(t.position);
+  _aaDir.copy(_aaTv).sub(camera.position);const dist=_aaDir.length();if(dist<1||dist>60)continue;
+  _aaDir.multiplyScalar(1/dist);const dt=_aaFwd.dot(_aaDir);
+  if(dt>bestDot&&_aaLosOk('L'+j,_aaTv.x,_aaTv.y,_aaTv.z,dist,now)){bestDot=dt;_aaScr.copy(_aaTv).project(camera);bestX=_aaScr.x;bestY=_aaScr.y;found=true}}
+ if(!found){_aaOut[0]=dx;_aaOut[1]=dy;return _aaOut}
+ const slow=lv===2?.58:.78,pull=lv===2?.065:.03,cap=pull*24;
+ _aaOut[0]=dx*slow+clamp(bestX*pull*12*f,-cap,cap);
+ _aaOut[1]=dy*slow-clamp(bestY*pull*12*f,-cap,cap);
+ return _aaOut}
 
 function dmgPop(val,hd,wx,wy,wz){V4.tdmg+=+val||0;if(hd)V4.hs++;if(hd&&!isLab){PST.hs++;if(PST.hs>=50&&!PST.un.hs_50)achCheck('技巧')}v4ProjDmg(val,hd,wx,wy,wz)}
 
@@ -1377,7 +1407,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.46';
+const VER='4.47';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -2541,7 +2571,7 @@ function readPad(){let g=null;const _gps=navigator.getGamepads?navigator.getGame
  const ju=e=>{if(e.pointerId!==jid)return;jid=null;ax.f=ax.r=0;ax.sprint=false;jb.style.display='none';jk.style.transform=''};
  jz.addEventListener('pointerup',ju);jz.addEventListener('pointercancel',ju);
  lz.addEventListener('pointerdown',e=>{if(lid!==null)return;e.preventDefault();lid=e.pointerId;lz.setPointerCapture(lid);lx=e.clientX;ly=e.clientY});
- lz.addEventListener('pointermove',e=>{if(e.pointerId!==lid||!locked)return;let dx=e.clientX-lx,dy=e.clientY-ly;if(AC_PREFS.invY)dy=-dy;[dx,dy]=v4AimAssist(dx,dy);const s=sens*2.4*(mouseR?(me.sp==='sn'?.25:.6):1);me.yaw-=dx*s;me.pitch=Math.max(-1.5,Math.min(1.5,me.pitch-dy*s));lx=e.clientX;ly=e.clientY});
+ lz.addEventListener('pointermove',e=>{if(e.pointerId!==lid||!locked)return;let dx=e.clientX-lx,dy=e.clientY-ly;if(AC_PREFS.invY)dy=-dy;[dx,dy]=v4AimAssist(dx,dy);const s=sens*AC_PREFS.touchSens*(mouseR?(me.sp==='sn'?.25:.6):1);me.yaw-=dx*s;me.pitch=Math.max(-1.5,Math.min(1.5,me.pitch-dy*s));lx=e.clientX;ly=e.clientY});
  const lu=e=>{if(e.pointerId===lid)lid=null};lz.addEventListener('pointerup',lu);lz.addEventListener('pointercancel',lu);
  const hold=(id,on,off)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);on()});['pointerup','pointercancel'].forEach(t=>b.addEventListener(t,off))};
  hold('bf',()=>{mouseDown=true},()=>{mouseDown=false});hold('bj',()=>{tjump=true},()=>{tjump=false});hold('bsl',()=>triggerSlide(),()=>{});
@@ -3467,7 +3497,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.46 起動！ OWクエストの進捗（依頼段階・目的地までの距離・進行秒数・残り時間）を画面上部に表示するようにしました。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.47 起動！ エイム補助の壁越し吸着を修正し、タッチ感度を分離しました（120Hz端末の吸着は本来の強さに是正）。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
@@ -4533,6 +4563,11 @@ addEventListener('pointerdown',e=>{if(menu.style.display==='none')return;wake();
             </select>
           </div>
           <div class="ac-row">
+            <label for="tsens">タッチ感度倍率</label>
+            <input id="tsens" type="range" min="0.8" max="6" step="0.2" value="2.4" style="width:92px;min-height:18px;accent-color:#22d3ee">
+            <output id="tsensv" for="tsens">2.4</output>
+          </div>
+          <div class="ac-row">
             <label for="invy">Y軸反転</label>
             <input id="invy" type="checkbox">
           </div>
@@ -4609,6 +4644,8 @@ addEventListener('pointerdown',e=>{if(menu.style.display==='none')return;wake();
   // --- 2. DOM参照・状態変数の定義 ---
   const elTouchMode   = document.getElementById('touchmode');
   const elAA          = document.getElementById('aasel');
+  const elTSens       = document.getElementById('tsens');
+  const elTSensV      = document.getElementById('tsensv');
   const elInvY        = document.getElementById('invy');
   const elAutoFire    = document.getElementById('afire');
   const elAutoSprint  = document.getElementById('asprint');
@@ -4630,6 +4667,8 @@ addEventListener('pointerdown',e=>{if(menu.style.display==='none')return;wake();
   };
   if (elTouchMode) elTouchMode.value = state.touchMode;
   if (elAA) elAA.value = String(state.aaLevel);
+  if (elTSens) elTSens.value = String(AC_PREFS.touchSens);
+  if (elTSensV) elTSensV.textContent = Number(AC_PREFS.touchSens).toFixed(1);
   if (elInvY) elInvY.checked = state.invY;
   if (elAutoFire) elAutoFire.checked = state.autoFire;
   if (elAutoSprint) elAutoSprint.checked = !!AC_PREFS.autoSprint;
@@ -4682,6 +4721,7 @@ addEventListener('pointerdown',e=>{if(menu.style.display==='none')return;wake();
   // --- 4. 設定UIイベント ---
   if (elTouchMode) elTouchMode.addEventListener('change', () => { state.touchMode = AC_PREFS.touchMode = elTouchMode.value; saveAcPrefs(); syncTouchUI(); });
   if (elAA) elAA.addEventListener('change', () => { state.aaLevel = AC_PREFS.aaLevel = Number(elAA.value) || 0; saveAcPrefs(); });
+  if (elTSens) elTSens.addEventListener('input', () => { AC_PREFS.touchSens = Math.max(.8, Math.min(6, Number(elTSens.value) || 2.4)); if (elTSensV) elTSensV.textContent = AC_PREFS.touchSens.toFixed(1); saveAcPrefs(); });
   if (elInvY) elInvY.addEventListener('change', () => { state.invY = AC_PREFS.invY = elInvY.checked; saveAcPrefs(); });
   if (elAutoFire) elAutoFire.addEventListener('change', () => { state.autoFire = AC_PREFS.autoFire = elAutoFire.checked; saveAcPrefs(); });
   if (elAutoSprint) elAutoSprint.addEventListener('change', () => { AC_PREFS.autoSprint = elAutoSprint.checked; saveAcPrefs(); });
