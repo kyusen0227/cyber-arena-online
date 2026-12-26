@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.34</title>
+<title>CYBER ARENA ONLINE v4.35</title>
 <meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
 <meta name="theme-color" content="#090d16">
 <meta property="og:type" content="website">
@@ -492,14 +492,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.34</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.35</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.34</span></div>
- <h1>CYBER ARENA <small>— v4.34 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.35</span></div>
+ <h1>CYBER ARENA <small>— v4.35 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -1116,7 +1116,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.34';
+const VER='4.35';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1288,6 +1288,7 @@ function shove(i,x,z){x*=15;z*=15;const b=players[i];if(b&&b.bot){b.vx+=x;b.vz+=
 // ダメージ、キル、学習への報酬
 // ============================================================
 function applyHit(s,v,hd,k,oc,sc=1){const a=players[s],p=players[v];if(!a||!p||over||p.hp<=0||s===v||G.ph!=='live'||(G.m==='team'&&a.tm===p.tm))return;
+ if(Date.now()<(p.protUntil||0))return;if(a.protUntil)a.protUntil=0; // 復活直後3秒は無敵（攻撃すると解除）
  // アサシン潜航中は完全回避
  if(v===0?SK.dive>0:p.dv)return;
  // サポート「サンクチュアリ」バリアはすべての攻撃を防ぐ
@@ -1392,8 +1393,8 @@ function roamSpawnPoint(p){let best=ROAM_SP[0],bs=-1;
   const sc=Math.min(md,60)+Math.random()*14;if(sc>bs){bs=sc;best=s}}
  return best}
 function respawnPlayer(p){const s=roamSpawnPoint(p);
- p.sx=s[0];p.sz=s[1];p.x=s[0];p.z=s[1];p.y=0;p.hp=p.mhp||100;p.ar=0;p.sp=null;p.spA=0;p.snap=1;p.snaps=[];p.hist=[];p.nvx=p.nvz=0;p.respawnAt=0;p.ug=Math.min(p.ug||0,50);p.r++;
- if(p.id===0){syncSelf();feed('🌍 復活！ 自由に探索しよう')}}
+ p.sx=s[0];p.sz=s[1];p.x=s[0];p.z=s[1];p.y=0;p.hp=p.mhp||100;p.ar=0;p.sp=null;p.spA=0;p.snap=1;p.snaps=[];p.hist=[];p.nvx=p.nvz=0;p.respawnAt=0;p.ug=Math.min(p.ug||0,50);p.protUntil=Date.now()+3000;p.r++;
+ if(p.id===0){syncSelf();feed('復活！ 3秒間無敵（攻撃すると解除）')}}
 function roamAnnounce(x){addChat('SYS',x,'');toAll({t:'chat',n:'SYS',x});feed(x)}
 
 // ============================================================
@@ -3118,7 +3119,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.34 起動！ CPU学習データ参照をキャッシュして軽量化。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.35 起動！ OW復活直後3秒の無敵を追加（攻撃で解除）。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
