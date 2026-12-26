@@ -504,14 +504,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.56</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.57</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.56</span></div>
- <h1>CYBER ARENA <small>— v4.56 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.57</span></div>
+ <h1>CYBER ARENA <small>— v4.57 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -1352,7 +1352,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.56';
+const VER='4.57';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1425,8 +1425,10 @@ function pushPos(p,x,y,z,yaw,stamp){const n=stamp||performance.now();
   else{p.nvx=p.nvz=0}}
  else{p.nvx=p.nvz=0}
  p.x=x;p.y=y;p.z=z;p.pt=n;
- p.snaps=p.snaps||[];p.snaps.push({t:n,x,y,z,w:yaw!==undefined?yaw:(p.yaw||0)});
- while(p.snaps.length>12||(p.snaps.length>2&&p.snaps[0].t<n-600))p.snaps.shift()}
+ const _s=p.snaps=p.snaps||[],_w=yaw!==undefined?yaw:(p.yaw||0);
+ if(_s.length>=12||(_s.length>=2&&_s[0].t<n-600)){const _o=_s.shift();_o.t=n;_o.x=x;_o.y=y;_o.z=z;_o.w=_w;_s.push(_o)}
+ else _s.push({t:n,x,y,z,w:_w});
+ while(_s.length>12||(_s.length>2&&_s[0].t<n-600))_s.shift()}
 // 少し過去の時刻を描画し、スナップショット間を補間する（ジッター吸収）
 function sampleRemote(p,n,out){
  if(p.id===myId){out[0]=me.x;out[1]=me.y;out[2]=me.z;out[3]=me.yaw;return out}
@@ -1440,7 +1442,7 @@ function sampleRemote(p,n,out){
  if(n-last.t>400){out[0]=last.x;out[1]=last.y;out[2]=last.z;out[3]=last.w;return out}
  const ex=Math.min(.06,Math.max(0,(rt-last.t)/1000));
  out[0]=last.x+(p.nvx||0)*ex;out[1]=last.y;out[2]=last.z+(p.nvz||0)*ex;out[3]=last.w;return out}
-// ホスト側の位置履歴（当たり判定の巻き戻し用）
+// ホスト側の位置履歴（当たり判定の巻き戻し用）※sampleHist/sampleRemoteの戻り値は保持せず即時利用前提（要素オブジェクト再利用のため）
 function sampleHist(p,t){const h=p.hist;if(!h||!h.length)return{x:p.x||0,y:p.y||0,z:p.z||0};
  if(t<=h[0].t)return h[0];
  for(let i=1;i<h.length;i++){if(t<=h[i].t){const a=h[i-1],b=h[i],k=(t-a.t)/Math.max(1,b.t-a.t);
@@ -1764,7 +1766,10 @@ function roundTick(){if(!isHost||!started||isLab||G.ph==='over'||G.ph==='wait')r
  else if(G.ph==='end'&&G.t<=0)newRound()}
 function _netSyncTick(){if(!started)return;
  if(isHost){const p=players[0];p.x=me.x;p.y=me.y;p.z=me.z;p.yaw=me.yaw;p.wp=OS.on?1:0;p.gd=OS.on&&OS.gd;p.sl=me.slide>0;p.cr=!!me.crouch;p.dv=SK.dive>0;p.sq=OS.sq;const f=f2;
-  const _hn=performance.now();for(const q of Object.values(players)){q.hist=q.hist||[];q.hist.push({t:_hn,x:q.x||0,y:q.y||0,z:q.z||0});while(q.hist.length>14||(q.hist.length>2&&q.hist[0].t<_hn-500))q.hist.shift()}
+  const _hn=performance.now();for(const q of Object.values(players)){const _h=q.hist=q.hist||[];
+   if(_h.length>=14||(_h.length>=2&&_h[0].t<_hn-500)){const _o=_h.shift();_o.t=_hn;_o.x=q.x||0;_o.y=q.y||0;_o.z=q.z||0;_h.push(_o)}
+   else _h.push({t:_hn,x:q.x||0,y:q.y||0,z:q.z||0});
+   while(_h.length>14||(_h.length>2&&_h[0].t<_hn-500))_h.shift()}
   if(Object.keys(peers).length){const now=Date.now();
    toAll({t:'w',qn:++NET.wSeq,g:GS(),cs:chests.map(c=>c.o),pl:Object.values(players).map(q=>({ug:Math.round(q.ug||0),ar:q.ar|0,tm:q.tm,i:q.id,x:f(q.x),y:f(q.y||0),z:f(q.z),w:f(q.yaw||0),h:q.hp,k:q.k,d:q.d,r:q.r,sx:q.sx,sz:q.sz,wp:q.wp|0,g:q.gd?1:0,sl:q.sl?1:0,cr:q.cr?1:0,sq:q.sq|0,dv:q.dv?1:0,pr:now<(q.protUntil||0)?1:0}))},undefined,true);
    if(NET.slowDirty||now-NET.slowT>1000){NET.slowDirty=false;NET.slowT=now;toAll({t:'W',pl:Object.values(players).map(q=>({i:q.id,n:q.name,c:chLite(q.ch)}))})}}}
@@ -3464,7 +3469,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.56 起動！ 着弾・スキル波紋の描画を軽量化しました。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.57 起動！ 位置履歴の処理を軽量化しました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
