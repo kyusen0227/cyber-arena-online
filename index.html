@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.45</title>
+<title>CYBER ARENA ONLINE v4.46</title>
 <meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
 <meta name="theme-color" content="#090d16">
 <meta property="og:type" content="website">
@@ -499,14 +499,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.45</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.46</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.45</span></div>
- <h1>CYBER ARENA <small>— v4.45 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.46</span></div>
+ <h1>CYBER ARENA <small>— v4.46 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -1377,7 +1377,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.45';
+const VER='4.46';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1499,9 +1499,9 @@ function hostMsg(id,m){const p=players[id];if(!p)return;
 function guestMsg(m){
  if(m.t==='tm')st(m.s);
   else if(m.t==='ver'){st('ホストとバージョンが違います（ホスト v'+m.v+' ／ あなた v'+VER+'）。全員ページを再読み込みして揃えてください');toast('⚠ バージョン違い：再読み込みしてください',4500);const _p=joinPeer;joinPeer=null;guestDC=null;guestUD=null;if(_p)_p.destroy();$('mk').disabled=false}
- else if(m.t==='hello'){if(m.v!==VER){st('ホストとバージョンが違います（ホスト '+(m.v?'v'+m.v:'旧版')+' ／ あなた v'+VER+'）。全員ページを再読み込みして揃えてください');toast('⚠ バージョン違い：再読み込みしてください',4500);const _p=joinPeer;joinPeer=null;guestDC=null;guestUD=null;if(_p)_p.destroy();$('mk').disabled=false;return}$('tsw').hidden=false;$('pg').hidden=true;myId=m.id;NET.wRx=0;NET.lastW=0;NET.wOff=undefined;NET.jit=0;NET.interp=90;toHost({t:'j',n:name(),c:CH,v:VER})}
+ else if(m.t==='hello'){if(m.v!==VER){st('ホストとバージョンが違います（ホスト '+(m.v?'v'+m.v:'旧版')+' ／ あなた v'+VER+'）。全員ページを再読み込みして揃えてください');toast('⚠ バージョン違い：再読み込みしてください',4500);const _p=joinPeer;joinPeer=null;guestDC=null;guestUD=null;if(_p)_p.destroy();$('mk').disabled=false;return}$('tsw').hidden=false;$('pg').hidden=true;myId=m.id;NET.wRx=0;NET.lastW=0;NET.wOff=undefined;NET.jit=0;NET.interp=90;G.qs=null;toHost({t:'j',n:name(),c:CH,v:VER})}
  else if(m.t==='start'){startGame();st('試合開始！「ゲームに戻る」を押して参加してください')}
- else if(m.t==='w'){const _wn=performance.now();if(m.qn!==undefined){const _ro=_wn-m.qn*50;NET.wOff=(NET.wOff===undefined||_ro<NET.wOff)?_ro:NET.wOff+(_ro-NET.wOff)*.02}if(NET.lastW){const _iv=_wn-NET.lastW;if(_iv>10&&_iv<400){NET.jit=(NET.jit||0)*.85+Math.abs(_iv-50)*.15;NET.interp=clamp(75+NET.jit*1.5,75,140)}}NET.lastW=_wn;if(m.qn!==undefined){if(m.qn<=NET.wRx)return;NET.wRx=m.qn}if(m.g&&m.g.map&&m.g.map!==curMapId)loadMap(m.g.map);Object.assign(G,m.g);syncChests(m.cs);applyWorld(m.pl,m.qn)}
+ else if(m.t==='w'){const _wn=performance.now();if(m.qn!==undefined){const _ro=_wn-m.qn*50;NET.wOff=(NET.wOff===undefined||_ro<NET.wOff)?_ro:NET.wOff+(_ro-NET.wOff)*.02}if(NET.lastW){const _iv=_wn-NET.lastW;if(_iv>10&&_iv<400){NET.jit=(NET.jit||0)*.85+Math.abs(_iv-50)*.15;NET.interp=clamp(75+NET.jit*1.5,75,140)}}NET.lastW=_wn;if(m.qn!==undefined){if(m.qn<=NET.wRx)return;NET.wRx=m.qn}if(m.g&&m.g.map&&m.g.map!==curMapId)loadMap(m.g.map);Object.assign(G,m.g);G.qs=(m.g&&m.g.qs)?m.g.qs:null;syncChests(m.cs);applyWorld(m.pl,m.qn)}
  else if(m.t==='W')applySlow(m.pl);
  else if(m.t==='po'){const r=performance.now()-m.c;if(r>=0&&r<5000)NET.rtt=NET.rtt?NET.rtt*.7+r*.3:r}
  else if(m.t==='f'){tracer(m.a,m.b,Number.isFinite(+m.c)?+m.c:undefined);remoteFireSfx(m.c,m.a)}
@@ -1512,7 +1512,7 @@ function guestMsg(m){
  else if(m.t==='end'){cancelReload();cancelBurst();over=true;ban(m.w+' の勝利！');pstMatchEnd(G.m==='team'?m.w===(((players[myId]||{}).tm|0)===0?'TEAM A':'TEAM B'):m.w===name())}
  else if(m.t==='chat'){if(m.team&&G.m==='team'&&(m.tm|0)!==(players[myId]||{}).tm)return;addChat(String(m.n||'PLAYER').replace(/[\x00-\x1f\x7f]/g,'').slice(0,12),String(m.x||'').replace(/[\x00-\x1f\x7f]/g,'').slice(0,100),G.m==='team'?((m.tm|0)===(players[myId]||{}).tm?'ally':'foe'):'')}
  else if(m.t==='rmvp'){showRoundMvp(m);achGuestRound(m)}
- else if(m.t==='reset'){cancelReload();cancelBurst();over=false;ban('');me.killer='';me.killerId=-1;hideRoundMvp()}
+ else if(m.t==='reset'){cancelReload();cancelBurst();over=false;ban('');me.killer='';me.killerId=-1;G.qs=null;hideRoundMvp()}
  else if(m.t==='kb')knock(+m.x||0,+m.z||0);
  else if(m.t==='blk')showBlk(m);
  else if(m.t==='dmg'&&m.s===myId)dmgPop(m.v,m.hd,m.x,m.y,m.z);
@@ -1589,7 +1589,7 @@ function applyHit(s,v,hd,k,oc,sc=1){const a=players[s],p=players[v];if(!a||!p||o
  if(p.hp===0){const wn={s:'ブレード',d:'ダッシュ斬撃',w:'光の斬撃',n:'スナイパー',r:'ロケット',p:'衝撃波',rp:'メテオロケット',e:'サイコキャノン',g:'ショットガン',m:'SMG',b:'3点バースト'}[k]||'ライフル';p.d++;a.k++;a.rk=(a.rk|0)+1;if(isRoam())p.respawnAt=Date.now()+3000;toAll({t:'kill',a:a.name,b:p.name,w:wn,kid:s});feed(a.name+' ▸ '+p.name);if(s===0){onMyKill(wn);showKillBanner(p.name,wn)}if(v===0){me.killer=a.name+'（'+wn+'）';me.killerId=s;PST.d++;savePst()}if(a.bot)botSay(a,'kill');if(p.bot)botSay(p,'death')}
  syncSelf();
 }
-function GS(){return{m:G.m,win:G.win,ph:G.ph,t:Math.ceil(G.t),rd:G.rd,sc:G.sc,hist:G.hist||[],msg:G.msg,map:G.map}}
+function GS(){const o={m:G.m,win:G.win,ph:G.ph,t:Math.ceil(G.t),rd:G.rd,sc:G.sc,hist:G.hist||[],msg:G.msg,map:G.map};const qs=questSummary();if(qs)o.qs=qs;return o}
 
 function downloadResultCard(){
  const p=players[myId]||{k:0,d:0,rdmg:0},acc=V4.shots?Math.round(V4.hits/V4.shots*100):0,rnk=v4Rank();
@@ -1669,6 +1669,23 @@ const QUEST_DEFS=[
  {k:'escort',txt:'30秒、私のそばにいて',need:30,lim:90},
  {k:'survive',txt:'60秒、倒れずに生き延びて',need:60,lim:75},
  {k:'train',txt:'中央プラザで20秒練習してきて',need:20,lim:90}];
+// ---- v4.46: OWクエスト進捗トラッキング表示（要約の生成→同期→ヘッダー表示。判定・報酬は無変更） ----
+function questSummary(){
+  if(G.m!=='roam'||!G.quest)return null;
+  const q=G.quest,o={p:q.pid,s:q.stage,k:q.k,
+    rem:Math.max(0,Math.ceil((q.until-Date.now())/1000))};
+  if(q.k==='escort'||q.k==='survive'||q.k==='train'){o.pr=Math.floor(q.prog);o.nd=q.need}
+  if(q.k==='escort')o.b=q.bid;
+  else if(q.x!==undefined){o.x=q.x;o.z=q.z}
+  return o}
+function questLine(qs){
+  if(!qs||qs.p!==myId)return null;
+  const d=QUEST_DEFS.find(function(e){return e.k===qs.k}); if(!d)return null;
+  let mid='';
+  if(qs.nd)mid=' ／ '+qs.pr+'/'+qs.nd+'秒'+(qs.k==='escort'&&players[qs.b]&&players[qs.b].hp>0
+      ?'・相手まで'+Math.round(Math.hypot(me.x-players[qs.b].x,me.z-players[qs.b].z))+'m':'');
+  else if(qs.x!==undefined)mid=' ／ あと'+Math.round(Math.hypot(me.x-qs.x,me.z-qs.z))+'m';
+  return '依頼'+qs.s+'/3 '+d.txt+mid+' ／ 残り'+qs.rem+'秒'}
 function roamQuestStart(bot,pid,stage,prevK){
  const tp=players[pid]||{};
  const cand=QUEST_DEFS.filter(d=>{
@@ -1678,7 +1695,7 @@ function roamQuestStart(bot,pid,stage,prevK){
    if(Math.hypot((tp.x||0)-dx,(tp.z||0)-dz)<d.r+2)return false}
   return true});
  const d=cand[Math.random()*cand.length|0]||QUEST_DEFS[0];
- const q={k:d.k,txt:d.txt,lim:d.lim,need:d.need||0,x:d.x,z:d.z,r:d.r||0,bot:bot?bot.name:'',pid,stage,
+ const q={k:d.k,txt:d.txt,lim:d.lim,need:d.need||0,x:d.x,z:d.z,r:d.r||0,bot:bot?bot.name:'',bid:bot?bot.id:-1,pid,stage,
   until:Date.now()+d.lim*1000,limTxt:d.lim>=120?(d.lim/60)+'分以内':d.lim+'秒以内',
   prog:0,half:false,startK:tp.k|0,startD:tp.d|0,startChest:tp._chestN|0,startOrb:tp._orbN|0};
  if(d.k==='home'){const h=botHome(bot);q.x=h[0];q.z=h[1]}
@@ -2972,7 +2989,7 @@ function foe(p){return G.m!=='team'||p.tm!==(players[myId]||{}).tm}
 setInterval(()=>{const e=$('rdh');if(!started||isLab){e.hidden=true;return}e.hidden=false;const t=Math.ceil(G.t||0),tt=Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),s=k=>G.sc[k]|0,team=G.m==='team',ph={buy:'BUY PHASE '+t+'s',live:tt,end:'ROUND END',over:'MATCH END',wait:'WAITING'}[G.ph]||'';
  let pips='';if(team){const ta=Object.values(players).filter(q=>q.tm===0),tb=Object.values(players).filter(q=>q.tm===1);pips='<div id="rdpips"><div class="pip-grp">'+ta.map(q=>'<i class="pip a'+(q.hp>0?'':' dead')+'"></i>').join('')+'</div><div class="pip-grp">'+tb.map(q=>'<i class="pip b'+(q.hp>0?'':' dead')+'"></i>').join('')+'</div></div>'}
  const _rh=(team&&Array.isArray(G.hist)&&G.hist.length)?'<div id="rhist">'+G.hist.map(v=>'<i class="rh-dot '+(v===0?'a':v===1?'b':'d')+'"></i>').join('')+'</div>':'';
- if(G.m==='roam'){const meP=players[myId]||{k:0,d:0};domHtml('rdh','🌍 OPEN WORLD<span style="color:#2dd4bf"> KILL '+meP.k+'</span> / DEATH '+meP.d+'<small>自由探索 ／ 復活あり ／ 途中参加OK ／ 中央プラザはCPUの学習場所</small>');return}domHtml('rdh',(team?'<span style="color:#22d3ee">A '+s(0)+'</span> : <span style="color:#fb923c">'+s(1)+' B</span>':'YOU '+s(myId)+' / '+G.win)+pips+_rh+'<small>ROUND '+G.rd+' ／ '+ph+(team?' ／ あなた TEAM '+'AB'[(players[myId]||{}).tm|0]+' ／ 先取'+G.win:' ／ 先取'+G.win)+'</small>')},200);
+ if(G.m==='roam'){const meP=players[myId]||{k:0,d:0};domHtml('rdh','🌍 OPEN WORLD<span style="color:#2dd4bf"> KILL '+meP.k+'</span> / DEATH '+meP.d+'<small>'+(questLine(isHost?questSummary():G.qs)||'自由探索 ／ 復活あり ／ 途中参加OK ／ 中央プラザはCPUの学習場所')+'</small>');return}domHtml('rdh',(team?'<span style="color:#22d3ee">A '+s(0)+'</span> : <span style="color:#fb923c">'+s(1)+' B</span>':'YOU '+s(myId)+' / '+G.win)+pips+_rh+'<small>ROUND '+G.rd+' ／ '+ph+(team?' ／ あなた TEAM '+'AB'[(players[myId]||{}).tm|0]+' ／ 先取'+G.win:' ／ 先取'+G.win)+'</small>')},200);
 const rks=[],grs=[],PMo=new THREE.MeshBasicMaterial({color:0xfb923c});let SG=null,smLine=null,smDot=null,smAim=false;
 function mkGun(a){const g=new THREE.Group();for(const[w,h,d,x,y,z,c]of a){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,metalness:.8,roughness:.35}));m.position.set(x,y,z);g.add(m)}g.visible=false;camera.add(g);return g}
 function weaponView(){if(!SG)SG={sn:mkGun([[.05,.07,.9,0,0,-.35,0x1e293b],[.025,.025,.7,0,.01,-1,0x0f172a],[.045,.045,.28,0,.07,-.3,0x475569],[.05,.1,.3,0,-.03,.25,0x1e293b],[.04,.12,.05,0,-.1,0,0x0f172a]]),rk:mkGun([[.13,.13,.95,0,0,-.3,0x4d5b4a],[.19,.19,.1,0,0,-.8,0x334155],[.17,.17,.12,0,0,.2,0x334155],[.03,.06,.12,0,.1,-.2,0x0f172a],[.04,.12,.05,0,-.12,-.1,0x0f172a],[.07,.07,.2,0,0,-.88,0xfb923c]])};
@@ -3450,7 +3467,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.45 起動！ CPU会話の文脈理解・自然さを向上（追撃質問・否定の理解・名指し/チーム判定・個性/気分/記憶の反映）。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.46 起動！ OWクエストの進捗（依頼段階・目的地までの距離・進行秒数・残り時間）を画面上部に表示するようにしました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
