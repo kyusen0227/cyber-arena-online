@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.47</title>
+<title>CYBER ARENA ONLINE v4.48</title>
 <meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
 <meta name="theme-color" content="#090d16">
 <meta property="og:type" content="website">
@@ -499,14 +499,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.47</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.48</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.47</span></div>
- <h1>CYBER ARENA <small>— v4.47 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.48</span></div>
+ <h1>CYBER ARENA <small>— v4.48 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -703,7 +703,7 @@ const PST=(()=>{
  if(r2.st==='bad'||r1.st==='bad')_achMigrated=true; // 両方破損等: 全0で上書き復旧
  return base();
 })();
-const _wkByName={'ライフル':'rifle','ショットガン':'scatter','SMG':'smg','3点バースト':'tri','ブレード':'blade','ダッシュ斬撃':'blade','光の斬撃':'blade'};
+const _wkByName={'ライフル':'rifle','ショットガン':'scatter','SMG':'smg','3点バースト':'tri','ブレード':'blade','ダッシュ斬撃':'blade','光の斬撃':'blade','ジャストパリィ反射':'blade'};
 const ACH=[
  {id:'k_first',name:'初陣キル',cat:'通算',goal:1,cond:'通算1キル',get:()=>PST.k},
  {id:'k_10',name:'駆け出しファイター',cat:'通算',goal:10,cond:'通算10キル',get:()=>PST.k},
@@ -1407,7 +1407,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.47';
+const VER='4.48';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1531,7 +1531,7 @@ function guestMsg(m){
   else if(m.t==='ver'){st('ホストとバージョンが違います（ホスト v'+m.v+' ／ あなた v'+VER+'）。全員ページを再読み込みして揃えてください');toast('⚠ バージョン違い：再読み込みしてください',4500);const _p=joinPeer;joinPeer=null;guestDC=null;guestUD=null;if(_p)_p.destroy();$('mk').disabled=false}
  else if(m.t==='hello'){if(m.v!==VER){st('ホストとバージョンが違います（ホスト '+(m.v?'v'+m.v:'旧版')+' ／ あなた v'+VER+'）。全員ページを再読み込みして揃えてください');toast('⚠ バージョン違い：再読み込みしてください',4500);const _p=joinPeer;joinPeer=null;guestDC=null;guestUD=null;if(_p)_p.destroy();$('mk').disabled=false;return}$('tsw').hidden=false;$('pg').hidden=true;myId=m.id;NET.wRx=0;NET.lastW=0;NET.wOff=undefined;NET.jit=0;NET.interp=90;G.qs=null;toHost({t:'j',n:name(),c:CH,v:VER})}
  else if(m.t==='start'){startGame();st('試合開始！「ゲームに戻る」を押して参加してください')}
- else if(m.t==='w'){const _wn=performance.now();if(m.qn!==undefined){const _ro=_wn-m.qn*50;NET.wOff=(NET.wOff===undefined||_ro<NET.wOff)?_ro:NET.wOff+(_ro-NET.wOff)*.02}if(NET.lastW){const _iv=_wn-NET.lastW;if(_iv>10&&_iv<400){NET.jit=(NET.jit||0)*.85+Math.abs(_iv-50)*.15;NET.interp=clamp(75+NET.jit*1.5,75,140)}}NET.lastW=_wn;if(m.qn!==undefined){if(m.qn<=NET.wRx)return;NET.wRx=m.qn}if(m.g&&m.g.map&&m.g.map!==curMapId)loadMap(m.g.map);Object.assign(G,m.g);G.qs=(m.g&&m.g.qs)?m.g.qs:null;syncChests(m.cs);applyWorld(m.pl,m.qn)}
+ else if(m.t==='w'){const _wn=performance.now();if(m.qn!==undefined){const _ro=_wn-m.qn*50;NET.wOff=(NET.wOff===undefined||_ro<NET.wOff)?_ro:NET.wOff+(_ro-NET.wOff)*.02}if(NET.lastW){const _iv=_wn-NET.lastW;if(_iv>10&&_iv<400){NET.jit=(NET.jit||0)*.85+Math.abs(_iv-50)*.15;NET.interp=clamp(75+NET.jit*1.5,75,140)}}NET.lastW=_wn;if(m.qn!==undefined){if(m.qn<=NET.wRx)return;NET.wRx=m.qn}if(m.g&&m.g.map&&m.g.map!==curMapId)loadMap(m.g.map);Object.assign(G,m.g);G.qs=sanitizeQs(m.g&&m.g.qs);syncChests(m.cs);applyWorld(m.pl,m.qn)}
  else if(m.t==='W')applySlow(m.pl);
  else if(m.t==='po'){const r=performance.now()-m.c;if(r>=0&&r<5000)NET.rtt=NET.rtt?NET.rtt*.7+r*.3:r}
  else if(m.t==='f'){tracer(m.a,m.b,Number.isFinite(+m.c)?+m.c:undefined);remoteFireSfx(m.c,m.a)}
@@ -1601,7 +1601,7 @@ function applyHit(s,v,hd,k,oc,sc=1){const a=players[s],p=players[v];if(!a||!p||o
     if(sw){shove(s,dx/L*1.6,dz/L*1.6);return}
     const ref=Math.min(40,Math.round(dmg*.8));a.hp=Math.max(0,a.hp-ref);
     if(v===0)dmgPop(ref,1);else if(peers[v]&&peers[v].dc.readyState==='open')peers[v].dc.send(J({t:'dmg',s:v,v:ref,hd:1}));
-    if(a.hp===0){a.d++;p.k++;if(isRoam())a.respawnAt=Date.now()+3000;toAll({t:'kill',a:p.name,b:a.name,w:'ジャストパリィ反射'});feed(p.name+' ▸ '+a.name);if(s===0){PST.d++;savePst()}if(p.bot)botSay(p,'kill')}if(typeof botLearnHit==='function')botLearnHit(p,a,ref,_distA,a.hp===0)
+    if(a.hp===0){a.d++;p.k++;p.rk=(p.rk|0)+1;if(isRoam())a.respawnAt=Date.now()+3000;toAll({t:'kill',a:p.name,b:a.name,w:'ジャストパリィ反射',kid:v});feed(p.name+' ▸ '+a.name);if(v===0){onMyKill('ジャストパリィ反射');showKillBanner(a.name,'ジャストパリィ反射')}if(s===0){me.killer=p.name+'（ジャストパリィ反射）';me.killerId=v;PST.d++;savePst()}if(p.bot)botSay(p,'kill');if(a.bot)botSay(a,'death')}if(typeof botLearnHit==='function')botLearnHit(p,a,ref,_distA,a.hp===0)
     syncSelf();return;
    }
    if(sw){shove(s,dx/L,dz/L);shove(v,-dx/L,-dz/L);return}
@@ -1700,6 +1700,20 @@ const QUEST_DEFS=[
  {k:'survive',txt:'60秒、倒れずに生き延びて',need:60,lim:75},
  {k:'train',txt:'中央プラザで20秒練習してきて',need:20,lim:90}];
 // ---- v4.46: OWクエスト進捗トラッキング表示（要約の生成→同期→ヘッダー表示。判定・報酬は無変更） ----
+// v4.48: ゲスト受信クエスト要約の検証（ホスト由来でも数値・既知キーのみ通し、HTML注入を封鎖）
+function sanitizeQs(q){
+ if(!q||typeof q!=='object'||Array.isArray(q))return null;
+ if(!QUEST_DEFS.some(d=>d.k===q.k))return null;
+ const n=(x,d)=>typeof x==='number'&&Number.isFinite(x)?x:d;
+ const o={p:clamp(Math.trunc(n(q.p,-1)),-1,999),
+          s:clamp(Math.trunc(n(q.s,1)),1,3),k:q.k,
+          rem:clamp(Math.trunc(n(q.rem,0)),0,9999)};
+ if(q.nd!==undefined){o.nd=clamp(Math.trunc(n(q.nd,0)),0,9999);
+                       o.pr=clamp(Math.trunc(n(q.pr,0)),0,9999)}
+ if(q.b!==undefined)o.b=clamp(Math.trunc(n(q.b,-1)),-1,999);
+ if(typeof q.x==='number'&&Number.isFinite(q.x)&&typeof q.z==='number'&&Number.isFinite(q.z)){
+   o.x=clamp(q.x,-500,500);o.z=clamp(q.z,-500,500)}
+ return o}
 function questSummary(){
   if(G.m!=='roam'||!G.quest)return null;
   const q=G.quest,o={p:q.pid,s:q.stage,k:q.k,
@@ -3497,7 +3511,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.47 起動！ エイム補助の壁越し吸着を修正し、タッチ感度を分離しました（120Hz端末の吸着は本来の強さに是正）。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.48 起動！ 反射キルの演出・集計到達とクエスト表示の安全性を修正しました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
