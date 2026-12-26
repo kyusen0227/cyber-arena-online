@@ -504,14 +504,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.55</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.56</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.55</span></div>
- <h1>CYBER ARENA <small>— v4.55 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.56</span></div>
+ <h1>CYBER ARENA <small>— v4.56 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -1352,7 +1352,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.55';
+const VER='4.56';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -3021,7 +3021,7 @@ function smThrow(){if(!smAim)return;smAim=false;if(!started||!locked||me.hp<=0||
 {const b=$('bsm');b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);smStart()});['pointerup','pointercancel'].forEach(t=>b.addEventListener(t,smThrow))}
 addEventListener('keyup',e=>{if(e.code==='KeyG')smThrow()});
 // ---------- 個性派アクティブスキル演出・判定 ----------
-const rPunches=[],psyBeams=[],supDomes=[],skRings=[],skParts=[],skPartPool=[],skMatCache={};
+const rPunches=[],psyBeams=[],supDomes=[],skRings=[],skRingPool=[],skParts=[],skPartPool=[],skMatCache={};
 const SK_PART_GEO=new THREE.BoxGeometry(.12,.12,.12),SK_RING_GEO=new THREE.RingGeometry(.78,1,28);
 SHARED_RES.add(SK_PART_GEO);SHARED_RES.add(SK_RING_GEO);
 let activeBeamObj=null,beamChargeMesh=null;
@@ -3030,7 +3030,7 @@ function clearSkillFx(){
  for(const r of rPunches){scene.remove(r.m);disp(r.m)}rPunches.length=0;
  for(const b of psyBeams){scene.remove(b.m);disp(b.m)}psyBeams.length=0;
  for(const d of supDomes){scene.remove(d.g);disp(d.g)}supDomes.length=0;
- for(const rg of skRings){scene.remove(rg.m);rg.m.material.dispose()}skRings.length=0;
+ for(const rg of skRings){rg.m.visible=false;skRingPool.push(rg)}skRings.length=0;
  for(const pt of skParts){scene.remove(pt.m);pt.m.visible=false;skPartPool.push(pt.m)}skParts.length=0;
  if(activeBeamObj){scene.remove(activeBeamObj);disp(activeBeamObj);activeBeamObj=null}
  if(beamChargeMesh){scene.remove(beamChargeMesh);disp(beamChargeMesh);beamChargeMesh=null}
@@ -3038,11 +3038,17 @@ function clearSkillFx(){
 
 function cutin(txt,col){const el=$('skcut');if(!el)return;el.textContent=txt;el.style.color=col||'#fff';el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
 function emitSkFx(m){handleSkFx(m,true);if(!isLab)net(m)}
+// 波紋リングはMesh+専用マテリアルごとプール再利用（opacity個別アニメのためマテリアル共有不可）
 function spawnRingFx(pos,col,r0,r1,dur,flat=true,vy=0){
  if(skRings.length>=40)return;
- const m=new THREE.Mesh(SK_RING_GEO,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));
- m.position.set(pos[0],pos[1],pos[2]);m.scale.setScalar(r0);if(flat)m.rotation.x=-Math.PI/2;scene.add(m);
- skRings.push({m,t:0,dur,r0,r1,vy})}
+ let rg=skRingPool.pop();
+ if(!rg){const m=new THREE.Mesh(SK_RING_GEO,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));m.visible=false;scene.add(m);rg={m,t:0,dur:0,r0:0,r1:0,vy:0}}
+ const m=rg.m;
+ rg.t=0;rg.dur=dur;rg.r0=r0;rg.r1=r1;rg.vy=vy;
+ m.material.color.setHex(col);m.material.opacity=.9;
+ m.position.set(pos[0],pos[1],pos[2]);m.scale.setScalar(r0);m.rotation.set(flat?-Math.PI/2:0,0,0);
+ if(m.parent!==scene)scene.add(m);
+ m.visible=true;skRings.push(rg)}
 function spawnBurstParticles(pos,col,cnt,spd,up=2){
  const mat=getSkMat(col),n=LOW_Q?Math.max(1,Math.ceil(cnt*.45)):cnt;
  for(let i=0;i<n;i++){if(skParts.length>=140)break;
@@ -3309,7 +3315,7 @@ function skillStep(dt){
  // 汎用波紋リング＆粒子更新
  for(let i=skRings.length-1;i>=0;i--){const rg=skRings[i];rg.t+=dt;const k=Math.min(1,rg.t/rg.dur);
   const sc=rg.r0+(rg.r1-rg.r0)*k;rg.m.scale.setScalar(sc);rg.m.position.y+=rg.vy*dt;rg.m.material.opacity=Math.max(0,(1-k)*.9);
-  if(rg.t>=rg.dur){scene.remove(rg.m);rg.m.material.dispose();skRings.splice(i,1)}}
+  if(rg.t>=rg.dur){rg.m.visible=false;skRingPool.push(rg);skRings.splice(i,1)}}
  for(let i=skParts.length-1;i>=0;i--){const pt=skParts[i];pt.t+=dt;pt.v.y-=pt.g*dt;pt.m.position.addScaledVector(pt.v,dt);
   const k=1-pt.t/pt.dur;pt.m.scale.setScalar(Math.max(.01,k));if(pt.t>=pt.dur){scene.remove(pt.m);pt.m.visible=false;skPartPool.push(pt.m);skParts.splice(i,1)}}}
 
@@ -3458,7 +3464,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.55 起動！ 全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.56 起動！ 着弾・スキル波紋の描画を軽量化しました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
