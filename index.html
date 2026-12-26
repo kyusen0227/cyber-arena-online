@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.51</title>
+<title>CYBER ARENA ONLINE v4.52</title>
 <meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
 <meta name="theme-color" content="#090d16">
 <meta property="og:type" content="website">
@@ -499,14 +499,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.51</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.52</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.51</span></div>
- <h1>CYBER ARENA <small>— v4.51 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.52</span></div>
+ <h1>CYBER ARENA <small>— v4.52 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -899,7 +899,7 @@ function dmgPop(val,hd,wx,wy,wz){V4.tdmg+=+val||0;if(hd)V4.hs++;if(hd&&!isLab){P
 
 // ---------- キャラクター / スキル ----------
 const PAL=['#000000','#1d2b53','#7e2553','#008751','#ab5236','#5f574f','#c2c3c7','#fff1e8','#ff004d','#ffa300','#ffec27','#00e436','#29adff','#83769c','#ff77a8','#ffccaa'];
-const CH_COL=[0x22d3ee,0xf43f5e,0xfacc15,0x4ade80,0xa78bfa,0xfb923c,0xf472b6,0xe2e8f0],CH_HEAD=['ボブ','ツインテール','ロング','ポニーテール','ショート'],CH_ACC=['なし','ヘッドホン','ネコミミ','ヘイロー','しっぽ'],CH_FIN=['標準','レザー','ネオン','ミリタリー'];
+const CH_COL=[0x22d3ee,0xf43f5e,0xfacc15,0x4ade80,0xa78bfa,0xfb923c,0xf472b6,0xe2e8f0],CH_HEAD=['ショート','ツンツン','キャップ','ポニーテール','ヘルメット'],CH_ACC=['なし','インカム','ゴーグル','ヘイロー','バックパック'],CH_FIN=['標準','レザー','ネオン','ミリタリー'];
 const ACT={tank:{n:'パワー＆タンク',u:'メテオロケット',hp:140,spd:.9,d:'HP140・速度90%・剣ダメ+35%／ULT: 大ジャンプ滞空し、向いている方へ自分が超高速突進する（50ダメ）'},assassin:{n:'アサシン',u:'シャドウダイブ',hp:85,spd:1.25,d:'HP85・速度125%／ULT: 地面に潜り込み、4.5秒間 敵から見えない状態で移動する（攻撃で解除）'},support:{n:'サポート',u:'サンクチュアリ',hp:100,spd:1,d:'HP100・速度100%／ULT: 全ての攻撃を防ぐ巨大バリアを6.5秒張り、中の自分と味方を回復'},esper:{n:'エスパー',u:'サイコキャノン',hp:100,spd:1,d:'HP100・速度100%／ULT: 壁・ガードを貫通する極太サイコキネシスレーザーを放射する'}};
 const chFix=c=>{c=c&&typeof c==='object'?c:{};const i=(v,n)=>Number.isInteger(v)&&v>=0&&v<n?v:0;return{c:i(c.c,8),h:i(c.h,CH_HEAD.length),a:i(c.a,CH_ACC.length),f:i(c.f,CH_FIN.length),s:ACT[c.s]?c.s:'tank',w:['rifle','scatter','smg','tri'].includes(c.w)?c.w:'rifle',px:typeof c.px==='string'&&/^[0-9a-fx]{256}$/.test(c.px)?c.px:'',fi:typeof c.fi==='string'&&c.fi.length<8000&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(c.fi)?c.fi:''}};
 let CH;try{CH=chFix(JSON.parse(localStorage.getItem('ca_char')))}catch(e){CH=chFix()}
@@ -958,95 +958,82 @@ let CYBER_ENV=null;
 // Cached sculpted LatheGeometry limbs/armor profiles (zero external files)
 const _SCULPT={};
 function _lathe(k,pts,seg){if(_SCULPT[k])return _SCULPT[k];const v=pts.map(([r,y])=>new THREE.Vector2(r,y));const g=new THREE.LatheGeometry(v,seg||16);if(typeof SHARED_RES!=='undefined')SHARED_RES.add(g);return _SCULPT[k]=g}
-let TOON_GRAD=null;
-function toonGrad(){if(TOON_GRAD)return TOON_GRAD;const t=new THREE.DataTexture(new Uint8Array([150,150,150,215,215,215,255,255,255]),3,1,THREE.RGBFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return TOON_GRAD=t}
-function animeFace(eye){const k='anime'+eye;if(TXC[k])return TXC[k];const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
- const el=(cx,cy,rx,ry,f)=>{x.fillStyle=f;x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,7);x.fill()},
-  line=(a,b,cx,cy,d,e,w,s)=>{x.strokeStyle=s;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(a,b);x.quadraticCurveTo(cx,cy,d,e);x.stroke()};
- [-1,1].forEach(s=>{const X=128+s*50;
-  el(X,122,28,33,'#fff');
-  const g=x.createLinearGradient(0,94,0,154);g.addColorStop(0,'#10122a');g.addColorStop(.45,eye);g.addColorStop(1,'#ffffff');
-  el(X,125,22,29,g);el(X,126,10,14,'#0b0d1c');el(X-8,111,8,10,'#fff');el(X+9,140,4,5,'#fff');
-  line(X-32,104,X,72,X+32,102,10,'#1a1220');line(X+s*29,100,X+s*37,99,X+s*40,92,5,'#1a1220');
-  line(X-22,160,X,167,X+22,159,3,'#8a5a55');line(X-22,66,X,54,X+22,64,4,'#4a3040');
-  el(X+s*14,170,17,8,'rgba(255,110,130,.35)')});
- line(125,166,128,171,131,167,3,'#c98478');line(114,193,128,203,142,193,4,'#a8454f');
- const t=new THREE.CanvasTexture(c);t.anisotropy=4;return TXC[k]=t}
 function buildLook(ch,pid){ch=chFix(ch);const col=CH_COL[ch.c],cc=new THREE.Color(col),cls=ACT[ch.s]?ch.s:'tank',fin=ch.f|0,
- wide=cls==='tank'?1.1:cls==='assassin'?.92:1,
- toon=(c,o)=>new THREE.MeshToonMaterial(Object.assign({color:c,gradientMap:toonGrad(),toneMapped:false},o)),
- baseEm=fin===2?.3:.03,
- m=toon(fin===1?cc.clone().multiplyScalar(.35):cc.clone().lerp(new THREE.Color(0xffffff),.12),{emissive:col,emissiveIntensity:baseEm}),
- skin=toon([0xffe3d3,0xfcd5bd,0xeab596,0xb57a58][(ch.c+ch.h)%4],{emissive:0x2a1410}),
- hc=new THREE.Color([0xffb7d5,0xe8ecff,0xffe08a,0x6b5cff,0x4fe0d0,0x3a2a33,0xff6b6b,0xb98a5e][(ch.c*3+ch.h)%8]),
- hair=toon(hc,{emissive:hc.clone().multiplyScalar(.12),side:THREE.DoubleSide}),
- white=toon(0xf6f7fb),dark=toon(fin===3?0x39452f:0x232838),sole=toon(0xe5e7eb),
- gw=new THREE.MeshBasicMaterial({color:cc.clone().lerp(new THREE.Color(0xffffff),.35),toneMapped:false}),
- ink=new THREE.MeshBasicMaterial({color:0x140f1c,side:THREE.BackSide}),
- g=new THREE.Group(),B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),C=(a,b,h,s)=>new THREE.CylinderGeometry(a,b,h,s||18),S=r=>new THREE.SphereGeometry(r,28,20);
+ wide=cls==='tank'?1.14:cls==='assassin'?.9:1,
+ std=(c,r,mt)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:mt||0}),
+ baseEm=fin===2?.3:.04,
+ m=new THREE.MeshStandardMaterial({color:cc.clone().multiplyScalar(.72),emissive:col,emissiveIntensity:baseEm,roughness:fin===1?.38:.82,metalness:fin===1?.25:0}),
+ skin=std([0xf1c7a5,0xe0ac7e,0xc68a62,0x8d5a3b][(ch.c+ch.h)%4],.68),
+ hair=std([0x1c1410,0x4a2c1a,0xc9a14a,0x23232b,0x8a3324][(ch.c+ch.h*2)%5],.6),
+ pants=std(fin===3?0x3d4a2f:0x252d3d,.9),vest=std(fin===3?0x2f3a26:0x161c28,.75),boot=std(0x17120f,.55,.1),
+ metal=std(0x6b7688,.35,.85),white=std(0xf8fafc,.35),iris=std(0x23170f,.2),lip=std(0xa8554e,.6),
+ gw=new THREE.MeshBasicMaterial({color:cc.clone().lerp(new THREE.Color(0xffffff),.3)}),
+ g=new THREE.Group(),B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),C=(a,b,h,s)=>new THREE.CylinderGeometry(a,b,h,s||16),S=(r)=>new THREE.SphereGeometry(r,20,16);
  if(ch.px){m.map=skinTex(ch.px,col);m.color.set(0xffffff)}
- // 輪郭線つきパーツ
- const P=(par,geo,mat,x,y,z,sx,sy,sz,ol)=>{const o=rigPart(par,geo,mat,x,y,z);if(sx)o.scale.set(sx,sy,sz);
-  if(ol&&!LOW_Q){const e=new THREE.Mesh(geo,ink);e.scale.set(1.08,1.025,1.08);e.userData.ol=1;o.add(e)}return o};
- const csh=P(g,new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:getContactShadow(),transparent:true,opacity:.7,depthWrite:false}),0,.018,0);csh.rotation.x=-Math.PI/2;
+ const P=(par,geo,mat,x,y,z,sx,sy,sz)=>{const o=rigPart(par,geo,mat,x,y,z);if(sx)o.scale.set(sx,sy,sz);return o};
+ const csh=P(g,new THREE.PlaneGeometry(1.1,1.1),new THREE.MeshBasicMaterial({map:getContactShadow(),transparent:true,opacity:.7,depthWrite:false}),0,.018,0);csh.rotation.x=-Math.PI/2;
  const hip=rigJoint(g,0,.92,0),tor=rigJoint(hip,0,0,0);
- P(hip,S(.145),dark,0,-.02,0,1.05*wide,.75,.82);
- if(cls==='support')P(hip,new THREE.CylinderGeometry(.155,.29,.24,24,1,true),toon(0x2b3350,{side:THREE.DoubleSide}),0,-.07,0,1,1,.85);
- // パーカー
- const body=_lathe('a_body',[[.01,0],[.19,.01],[.165,.09],[.14,.22],[.17,.36],[.2,.48],[.19,.59],[.12,.67],[.05,.71],[.01,.71]],28);
- P(tor,body,m,0,0,0,1.08*wide,1,.76,true);
- P(tor,C(.195,.198,.05,24),white,0,.025,0,1.08*wide,1,.77);
- P(tor,B(.012,.44,.012),white,0,.37,-.152).rotation.x=-.05;
- [-1,1].forEach(s=>{P(tor,C(.007,.007,.17,8),white,s*.045,.54,-.163).rotation.z=s*.08;P(tor,S(.014),gw,s*.052,.45,-.168);P(tor,B(.085,.012,.012),dark,s*.1*wide,.2,-.128).rotation.z=s*.5});
- P(tor,S(.13),m,0,.63,.13,1.2,.75,.7,true);
+ P(hip,S(.17),pants,0,-.02,0,1.08*wide,.72,.8);
+ P(hip,C(.172,.172,.055,20),boot,0,.055,0,1.04*wide,1,.76);P(hip,B(.07,.045,.02),metal,0,.055,-.136);
+ // 胴体（ジャケット＋ベスト）
+ const torso=_lathe('h_tor',[[.01,.04],[.165,.06],[.158,.2],[.19,.36],[.235,.5],[.232,.6],[.17,.68],[.07,.72],[.01,.72]],24);
+ P(tor,torso,m,0,0,0,1.12*wide,1,.72);
+ const vg=_lathe('h_vest',[[.166,.2],[.198,.36],[.244,.5],[.238,.58],[.19,.64]],24);
+ P(tor,vg,vest,0,0,0,1.13*wide,1,.75).material.side=THREE.DoubleSide;
+ P(tor,B(.014,.42,.012),metal,0,.41,-.172);
+ [-1,1].forEach(s=>{P(tor,B(.1,.09,.045),vest,s*.11*wide,.29,-.15);P(tor,B(.035,.2,.02),boot,s*.12*wide,.6,-.155).rotation.x=.3});
+ P(tor,B(.05,.03,.01),gw,.12*wide,.53,-.18);
  let espRing=null,espRing2=null;
- if(cls==='tank')[-1,1].forEach(s=>P(tor,B(.11,.05,.19),dark,s*.21*wide,.64,0,0,0,0,true).rotation.z=-s*.3);
- else if(cls==='assassin')P(tor,new THREE.TorusGeometry(.095,.038,12,24),dark,0,.68,-.005,1,1,1).rotation.x=Math.PI/2+.15;
- else if(cls==='esper'){espRing=P(tor,new THREE.TorusGeometry(.36,.006,8,48),gw,0,.55,.2);espRing.rotation.x=.5}
- else{P(tor,B(.09,.03,.008),gw,-.09,.5,-.165);P(tor,B(.03,.09,.008),gw,-.09,.5,-.165)}
- // 頭と顔
- P(tor,C(.045,.052,.13),skin,0,.72,0);
- const hd=rigJoint(tor,0,.695,0),Y=.21,R=.172;
- P(hd,S(R),skin,0,Y,0,1,1,.96,true);
- P(hd,S(.105),skin,0,Y-.078,-.045,1.02,.78,1);
- const face=new THREE.Mesh(new THREE.SphereGeometry(R+.004,32,24,Math.PI*1.5-.92,1.84,.8,1.7),new THREE.MeshBasicMaterial({map:animeFace('#'+cc.getHexString()),transparent:true,depthWrite:false,toneMapped:false}));
- face.position.y=Y;face.scale.z=.97;hd.add(face);
- // 髪（頭頂・後ろ髪・前髪）
- P(hd,new THREE.SphereGeometry(R+.02,32,18,0,Math.PI*2,0,Math.PI*.34),hair,0,Y+.008,.004,1,1,1,true).rotation.x=.12;
- P(hd,new THREE.SphereGeometry(R+.018,32,22,Math.PI*-.1,Math.PI*1.2,0,Math.PI*.72),hair,0,Y,.012,1.02,1,1.02,true);
- const lock=(x,y,z,r,len,rz,rx)=>{const o=P(hd,new THREE.ConeGeometry(r,len,10),hair,x,y,z,1,1,.55);o.rotation.set(Math.PI+(rx||0),0,rz||0);return o};
- [-.82,-.52,-.24,.04,.32,.6,.86].forEach((a,i)=>{const o=lock(Math.sin(a)*.165,Y+.108-(i%2)*.008,-Math.cos(a)*.162,.045,.13+(i%3)*.018,a*.28,.22);o.rotation.y=-a});
- [-1,1].forEach(s=>lock(s*.168,Y-.035,-.07,.04,ch.h===4?.19:.3,-s*.07));
- if(ch.h===0)P(hd,new THREE.CylinderGeometry(.18,.205,.17,28,1,true,-Math.PI*.55,Math.PI*1.1),hair,0,Y-.075,.015,1,1,1);
- if(ch.h===1)[-1,1].forEach(s=>{P(hd,S(.036),gw,s*.185,Y+.08,.06);P(hd,S(.075),hair,s*.22,Y+.045,.07,.9,1.2,.9,true);lock(s*.265,Y-.2,.08,.075,.46,s*.16)});
- if(ch.h===2){P(hd,new THREE.CylinderGeometry(.175,.23,.46,28,1,true,-Math.PI*.5,Math.PI),hair,0,Y-.22,.03,1,1,.8);[-.1,0,.1].forEach(x=>lock(x,Y-.46,.18,.07,.24,x))}
- if(ch.h===3){P(hd,new THREE.TorusGeometry(.045,.016,10,20),gw,0,Y+.09,.19);P(hd,S(.085),hair,0,Y+.09,.22,1,1,1,true);lock(0,Y-.16,.27,.085,.48,0,-.22)}
- P(hd,new THREE.ConeGeometry(.018,.11,8),hair,.02,Y+R+.055,-.02).rotation.z=-.6;
- if(ch.fi){const fm=new THREE.Mesh(new THREE.PlaneGeometry(.26,.27),new THREE.MeshBasicMaterial({map:faceTex(ch.fi),transparent:true}));fm.position.set(0,Y-.025,-.19);fm.rotation.y=Math.PI;hd.add(fm);face.visible=false}
- if(ch.a===1){P(hd,new THREE.TorusGeometry(.207,.016,10,32,Math.PI),dark,0,Y,.02);[-1,1].forEach(s=>{P(hd,C(.062,.062,.055),white,s*.205,Y-.01,.02,0,0,0,true).rotation.z=Math.PI/2;P(hd,C(.033,.033,.062),gw,s*.208,Y-.01,.02).rotation.z=Math.PI/2})}
- if(ch.a===2)[-1,1].forEach(s=>{const e=P(hd,new THREE.ConeGeometry(.066,.14,4),hair,s*.11,Y+.205,.005,1,1,.6,true);e.rotation.z=-s*.38;P(e,new THREE.ConeGeometry(.038,.085,4),toon(0xffa8bd),0,-.012,-.028,1,1,.4)});
- if(ch.a===3){const r=P(hd,new THREE.TorusGeometry(.14,.011,10,40),gw,0,.53,0);r.rotation.x=Math.PI/2;hd.userData.halo=r}
- if(ch.a===4)for(let i=0;i<6;i++)P(hip,S(.05+Math.sin(i/6*Math.PI)*.035),hair,0,-.04-i*.045+i*i*.011,.14+i*.07);
- // 腕（ゆるい袖）
- const ua=_lathe('a_ua',[[.01,-.31],[.046,-.3],[.052,-.17],[.062,-.04],[.048,.035],[.01,.05]],18),
-  fa=_lathe('a_fa',[[.01,-.24],[.066,-.235],[.07,-.19],[.048,-.06],[.045,.02],[.01,.03]],18);
- const arm=s=>{const sh=rigJoint(tor,s*.255*wide,.585,0);
-  P(sh,ua,m,0,0,0,wide,1,wide,true);const el=rigJoint(sh,0,-.31,0);P(el,S(.046),m,0,0,0);P(el,fa,m,0,0,0,1,1,1,true);
-  P(el,C(.068,.068,.025),white,0,-.225,0);const hn=P(el,S(.038),skin,0,-.29,0,.85,1.3,.9,true);return{sh,el,hn}},la=arm(-1),ra=arm(1);
- const gun=rigJoint(ra.el,0,-.3,0);
- P(gun,B(.065,.09,.42),white,0,.01,-.18,0,0,0,true);P(gun,B(.07,.022,.3),gw,0,.04,-.2);P(gun,B(.04,.13,.07),dark,0,-.075,-.12).rotation.x=-.22;P(gun,B(.055,.085,.17),dark,0,-.005,.1);P(gun,C(.018,.02,.22,10),dark,0,.015,-.48).rotation.x=Math.PI/2;
- // 脚（ニーソックス＋厚底スニーカー）
- const th=_lathe('a_th',[[.01,-.41],[.054,-.39],[.064,-.25],[.09,-.07],[.076,.03],[.01,.05]],18),
-  sn=_lathe('a_sn',[[.01,-.37],[.04,-.36],[.048,-.24],[.063,-.11],[.052,.02],[.01,.04]],18);
- const leg=s=>{const hj=rigJoint(hip,s*.088*wide,-.06,0);P(hj,th,skin,0,0,0,wide,1,wide,true);
-  P(hj,C(.096,.083,.17),dark,0,-.07,0,wide,1,wide,true);P(hj,C(.072,.066,.17),dark,0,-.32,0,wide,1,wide);
-  const kn=rigJoint(hj,0,-.4,0);P(kn,S(.054),dark,0,0,0);P(kn,sn,dark,0,0,0,wide,1,wide,true);
-  P(kn,S(.085),m,0,-.385,-.035,.95,.72,1.45,true);P(kn,B(.155,.04,.255),sole,0,-.44,-.035,0,0,0,true);P(kn,C(.064,.064,.035),white,0,-.31,0);
+ if(cls==='support'){P(tor,B(.28,.34,.14),vest,0,.45,.21);P(tor,B(.11,.035,.01),gw,0,.47,.285);P(tor,B(.035,.11,.01),gw,0,.47,.285)}
+ else if(cls==='tank'){P(tor,B(.34,.24,.05),vest,0,.48,.17)}
+ else if(cls==='assassin'){const k=P(tor,B(.035,.46,.03),metal,.04,.45,.19);k.rotation.z=.7}
+ else{espRing=P(tor,new THREE.TorusGeometry(.38,.007,8,40),gw,0,.6,.24);espRing.rotation.x=.5}
+ // 首と顔
+ P(tor,C(.062,.072,.13),skin,0,.73,0);
+ P(tor,new THREE.TorusGeometry(.085,.028,10,24),m,0,.71,0).rotation.x=Math.PI/2;
+ const hd=rigJoint(tor,0,.695,0);
+ P(hd,S(.15),skin,0,.205,0,.94,1.1,.98);
+ P(hd,S(.1),skin,0,.13,-.035,1.05,.75,1);
+ [-1,1].forEach(s=>{
+  P(hd,S(.027),white,s*.052,.215,-.132,1.15,.7,.5);P(hd,S(.013),iris,s*.052,.215,-.147,1,1,.5);
+  P(hd,B(.058,.012,.015),hair,s*.054,.252,-.143).rotation.z=s*.1;
+  P(hd,S(.033),skin,s*.14,.2,.005,.5,1,.75)});
+ P(hd,C(.011,.022,.065,10),skin,0,.178,-.148).rotation.x=-.3;
+ P(hd,B(.055,.012,.012),lip,0,.115,-.136);
+ const cap=(r,t,mat,y)=>{const o=P(hd,new THREE.SphereGeometry(r,24,14,0,Math.PI*2,0,t),mat,0,y,.008);o.rotation.x=.38;return o};
+ if(ch.h===4){cap(.176,Math.PI*.5,vest,.232);P(hd,new THREE.TorusGeometry(.171,.012,8,32),m,0,.245,.01).rotation.x=Math.PI/2+.2;[-1,1].forEach(s=>P(hd,B(.012,.15,.012),boot,s*.13,.15,-.04))}
+ else if(ch.h===2){cap(.166,Math.PI*.47,m,.232);P(hd,C(.1,.1,.014,20),m,0,.292,-.14,1.1,1,.9).rotation.x=-.08;P(hd,S(.14),hair,0,.19,.035,1.04,.9,.9)}
+ else{cap(.163,Math.PI*.56,hair,.222);P(hd,S(.135),hair,0,.215,.042,1.08,1,.95);
+  if(ch.h===1)for(let i=0;i<7;i++){const a=i/7*Math.PI*2,sp=P(hd,new THREE.ConeGeometry(.045,.13,8),hair,Math.cos(a)*.08,.38,Math.sin(a)*.08+.02);sp.rotation.set(Math.sin(a)*.6,0,-Math.cos(a)*.6)}
+  if(ch.h===3){P(hd,S(.065),hair,0,.27,.17);P(hd,C(.05,.012,.27),hair,0,.14,.21).rotation.x=-.3;P(hd,new THREE.TorusGeometry(.043,.012,8,16),gw,0,.25,.185)}}
+ if(ch.fi){const fm=new THREE.Mesh(new THREE.PlaneGeometry(.26,.28),new THREE.MeshBasicMaterial({map:faceTex(ch.fi),transparent:true}));fm.position.set(0,.19,-.168);fm.rotation.y=Math.PI;hd.add(fm)}
+ if(ch.a===1){[-1,1].forEach(s=>P(hd,C(.042,.042,.035),boot,s*.163,.2,0).rotation.z=Math.PI/2);P(hd,B(.012,.012,.16),metal,-.165,.14,-.08);P(hd,S(.018),gw,-.155,.13,-.16)}
+ if(ch.a===2){[-1,1].forEach(s=>P(hd,new THREE.TorusGeometry(.038,.009,8,20),metal,s*.052,.29,-.14));P(hd,B(.3,.022,.012),boot,0,.29,-.125)}
+ if(ch.a===3){const r=P(hd,new THREE.TorusGeometry(.17,.012,8,32),gw,0,.52,0);r.rotation.x=Math.PI/2;hd.userData.halo=r}
+ if(ch.a===4){P(tor,B(.3,.36,.16),m,0,.4,.25);P(tor,B(.22,.12,.05),vest,0,.34,.34)}
+ // 腕
+ const ua=_lathe('h_ua',[[.01,-.31],[.047,-.3],[.06,-.17],[.072,-.04],[.055,.04],[.01,.06]],16),
+  fa=_lathe('h_fa',[[.01,-.28],[.033,-.27],[.045,-.16],[.055,-.05],[.046,.02],[.01,.03]],16);
+ const arm=s=>{const sh=rigJoint(tor,s*.3*wide,.6,0);
+  P(sh,S(.082),m,-s*.012,0,0);P(sh,ua,m,0,0,0,wide,1,wide);P(sh,B(.01,.11,.07),gw,s*.071*wide,-.09,0);
+  const el=rigJoint(sh,0,-.31,0);P(el,S(.047),m,0,0,0);P(el,fa,cls==='assassin'?m:skin,0,0,0,wide,1,wide);
+  P(el,C(.04,.038,.055),boot,0,-.25,0);const hn=P(el,S(.048),skin,0,-.315,0,.85,1.15,1);
+  return{sh,el,hn}},la=arm(-1),ra=arm(1);
+ const gun=rigJoint(ra.el,0,-.315,0);
+ P(gun,B(.065,.09,.42),boot,0,.01,-.18);P(gun,B(.045,.03,.3),metal,0,.068,-.19);P(gun,B(.04,.13,.07),boot,0,-.075,-.12).rotation.x=-.22;
+ P(gun,B(.055,.085,.17),vest,0,-.005,.1);P(gun,C(.018,.02,.22,10),metal,0,.015,-.48).rotation.x=Math.PI/2;P(gun,B(.03,.04,.08),boot,0,.1,-.14);P(gun,B(.02,.02,.2),gw,.028,.02,-.22);
+ // 脚
+ const th=_lathe('h_th',[[.01,-.41],[.062,-.39],[.078,-.24],[.102,-.06],[.085,.04],[.01,.06]],16),
+  sn=_lathe('h_sn',[[.01,-.37],[.05,-.36],[.056,-.24],[.073,-.11],[.06,.02],[.01,.04]],16);
+ const leg=s=>{const hj=rigJoint(hip,s*.102*wide,-.06,0);P(hj,th,pants,0,0,0,wide,1,wide);
+  const kn=rigJoint(hj,0,-.4,0);P(kn,S(.062),pants,0,0,0);P(kn,sn,pants,0,0,0,wide,1,wide);
+  P(kn,C(.066,.062,.15),boot,0,-.33,0);P(kn,B(.125,.085,.23),boot,0,-.412,-.04);P(kn,B(.132,.025,.24),vest,0,-.452,-.04);
+  if(cls==='tank')P(kn,B(.1,.1,.035),vest,0,0,-.072);
   return{hj,kn}},ll=leg(-1),rl=leg(1);
  // 当たり判定は従来どおり
  const hb=rigPart(g,B(.7,1.3,.45),HITM,0,.65,0),hh=rigPart(g,S(.24),HITM,0,1.6,0);
  hb.userData.pid=hh.userData.pid=pid;hh.userData.head=1;
- g.traverse(o=>{if(o.isMesh&&o.material!==HITM){o.userData.cosm=1;if(!o.userData.ol&&!o.material.transparent)o.castShadow=true}});
+ g.traverse(o=>{if(o.isMesh&&o.material!==HITM){o.userData.cosm=1;if(!o.material.transparent)o.castShadow=true}});
  g.userData.rig={hip,tor,hd,la,ra,ll,rl,gun,thr:[],m,csh,baseEm,espRing,espRing2,ph:Math.random()*6,sp:0,t:0,fl:0,col};
  return{g,parts:[hb,hh]}}
 
@@ -1346,7 +1333,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.51';
+const VER='4.52';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -3452,7 +3439,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.51 起動！ キャラクターがアニメ風になりました。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.52 起動！ キャラクターがリアル寄りになりました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
