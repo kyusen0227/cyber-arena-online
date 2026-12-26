@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.44</title>
+<title>CYBER ARENA ONLINE v4.45</title>
 <meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
 <meta name="theme-color" content="#090d16">
 <meta property="og:type" content="website">
@@ -499,14 +499,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.44</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.45</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.44</span></div>
- <h1>CYBER ARENA <small>— v4.44 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.45</span></div>
+ <h1>CYBER ARENA <small>— v4.45 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -1377,7 +1377,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.44';
+const VER='4.45';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -3450,7 +3450,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.44 起動！ 実績・称号コレクション（全25種）を追加。メニューの「実績コレクション・称号選択」から確認・称号変更できます。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.45 起動！ CPU会話の文脈理解・自然さを向上（追撃質問・否定の理解・名指し/チーム判定・個性/気分/記憶の反映）。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
@@ -3785,6 +3785,24 @@ function botRel(a,name,delta){if(!a||!a.bot||!name||name===a.name)return 0;const
 function botMemAdd(a,k,n){if(!a||!a.bot||!n)return;const L=botLearnOf(a);L.mem.push({k,n});if(L.mem.length>8)L.mem.splice(0,L.mem.length-8)}
 function botMemoryLine(a){const L=botLearnOf(a);if(!L.mem.length)return null;const m=L.mem[Math.random()*L.mem.length|0],P=botPers(a);if(m.k==='killedBy')return P.compete>.7?m.n+'には次こそ勝つ…覚えてろ':m.n+'にやられたの、まだ悔しい…';if(m.k==='killed')return m.n+'との勝負、楽しかったな';if(m.k==='helped')return m.n+'、この前はありがとうね';if(m.k==='followed')return m.n+'と一緒に回ったの、楽しかった';if(m.k==='peace')return m.n+'とは平和にいきたいな';return null}
 function botMoodWord(a){const m=botLearnOf(a).mood;return m>.4?'上機嫌':m<-.4?'不機嫌':'平常'}
+// ---- v4.45: CPU会話の短期文脈・否定ガード・個性シグネチャ/トーン（メモリ内のみ、保存形式不変） ----
+const _botCtx=new Map(),_botCtxLast=new Map();
+const BOT_SIG={'レイジ':{greet:'よっしゃ、今日も全力で行くぞ！',followReply:'任せろ！背中は俺が守る！',weak:'言ったな！？今に見てろよ！'},'ノヴァ':{greet:'やあ！今日は何が見つかるかな？',followReply:'いいね、ついて行く。何か見つかるかも',weak:'ふーん、データはまだ足りないよ'},'カイト':{greet:'…よろしく',followReply:'…了解、付く',weak:'…見てろ'},'ミラ':{greet:'こんにちは、無理しないでね',followReply:'うん、そばにいるね。安心して',weak:'そんなこと言わないで…頑張るから'},'ゼロ':{greet:'…',followReply:'…付く',weak:'…'},'ユキ':{greet:'こんにちは、大丈夫？気をつけてね',followReply:'うん、付いて行くけど気をつけてね',weak:'うう…でも頑張るから'},'ドラグ':{greet:'おう！派手に行こうぜ！',followReply:'がはは、任せろ！付いて行くぜ',weak:'はっ、言ってくれるじゃねえか！'}};
+const BOT_TONE={short:{affirm:'…そうだな',ack:'…了解',reason:'…そういうことだ'},kind:{affirm:'うん、そうだよ',ack:'わかったよ、ありがとう',reason:'心配で、ついね'},curio:{affirm:'そうそう、気になるよね',ack:'了解、見に行こう',reason:'気になって仕方なくて'},compete:{affirm:'ああ、その通りだ！',ack:'了解、行くぞ！',reason:'勝ちたいからだ！'},normal:{affirm:'うん、そうだね',ack:'了解だよ',reason:'まあ、そういう流れで'}};
+function botToneKey(a){const P=botPers(a);return P.talk<=.35?'short':P.kind>=.65?'kind':P.curio>=.75?'curio':P.compete>=.8?'compete':'normal'}
+function botToneLine(a,cat){return (BOT_TONE[botToneKey(a)]||BOT_TONE.normal)[cat]||BOT_TONE.normal.ack}
+function botBusy(a){return !!(a&&(a.vis||a.hp/(a.mhp||100)<.35))}
+function botMemoryLineFor(a,name){if(!a||!name)return null;const L=botLearnOf(a);for(let i=L.mem.length-1;i>=0;i--){const m=L.mem[i];if(!m||m.n!==name)continue;const P=botPers(a);if(m.k==='killedBy')return P.compete>.7?name+'には次こそ勝つ…覚えてろ':name+'にやられたの、まだ悔しい…';if(m.k==='killed')return name+'との勝負、楽しかったな';if(m.k==='helped')return name+'、この前はありがとうね';if(m.k==='followed')return name+'と一緒に回ったの、楽しかった';if(m.k==='peace')return name+'とは平和にいきたいな'}return null}
+function botNegAfter(s,end){const seg=s.slice(end,end+12).split(/[、。！？!?]/)[0].slice(0,10);return /^(ない|いない|じゃない|ではない|わけじゃない|んじゃない)/.test(seg)||/じゃない|ではない|わけじゃない|んじゃない|ていない|てない|いらない|要らない|不要|しない|しません|するな|行かない|来ない|ほしくない|たくない|なくていい|くれなくて/.test(seg)}
+function botIntentPos(s,re,last){const g=new RegExp(re.source,'g');let m,pos=-1;while((m=g.exec(s))){if(!botNegAfter(s,m.index+m[0].length)){pos=m.index;if(!last)break}if(!m[0].length)g.lastIndex++}return pos}
+function botNegated(s,re){const g=new RegExp(re.source,'g');let m,neg=false;while((m=g.exec(s))){if(botNegAfter(s,m.index+m[0].length))neg=true;else return false;if(!m[0].length)g.lastIndex++}return neg}
+function botCtxClean(now){for(const[k,v]of _botCtx)if(now-v.at>40000)_botCtx.delete(k);for(const[k,v]of _botCtxLast)if(!_botCtx.get(k+'|'+v))_botCtxLast.delete(k);while(_botCtx.size>48)_botCtx.delete(_botCtx.keys().next().value);while(_botCtxLast.size>16)_botCtxLast.delete(_botCtxLast.keys().next().value)}
+function botCtxGet(sender,bots){const sk=sender.id+':'+sender.name,bn=_botCtxLast.get(sk);if(!bn)return null;const c=_botCtx.get(sk+'|'+bn),bot=bots.find(b=>b.name===bn);if(!c||!bot||c.botDeaths!==(bot.d|0)||c.senderTm!==sender.tm){_botCtx.delete(sk+'|'+bn);_botCtxLast.delete(sk);return null}return{...c,bot}}
+function botCtxSet(sender,bot,topic,area,now){const sk=sender.id+':'+sender.name,k=sk+'|'+bot.name,old=_botCtx.get(k);_botCtx.delete(k);_botCtx.set(k,{at:now,topic,area:area||(old&&old.area)||'',intent:topic,botId:bot.id,botDeaths:bot.d|0,senderTm:sender.tm,n:((old&&old.n)||0)+1});_botCtxLast.delete(sk);_botCtxLast.set(sk,bot.name);botCtxClean(now)}
+function botPairReply(near,base,rel){const tk=botToneKey(near),mood=botLearnOf(near).mood;
+ if(rel<-.3)return{short:'…やってみな',kind:'争いはやめようよ',curio:'へえ、どう返すつもり？',compete:'上等だ、来い！',normal:base}[tk];
+ if(mood<-.4)return{short:'…うん',kind:'大丈夫？無理しないでね',curio:'どうしたの？聞くよ',compete:'励ましてやる、行くぞ！',normal:'無理しないで、休憩しよ'}[tk];
+ if(tk==='short')return'…うん';if(tk==='kind')return'うん、'+base;if(tk==='curio')return base+'。気になるね';if(tk==='compete')return base+'。勝負だ！';return base}
 let _botPairAt=0;
 function botChatPair(a,all,t){const now=Date.now();if(now-_botPairAt<18000)return;
  const near=all.filter(q=>q.bot&&q!==a&&q.hp>0&&Math.hypot(q.x-a.x,q.z-a.z)<20).sort((p,q)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(q.x-a.x,q.z-a.z))[0];if(!near)return;
@@ -3797,8 +3815,8 @@ function botChatPair(a,all,t){const now=Date.now();if(now-_botPairAt<18000)retur
  else if(a.intent==='loot'){l1=near.name+'、いいチェスト知らない？';l2='展望タワーの上がおすすめ'}
  else if(P.curio>.75){l1=near.name+'、あっち何かありそうじゃない？';l2='気になるね、見に行こう'}
  else{l1=near.name+'、今日は平和だね';l2='うん、散歩日和だ'}
- if(botSay(a,null,{prob:1,cd:9000,text:l1}))botSay(near,null,{prob:1,cd:0,reply:true,text:l2,delay:2100+Math.random()*1300});
- botRel(a,near.name,.03);botRel(near,a.name,.03)}
+ l2=botPairReply(near,l2,rel);
+ if(botSay(a,null,{prob:1,cd:9000,text:l1})){botSay(near,null,{prob:1,cd:0,reply:true,text:l2,delay:2100+Math.random()*1300});botRel(a,near.name,.03);botRel(near,a.name,.03)}}
 // 学習した重みで戦法モードを選ぶ（探索も少し混ぜて学び続ける）
 function botPickMode(a,e,d,cls,bw,hr,botLv){
  if(hr<.3)return'kite';
@@ -3867,13 +3885,22 @@ function botSay(a,kind,opts){
  const _P=botPers(a),_mood=botLearnOf(a).mood;
  let prob=opts.prob!==undefined?opts.prob:.35;if(!opts.reply)prob=Math.min(.95,prob*(.45+_P.talk)*(1+_mood*.35));
  if(Math.random()>prob)return false;
- const now=Date.now(),cd=(opts.cd||12000)*(opts.reply?1:(1.35-_P.talk*.65));
+ const now=Date.now(),cd=(opts.cd!==undefined?opts.cd:12000)*(opts.reply?1:(1.35-_P.talk*.65));
  if(kind==='idle'&&!opts.text&&Math.random()<.75){const _ml=botMemoryLine(a);if(_ml)opts={...opts,text:_ml}}
  if(now-(a._chatAt||0)<cd)return false;
  if(!opts.reply&&now-_botGlobalChatAt<1200)return false;
  const lines=(G.m==='roam'&&BOT_LINES['roam_'+kind])||BOT_LINES[kind]||[];
- let msg=opts.text||lines[Math.random()*lines.length|0];
- if(!opts.reply&&msg&&_botRecentLines.includes(msg)){for(let _i=0;_i<3;_i++){const _m=lines[Math.random()*lines.length|0];if(_m&&!_botRecentLines.includes(_m)){msg=_m;break}}if(_botRecentLines.includes(msg))return false}
+ let cand=opts.text?[opts.text,...(opts.variants||[])]:lines.slice(),sig=null;
+ if(!opts.text&&kind&&BOT_SIG[a.name]&&BOT_SIG[a.name][kind]&&Math.random()<.55){sig=BOT_SIG[a.name][kind];cand.push(sig)}
+ if(!opts.text&&opts.variants)cand.push(...opts.variants);
+ let msg=null;
+ if(opts.dedup&&cand.length){
+  if(opts.text)msg=cand.find(m=>m&&!_botRecentLines.includes(m))||null;
+  else if(sig&&!_botRecentLines.includes(sig))msg=sig;
+  else{const fresh=cand.filter(m=>m&&!_botRecentLines.includes(m));if(fresh.length)msg=fresh[Math.random()*fresh.length|0]}
+  if(!msg){msg=cand[cand.length-1];while(_botRecentLines.includes(msg))msg+='！'}}
+ else{msg=cand[Math.random()*cand.length|0];
+  if(!opts.reply&&msg&&_botRecentLines.includes(msg)){for(let _i=0;_i<3;_i++){const _m=cand[Math.random()*cand.length|0];if(_m&&!_botRecentLines.includes(_m)){msg=_m;break}}if(_botRecentLines.includes(msg))return false}}
  if(!msg)return false;_botRecentLines.push(msg);if(_botRecentLines.length>8)_botRecentLines.shift();
  a._chatAt=now;_botGlobalChatAt=now;
  botLearnOf(a).chat++;
@@ -3892,63 +3919,148 @@ function botSay(a,kind,opts){
 function botChatReact(sender,text){
  if(!isHost||!started||isLab||!sender||sender.bot||!text)return;
  const now=Date.now();if(now-(botChatReact._at||0)<900)return;
+ botCtxClean(now);
  const bots=Object.values(players).filter(p=>p.bot&&p.hp>0);
  if(!bots.length)return;
- const s=String(text).toLowerCase();
- const ally=G.m==='team'?bots.filter(b=>b.tm===sender.tm):bots;
- const foe=G.m==='team'?bots.filter(b=>b.tm!==sender.tm):[];
+ const s=String(text).toLowerCase(),teamMode=G.m==='team';
+ const ally=teamMode?bots.filter(b=>b.tm===sender.tm):bots,foe=teamMode?bots.filter(b=>b.tm!==sender.tm):[];
  const nearest=list=>list.slice().sort((p,q)=>Math.hypot(p.x-sender.x,p.z-sender.z)-Math.hypot(q.x-sender.x,q.z-sender.z))[0];
- const named=bots.find(b=>s.includes(b.name));
- let bot=null,kind=null,opts={prob:1,cd:0,reply:true};
- const pick=list=>named||nearest(list&&list.length?list:bots);
+ let namedAny=null,namedPos=1e9;for(const n of BOT_NAMES){const i=s.indexOf(n);if(i>=0&&i<namedPos){namedPos=i;namedAny=n}}
+ const namedRaw=namedAny?bots.find(b=>b.name===namedAny)||null:null;
+ if(namedAny&&!namedRaw)return;
+ const namedAlly=namedRaw&&(!teamMode||namedRaw.tm===sender.tm)?namedRaw:null;
+ const namedFoe=namedRaw&&teamMode&&namedRaw.tm!==sender.tm?namedRaw:null;
+ const ctx=botCtxGet(sender,bots),ctxBot=ctx?ctx.bot:null,ctxAlly=ctxBot&&(!teamMode||ctxBot.tm===sender.tm)?ctxBot:null;
  const doing=b=>({hunt:'散歩しながら相手を探してる',loot:'チェストを探してる',support:'近くを一緒に回ってる',hold:'休憩しながら様子見してる',rotate:'反対側へ散歩中',orb:'オーバーコアを狙ってる',train:'中央プラザで練習中',rest:'家で休んでる'}[b.intent]||'自由に回ってる');
- if(G.m==='roam'&&/お願い|クエスト|依頼|仕事ちょうだい/.test(s)){
-  if(G.quest){const q=G.quest;bot=Object.values(players).find(p=>p.bot&&p.hp>0&&p.name===q.bot)||pick(ally);
-   if(bot)opts.text='今は「'+q.txt+'」をお願い中だよ（'+q.stage+'/3、残り'+Math.max(0,Math.ceil((q.until-now)/1000))+'秒）'}
-  else{bot=ally.find(b=>s.includes(b.name))||pick(ally);
-   if(bot){const _q=roamQuestStart(bot,sender.id!=null?sender.id:0,1,null);
-    opts.text='お願いがあるの。'+_q.txt+'。できたらご褒美あげる。続けて3つこなしてくれたら豪華だよ';
-    roamAnnounce('クエスト受注（1/3）: '+_q.txt+'（'+_q.limTxt+'）')}}}
- else if(/一緒|ついて|付いて|来て|おいで|集合|follow/.test(s)){bot=pick(ally);kind='followReply';if(bot){bot.followId=sender.id;bot.followUntil=performance.now()/1000+30;bot.peaceId=sender.id;bot.peaceUntil=performance.now()/1000+30;bot.intent='support';bot.intentT=performance.now()/1000+30;botRel(bot,sender.name,.18);botMemAdd(bot,'followed',sender.name)}}
- else if(/勝負|戦おう|デュエル|タイマン|duel/.test(s)){bot=pick(bots);kind='duelReply';if(bot){bot.intent='hunt';bot.intentT=performance.now()/1000+15;bot.investigate=[sender.x,sender.z];bot.lastSeen=[sender.x,sender.z];bot.lastSeenT=performance.now()/1000;bot.followId=-1}}
- else if(/平和|撃たない|やめて|休戦|peace/.test(s)){bot=pick(bots);kind='peaceReply';if(bot){bot.peaceId=sender.id;bot.peaceUntil=performance.now()/1000+40;bot.intent=G.m==='roam'?'train':'loot';bot.intentT=performance.now()/1000+12;botRel(bot,sender.name,.12);botMemAdd(bot,'peace',sender.name)}}
- else if(/練習|トレーニング|的当て/.test(s)){bot=pick(ally);kind='trainReply';if(bot){bot.intent='train';bot.intentT=performance.now()/1000+20}}
- else if(/どこにいる|今どこ|いまどこ|場所|where are/.test(s)){bot=pick(ally);if(bot)opts.text='今は'+botAreaName(bot.x,bot.z,bot.tm)+'にいるよ。'+doing(bot)+'ところ'}
- else if(/何して|なにして|調子|元気/.test(s)){bot=pick(ally);if(bot)opts.text=doing(bot)+'よ。HPは'+Math.round(bot.hp)+'、キルは'+(bot.k|0)+'。そっちはどう？'}
- else if(/おすすめ|どこ行|何すれば|何したら/.test(s)){bot=pick(ally);if(bot)opts.text='中央プラザで練習するか、展望タワーの屋上のチェストがおすすめ。私は'+botAreaName(bot.x,bot.z,bot.tm)+'にいるよ'}
- else if(named&&!/助けて|カバー|help|たすけて|どこ|ウルト|ult|チェスト/.test(s)){bot=named;opts.text='呼んだ？今'+botAreaName(bot.x,bot.z,bot.tm)+'で、'+doing(bot)+'よ'}
- else if(/助けて|カバー|help|たすけて/.test(s)){
-  bot=pick(ally);kind='helpReply';opts.team=true;
-  if(bot){bot.helpPt={x:sender.x,z:sender.z,y:sender.y||0,until:performance.now()/1000+7};bot.intent='support';bot.intentT=performance.now()/1000+7}
- }
- else if(/どこ|敵.*(いる|位置|どこ)|where/.test(s)){
-  bot=pick(ally);opts.team=true;
-  if(bot&&bot.lastSeen&&performance.now()/1000-(bot.lastSeenT||0)<12)
-   opts.text='敵は'+botAreaName(bot.lastSeen[0],bot.lastSeen[1],bot.tm)+'あたり！';
-  else kind='whereUnknown';
- }
- else if(/ウルト|ult|スキル/.test(s)){
-  bot=pick(ally);opts.team=true;
-  if(bot)opts.text='ULT '+Math.round(bot.ug||0)+'%'+((bot.ug||0)>=100?'、いつでも行ける！':'、あと少し');
- }
- else if(/チェスト|アイテム|補給/.test(s)){
-  bot=pick(ally);kind='intent_loot';opts.team=true;
-  if(bot){bot.intent='loot';bot.intentT=performance.now()/1000+8}
- }
- else if(/おはよう|こんにちは|こんばんは|よろしく|hello|\bhi\b/.test(s)){bot=nearest(ally.length?ally:bots);kind='greet'}
- else if(/ありがとう|ありがと|thx|thanks/.test(s)){bot=nearest(ally.length?ally:bots);kind='thanks'}
- else if(/ごめん|sorry|すまん/.test(s)){bot=nearest(ally.length?ally:bots);kind='sorry'}
- else if(/\bgg\b|おつ|お疲れ|おつかれ/.test(s)){bot=nearest(bots);kind='gg'}
- else if(/ナイス|いいね|すごい|うまい|nice/.test(s)){bot=nearest(ally.length?ally:bots);kind='nice'}
- else if(/強い|つよい/.test(s)){bot=nearest(foe.length?foe:bots);kind='strong'}
- else if(/弱い|よわい|下手|雑魚|ざこ/.test(s)){bot=nearest(foe.length?foe:bots);kind='weak'}
- else if(/笑|www|草/.test(s)){bot=pick(bots);kind='laugh'}
- else if(/[？?]/.test(s)){bot=pick(ally);kind='chatQuestion'}
- else if(G.m==='roam'){bot=pick(ally);kind='chatGeneric'}
- if(bot&&kind==='thanks'){botRel(bot,sender.name,.15);botMemAdd(bot,'helped',sender.name)}
- if(bot&&kind==='weak')botRel(bot,sender.name,-.15);
- if(bot&&kind==='greet'){const _r=botRel(bot,sender.name,.05);if(_r>.35)opts.text='あ、'+sender.name+'！元気？一緒に回ろう';else if(_r<-.35)opts.text='…'+sender.name+'か。今日は平和にいこう？'}
- if(bot&&(kind||opts.text)){botChatReact._at=now;if(!botSay(bot,kind,opts)){const alt=bots.filter(b=>b!==bot).sort((p,q)=>Math.hypot(p.x-sender.x,p.z-sender.z)-Math.hypot(q.x-sender.x,q.z-sender.z));for(const b of alt.slice(0,3))if(botSay(b,kind,opts))break}}
+ let bot=null,kind=null,opts={prob:1,cd:0,reply:true,dedup:true},topic=null,area='';
+ const refuse=b=>{bot=b;topic='refusal';opts.text='それは教えられないな';opts.variants=['敵同士だろ、内緒だ','教えるわけないだろ']};
+ const allyPick=useCtx=>namedAlly||(useCtx===false?null:ctxAlly)||nearest(ally)||null;
+ const whereText=b=>{area=botAreaName(b.x,b.z,b.tm);return botBusy(b)?area+'！交戦中':'今は'+area+'にいるよ。'+doing(b)+'ところ'};
+ const whereVars=b=>botBusy(b)?[area+'、交戦中！']:[area+'だよ。'+doing(b)+'ところ','今いるのは'+area+'。'+doing(b)+'よ'];
+ const statusText=b=>{if(botBusy(b))return'HP'+Math.round(b.hp)+'、交戦中！';let t=doing(b)+'よ。HPは'+Math.round(b.hp)+'、キルは'+(b.k|0);const mood=botLearnOf(b).mood,rel=botRel(b,sender.name,0);if(Math.abs(mood)>=.65)t+='。'+(mood>0?'今日は上機嫌だよ':'今日は少し不機嫌かも');else if(Math.abs(rel)>=.5)t+='。'+(rel>0?sender.name+'とは仲良しだと思ってる':sender.name+'には警戒してるよ');return t+'。そっちはどう？'};
+ const recText=b=>{area=botAreaName(b.x,b.z,b.tm);return botBusy(b)?'後で！今交戦中':'中央プラザで練習するか、展望タワーの屋上のチェストがおすすめ。私は'+area+'にいるよ'};
+ const questText=b=>{const q=G.quest;if(!q)return'今はお願いはないよ';const rem=Math.max(0,Math.ceil((q.until-now)/1000));return botBusy(b)?q.stage+'/3、残り'+rem+'秒':'今は「'+q.txt+'」をお願い中だよ（'+q.stage+'/3、残り'+rem+'秒）'};
+ const ultText=b=>'ULT '+Math.round(b.ug||0)+'%'+((b.ug||0)>=100?'、いつでも行ける！':'、あと少し');
+ const enemyInfo=b=>b.lastSeen&&performance.now()/1000-(b.lastSeenT||0)<12?'敵は'+botAreaName(b.lastSeen[0],b.lastSeen[1],b.tm)+'あたり！':null;
+ const questPos=G.m==='roam'?botIntentPos(s.replace(/カバーお願い/g,'カバー'),/お願い|クエスト|依頼|仕事ちょうだい/):-1;
+ const helpPos=botIntentPos(s,/助けて|たすけて|カバー(?:して|お願い|頼む)|help/);
+ const actDefs=[['follow',/一緒に(?:戦おう|回ろう|行こ)|一緒に行く|ついて来て|付いて来て|ついてきて|付いてきて|来て(?![るた])|おいで|集合|follow/],['duel',/勝負だ|勝負しよう|勝負して|勝負したい|勝負(?=[！!]|$)|(?:^|[^に])戦おう|タイマン|デュエル|duel/],['peace',/平和に(?:いこう|行こう|しよう)|休戦|撃たないで|やめて|peace/],['train',/練習(?:しよう|付き合って|つきあって|してほしい)|的当て(?:しよう|付き合って)|トレーニング(?:しよう|付き合って)/]];
+ let act=null,actPos=-1;for(const[k,re]of actDefs){const p=botIntentPos(s,re,true);if(p>actPos){actPos=p;act=k}}
+ const ultPos=botIntentPos(s,/ウルト|ult|スキル/),chestPos=botIntentPos(s,/チェスト|アイテム|補給/);
+ const enemyPos=botIntentPos(s,/敵.*(?:いる|位置|どこ)|敵位置|敵はどこ/);
+ const wherePos=botIntentPos(s,/どこにいる|今どこ|いまどこ|場所(?!は)|where are/);
+ const statusPos=botIntentPos(s,/何して|なにして|調子|元気|状態/),recPos=botIntentPos(s,/おすすめ|どこ行|何すれば|何したら/);
+ const socDefs=[['greet',/おはよう|こんにちは|こんばんは|よろしく|hello|\bhi\b/],['thanks',/ありがとう|ありがと|thx|thanks/],['sorry',/ごめん|sorry|すまん/],['gg',/\bgg\b|おつ|お疲れ|おつかれ/],['nice',/ナイス|いいね|すごい|うまい|nice/],['strong',/強い|つよい/],['weak',/弱い|よわい|下手|雑魚|ざこ/],['laugh',/笑|www|草/]];
+ let soc=null;for(const[k,re]of socDefs)if(botIntentPos(s,re)>=0){soc=k;break}
+ let fu=null,fuBare=false;const st2=s.trim();
+ if(/それどこ|そこどこ|場所は/.test(s))fu='loc';
+ else if(/どこ[？?]?$/.test(st2)&&st2.replace(/どこ[？?]?$/,'').replace(/[ねえ、\s]/g,'')===''){fu='loc';fuBare=true}
+ else if(/じゃあ行こう|行くね|向かう|待ってて/.test(s))fu='go';
+ else if(/なんで|どうして/.test(s))fu='why';
+ else if(/ほんと|まじ|そうなの/.test(s))fu='affirm';
+ else if(/もう一回|なんて/.test(s))fu='repeat';
+ else if(/まだ|どうなった|終わった/.test(s))fu='progress';
+ else if(/^(うん|わかった|了解|いいよ)[！!。、\s]*$/.test(st2))fu='ack';
+ if(questPos>=0){topic='quest';
+  if(G.quest){const q=G.quest;bot=bots.find(p=>p.name===q.bot)||allyPick();if(bot){opts.text=questText(bot);opts.variants=['「'+q.txt+'」の途中だよ（'+q.stage+'/3）']}}
+  else{bot=allyPick();if(bot){const _q=roamQuestStart(bot,sender.id!=null?sender.id:0,1,null);
+   opts.text='お願いがあるの。'+_q.txt+'。できたらご褒美あげる。続けて3つこなしてくれたら豪華だよ';
+   opts.variants=['お願い！'+_q.txt+'。できたらご褒美あげるよ'];
+   roamAnnounce('クエスト受注（1/3）: '+_q.txt+'（'+_q.limTxt+'）')}}}
+ else if(helpPos>=0){topic='help';if(namedFoe)refuse(namedFoe);else{bot=allyPick(false);kind='helpReply';opts.team=true;
+  if(bot){bot.helpPt={x:sender.x,z:sender.z,y:sender.y||0,until:performance.now()/1000+7};bot.intent='support';bot.intentT=performance.now()/1000+7}}}
+ else if(act){topic=act;
+  if(act==='follow'){if(namedFoe)refuse(namedFoe);else{bot=allyPick();kind='followReply';opts.team=true;
+   if(bot){bot.followId=sender.id;bot.followUntil=performance.now()/1000+30;bot.peaceId=sender.id;bot.peaceUntil=performance.now()/1000+30;bot.intent='support';bot.intentT=performance.now()/1000+30;botRel(bot,sender.name,.18);botMemAdd(bot,'followed',sender.name)}}}
+  else if(act==='duel'){bot=namedRaw||ctxBot||nearest(bots);kind='duelReply';
+   if(bot){bot.intent='hunt';bot.intentT=performance.now()/1000+15;bot.investigate=[sender.x,sender.z];bot.lastSeen=[sender.x,sender.z];bot.lastSeenT=performance.now()/1000;bot.followId=-1}}
+  else if(act==='peace'){bot=namedRaw||ctxBot||nearest(bots);kind='peaceReply';
+   if(bot){bot.peaceId=sender.id;bot.peaceUntil=performance.now()/1000+40;bot.intent=G.m==='roam'?'train':'loot';bot.intentT=performance.now()/1000+12;botRel(bot,sender.name,.12);botMemAdd(bot,'peace',sender.name)}}
+  else{if(namedFoe)refuse(namedFoe);else{bot=allyPick();kind='trainReply';
+   if(bot){bot.intent='train';bot.intentT=performance.now()/1000+20}}}}
+ else if(ultPos>=0){topic='ult';if(namedFoe)refuse(namedFoe);else{bot=allyPick();opts.team=true;
+  if(bot){opts.text=ultText(bot);opts.variants=['今ULT '+Math.round(bot.ug||0)+'%だよ']}}}
+ else if(chestPos>=0){topic='chest';if(namedFoe)refuse(namedFoe);else{bot=allyPick();kind='intent_loot';opts.team=true;
+  if(bot){bot.intent='loot';bot.intentT=performance.now()/1000+8}}}
+ else if(enemyPos>=0||(fuBare&&!ctx&&!namedRaw)){topic='enemy';if(namedFoe)refuse(namedFoe);else{bot=allyPick();opts.team=true;
+  if(bot){const ei=enemyInfo(bot);if(ei){opts.text=ei;opts.variants=[ei.replace('あたり！','の方！')]}else kind='whereUnknown'}}}
+ else if(fu&&ctx&&!namedRaw&&wherePos<0&&statusPos<0&&recPos<0&&!soc){bot=ctxBot;topic=ctx.topic||'generic';area=ctx.area||'';
+  const ct=topic,pt=performance.now()/1000,foeCtx=teamMode&&bot.tm!==sender.tm;
+  if(!foeCtx&&/^(ult|where|status|recommend|enemy|chest|help|follow)$/.test(ct))opts.team=true;
+  if(fu==='loc'){if(foeCtx)refuse(bot);else if(ct==='quest'){opts.text=questText(bot);opts.variants=['お願いは'+(G.quest?G.quest.stage+'/3の途中だよ':'もう終わったよ')]}
+   else{opts.text=whereText(bot);opts.variants=whereVars(bot);opts.team=true}}
+  else if(fu==='go'){if(ct==='where'||ct==='recommend'||ct==='status'){if(foeCtx)refuse(bot);else{area=botAreaName(bot.x,bot.z,bot.tm);opts.text='待ってるよ、'+area+'で';opts.variants=['了解、'+area+'で待つね'];opts.team=true}}
+   else if(ct==='quest'){opts.text='がんばって！応援してるよ';opts.variants=['うん、待ってるよ。がんばって']}
+   else{opts.text=botToneLine(bot,'ack');opts.variants=['了解だよ','わかった']}}
+  else if(fu==='why'){
+   if(foeCtx&&/^(ult|where|status|enemy|chest|help|follow)$/.test(ct))refuse(bot);
+   else if(ct==='recommend')opts.text='中央プラザは練習しやすくて、展望タワーのチェストは補給にいいからだよ';
+   else if(ct==='peace'||ct==='duel'||ct==='follow'){const rel=botRel(bot,sender.name,0),mood=botLearnOf(bot).mood;
+    opts.text=(rel>.3?sender.name+'とは仲良くしたいからだよ':rel<-.3?'この前の借りがあるからだよ':mood<-.4?'今日は少し疲れてるからだよ':botPers(bot).tag+'な性格だからだよ')}
+   else if(ct==='weak'||ct==='strong')opts.text='気分は'+botMoodWord(bot)+'で、'+botPers(bot).tag+'な性格だからかな';
+   else if(ct==='status')opts.text='HP'+Math.round(bot.hp)+'、キル'+(bot.k|0)+'、気分は'+botMoodWord(bot)+'だからかな';
+   else if(ct==='where')opts.text=doing(bot)+'からだよ';
+   else if(ct==='quest')opts.text='できたらご褒美をあげたいからだよ';
+   else if(ct==='ult')opts.text=ultText(bot)+'からだよ';
+   else opts.text=botToneLine(bot,'reason');
+   opts.variants=[botToneLine(bot,'reason'),'そういう流れだよ']}
+  else if(fu==='affirm'){const ml=Math.random()<.4?botMemoryLineFor(bot,sender.name):null;
+   opts.text=ml||botToneLine(bot,'affirm');opts.variants=[botToneLine(bot,'affirm'),'うん、本当だよ']}
+  else if(fu==='ack'){opts.text=botToneLine(bot,'ack');opts.variants=['了解だよ','わかった']}
+  else{const rem=v=>Math.max(0,Math.ceil(v-pt));
+   if(ct==='quest'&&G.quest){opts.text=questText(bot);opts.variants=['お願いは'+G.quest.stage+'/3の途中だよ']}
+   else if(ct==='follow')opts.text=bot.followUntil>pt?'あと'+rem(bot.followUntil)+'秒付いて行くよ':'もう自由に回ってるよ';
+   else if(ct==='peace')opts.text=bot.peaceUntil>pt?'平和はあと'+rem(bot.peaceUntil)+'秒だよ':'平和の約束は終わったよ';
+   else if(ct==='ult'){opts.text=ultText(bot);opts.variants=['今ULT '+Math.round(bot.ug||0)+'%だよ']}
+   else if(ct==='where'&&!foeCtx){opts.text=whereText(bot);opts.variants=whereVars(bot);opts.team=true}
+   else if(ct==='status'&&!foeCtx){opts.text=statusText(bot);opts.team=true}
+   else if(ct==='recommend'&&!foeCtx){opts.text=recText(bot);opts.team=true}
+   else if(ct==='enemy'&&!foeCtx){const ei=enemyInfo(bot);if(ei)opts.text=ei;else kind='whereUnknown';opts.team=true}
+   else if(ct==='chest'&&!foeCtx){area=botAreaName(bot.x,bot.z,bot.tm);opts.text='チェスト探してるよ、今は'+area;opts.team=true}
+   else if(ct==='train'||ct==='duel'||ct==='help')opts.text=doing(bot)+'よ'+(bot.intentT>pt?'（あと'+rem(bot.intentT)+'秒）':'');
+   else if(foeCtx&&(ct==='where'||ct==='status'||ct==='recommend'||ct==='enemy'||ct==='chest'))refuse(bot);
+   else{opts.text=botToneLine(bot,'affirm');opts.variants=['うん、そうだよ']}}}
+ else if(wherePos>=0){topic='where';if(namedFoe)refuse(namedFoe);else{bot=allyPick();opts.team=true;
+  if(bot){opts.text=whereText(bot);opts.variants=whereVars(bot)}}}
+ else if(statusPos>=0){topic='status';if(namedFoe)refuse(namedFoe);else{bot=allyPick();opts.team=true;
+  if(bot){opts.text=statusText(bot);opts.variants=[doing(bot)+'ところ。HP'+Math.round(bot.hp)+'だよ','HPは'+Math.round(bot.hp)+'、'+doing(bot)+'よ']}}}
+ else if(recPos>=0){topic='recommend';if(namedFoe)refuse(namedFoe);else{bot=allyPick();opts.team=true;
+  if(bot){opts.text=recText(bot);opts.variants=['展望タワーの屋上のチェストか、中央プラザの練習がおすすめだよ']}}}
+ else if(namedRaw&&!soc){topic='called';
+  if(namedFoe)refuse(namedFoe);else{bot=namedAlly;opts.team=true;area=botAreaName(bot.x,bot.z,bot.tm);
+   if(botBusy(bot)){opts.text='今、手が離せない！';opts.variants=['ごめん、今は無理！']}
+   else{opts.text='呼んだ？今'+area+'で、'+doing(bot)+'よ';opts.variants=['なに？'+area+'で'+doing(bot)+'ところ']}}}
+ else if(soc){topic=soc;kind=soc;
+  if(namedRaw)bot=namedRaw;
+  else if(soc==='thanks')bot=ctxBot||nearest(ally.length?ally:bots);
+  else if(soc==='strong'||soc==='weak')bot=ctxBot||nearest(foe.length?foe:bots);
+  else if(soc==='gg'||soc==='laugh')bot=ctxBot||nearest(bots);
+  else bot=ctxBot||nearest(ally.length?ally:bots)}
+ else if(botNegated(s,/お願い|クエスト|依頼/)||botNegated(s,/助け|たすけ|カバー|help/)||botNegated(s,/一緒|ついて|付いて|来て|おいで|集合|follow/)||botNegated(s,/勝負|戦おう|タイマン|デュエル|duel/)||botNegated(s,/平和|休戦|撃たない|やめて|peace/)||botNegated(s,/練習|的当て|トレーニング/)||botNegated(s,/ウルト|ult|スキル/)||botNegated(s,/チェスト|アイテム|補給/)||socDefs.some(([,re])=>botNegated(s,re))){bot=namedRaw||ctxBot||nearest(ally);topic='negation';
+  if(bot){opts.text=botToneLine(bot,'ack');opts.variants=['わかった','了解、やめておくね']}}
+ else if(/[？?]/.test(s)){topic='question';bot=ctxAlly||nearest(ally);kind='chatQuestion'}
+ else if(G.m==='roam'){topic='generic';bot=ctxAlly||nearest(ally);kind='chatGeneric'}
+ if(bot&&(kind==='chatQuestion'||kind==='chatGeneric')){
+  if(botBusy(bot)){opts.text=botToneLine(bot,'ack');kind=null}
+  else if(Math.random()<.4){const ml=botMemoryLineFor(bot,sender.name);if(ml){opts.text=ml;opts.variants=[botToneLine(bot,'affirm')];kind=null}}}
+ if(bot&&kind==='thanks'){const ml=botMemoryLineFor(bot,sender.name),rel0=botRel(bot,sender.name,0);
+  botRel(bot,sender.name,.15);botMemAdd(bot,'helped',sender.name);
+  if(botBusy(bot)){opts.text=botToneLine(bot,'ack');kind=null}
+  else if(ml){opts.text='どういたしまして。'+ml;opts.variants=['任せて。'+ml];kind=null}
+  else if(rel0>.35){opts.text=sender.name+'ならいつでも任せて！';opts.variants=['どういたしまして、'+sender.name];kind=null}}
+ if(bot&&kind==='weak'){const rel0=botRel(bot,sender.name,0),P=botPers(bot);botRel(bot,sender.name,-.15);
+  if(P.compete>=.8){opts.text='言ったな？次は本気で行くぞ！';kind=null}
+  else if(P.scared>=.55){opts.text='うう…ごめん、頑張るから…';kind=null}
+  else if(rel0<-.35){opts.text='…勝手に言ってろ';kind=null}}
+ if(bot&&kind==='greet'){const _r=botRel(bot,sender.name,.05),mood=botLearnOf(bot).mood;
+  if(botBusy(bot)){opts.text=botToneLine(bot,'ack');kind=null}
+  else if(_r>.35){opts.text='あ、'+sender.name+'！元気？一緒に回ろう';kind=null}
+  else if(_r<-.35){opts.text='…'+sender.name+'か。今日は平和にいこう？';kind=null}
+  else if(mood>.4){opts.text='やあ！今日は上機嫌だよ';kind=null}
+  else if(mood<-.4){opts.text='やあ…今日は少し疲れてるけど、よろしく';kind=null}
+  if(opts.text&&!botBusy(bot)){if(mood>.4&&_r>.35)opts.text+=' 今日は上機嫌！';else if(mood<-.4&&_r<-.35)opts.text+=' 今日は少し疲れてるけどね'}}
+ if(bot&&(kind||opts.text)){botChatReact._at=now;if(botBusy(bot))opts.delay=120+Math.random()*200;
+  if(botSay(bot,kind,opts))botCtxSet(sender,bot,topic||kind||'generic',area,now)}
 }
 function botWeapon(n,cls,pers){if(pers===1)return'rifle';if(pers===0)return cls==='tank'?'scatter':'smg';return['tri','smg','scatter'][Math.floor(n/3)%3]}
 function botHear(sid,x,z){if(!isHost)return;const now=performance.now()/1000;if(now-(botHear._t||0)<.4)return;botHear._t=now;
