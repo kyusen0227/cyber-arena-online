@@ -504,14 +504,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.58</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.59</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.58</span></div>
- <h1>CYBER ARENA <small>— v4.58 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.59</span></div>
+ <h1>CYBER ARENA <small>— v4.59 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -1352,7 +1352,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.58';
+const VER='4.59';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1461,6 +1461,17 @@ const _fin=n=>Number.isFinite(+n);
 const _rlOk=(p,k,ms)=>{p._rl=p._rl||{};const n=performance.now();if(n-(p._rl[k]||0)<ms)return false;p._rl[k]=n;return true};
 const _clean=(s,l)=>String(s||'').replace(/[\x00-\x1f\x7f]/g,'').slice(0,l).trim();
 const _v3=a=>Array.isArray(a)&&a.length===3&&a.every(_fin);
+// 'hit'判定/applyHit用定数表（毎ヒットのリテラル確保回避。値は変更禁止。Setはfreezeしてもadd/deleteを止められないため触らないこと）
+const HIT_KINDS=new Set(['s','p','w','d','n','r','rp','e','g','m','b']);
+const WPN_KINDS=new Set(['','g','m','b']);
+const LOS_KINDS=new Set(['','n','g','m','b']);
+const WPN_EXP_K=Object.freeze({rifle:'',scatter:'g',smg:'m',tri:'b'});
+const HIT_MIN_CD=Object.freeze({s:180,d:2500,w:1500,p:2200,n:850,r:900,rp:900,e:95,g:620,m:44,b:45,'':55});
+const HIT_MIN_CD_OC=Object.freeze({s:180,d:2500,w:1500,p:2200,n:850,r:900,rp:900,e:95,g:340,m:36,b:45,'':55});
+const HIT_MAX_R=Object.freeze({s:5.8,d:12,w:35,p:12,n:210,r:130,rp:18,e:118,g:34,m:95,b:130,'':130});
+const ULT_RT=Object.freeze({tank:Object.freeze([.4,.9]),assassin:Object.freeze([.7,.4]),support:Object.freeze([.5,.5]),esper:Object.freeze([.5,.6])});
+const KILL_WN=Object.freeze({s:'ブレード',d:'ダッシュ斬撃',w:'光の斬撃',n:'スナイパー',r:'ロケット',p:'衝撃波',rp:'メテオロケット',e:'サイコキャノン',g:'ショットガン',m:'SMG',b:'3点バースト'});
+const _clOf=x=>(x.ch&&x.ch.s)||'tank';
 function hostMsg(id,m){const p=players[id];if(!p)return;
  if(m.t==='pi'){const pr=peers[id],dc=pr&&((pr.ud&&pr.ud.readyState==='open')?pr.ud:pr.dc);if(dc&&dc.readyState==='open'){try{dc.send(J({t:'po',c:m.c}))}catch(e){}}return}
   if(m.t==='sw')return setTeam(id);
@@ -1472,7 +1483,7 @@ function hostMsg(id,m){const p=players[id];if(!p)return;
  else if(m.t==='f'){if(!_rlOk(p,'f',45)||!_v3(m.a)||!_v3(m.b))return;tracer(m.a,m.b,Number.isFinite(+m.c)?+m.c:undefined);remoteFireSfx(m.c,m.a);toAll(m,id,true);if(typeof botHear==='function')botHear(id,p.x,p.z)}
  else if(m.t==='wv'){if(!_rlOk(p,'wv',300)||!_v3(m.a)||!_v3(m.d))return;spawnWave(m.a,m.d,false);toAll(m,id)}
  else if(m.t==='chest')openChest(id,m.i|0);else if(m.t==='ult')ult(id);else if(m.t==='skfx'&&typeof m.k==='string'){if(!_rlOk(p,'skfx',180))return;m.k=m.k.slice(0,24);if(m.k==='sup_dome'){m.o=id;m.tm=p.tm|0}handleSkFx(m,false);toAll(m,id)}else if(m.t==='sm'){if(!_rlOk(p,'sm',600)||!_v3(m.p))return;smoke(m.p);toAll(m,id)}else if(m.t==='ex'){if(!_rlOk(p,'ex',250)||!_v3(m.p))return;boom(m.p,m.c);toAll(m,id)}else if(m.t==='rk'){if(p.sp!=='rk'||(p.spA|0)<=0)return;const _nowR=performance.now();if(_nowR-(p._rkCd||0)<1200)return;p._rkCd=_nowR;p.spA=(p.spA|0)-1;p._rkLast=_nowR;if(p.spA<=0)p.sp=null;launchRocket(m.a,m.d,false);toAll(m,id)}else if(m.t==='gr'){if(!_rlOk(p,'gr',500)||!_v3(m.a)||!_v3(m.v))return;launchGrenade(m.a,m.v,false);toAll(m,id)}
- else if(m.t==='hit'){const _k=['s','p','w','d','n','r','rp','e','g','m','b'].includes(m.k)?m.k:'';const _t=players[m.v];if(!_t||!_t.hp||_t.hp<=0||id===m.v)return;const _expK={rifle:'',scatter:'g',smg:'m',tri:'b'}[(p.ch&&p.ch.w)||'rifle'];if(['','g','m','b'].includes(_k)&&_k!==_expK)return;const _nowA=performance.now(),_minCd={s:180,d:2500,w:1500,p:2200,n:850,r:900,rp:900,e:95,g:m.oc?340:620,m:m.oc?36:44,b:45,'':55}[_k]??55;p._hcd=p._hcd||{};if(_k!=='r'&&_k!=='rp'&&_nowA-(p._hcd[_k]||0)<_minCd)return;const _rt=clamp(+m.rt||0,0,240),_hp=sampleHist(p,_nowA-_rt),_ht=sampleHist(_t,_nowA-_rt);const _dist=Math.hypot(_ht.x-_hp.x,_ht.y-_hp.y,_ht.z-_hp.z);const _maxR={s:5.8,d:12,w:35,p:12,n:210,r:130,rp:18,e:118,g:34,m:95,b:130,'':130}[_k]??130;if(_dist>_maxR)return;if(['','n','g','m','b'].includes(_k)&&!sees(_hp,_ht))return;if(_k==='r'&&(_nowA-(p._rkLast||-1e9)>6000))return;if(_k==='n'){if(p.sp!=='sn'||(p.spA|0)<=0)return;p.spA=(p.spA|0)-1;if(p.spA<=0)p.sp=null}p._hcd[_k]=_nowA;applyHit(id,m.v,m.hd,_k,m.oc?1:0,m.sc!==undefined?m.sc:1);}
+ else if(m.t==='hit'){const _k=HIT_KINDS.has(m.k)?m.k:'';const _t=players[m.v];if(!_t||!_t.hp||_t.hp<=0||id===m.v)return;const _expK=WPN_EXP_K[(p.ch&&p.ch.w)||'rifle'];if(WPN_KINDS.has(_k)&&_k!==_expK)return;const _nowA=performance.now(),_minCd=(m.oc?HIT_MIN_CD_OC:HIT_MIN_CD)[_k]??55;p._hcd=p._hcd||{};if(_k!=='r'&&_k!=='rp'&&_nowA-(p._hcd[_k]||0)<_minCd)return;const _rt=clamp(+m.rt||0,0,240),_hp=sampleHist(p,_nowA-_rt),_ht=sampleHist(_t,_nowA-_rt);const _dist=Math.hypot(_ht.x-_hp.x,_ht.y-_hp.y,_ht.z-_hp.z);const _maxR=HIT_MAX_R[_k]??130;if(_dist>_maxR)return;if(LOS_KINDS.has(_k)&&!sees(_hp,_ht))return;if(_k==='r'&&(_nowA-(p._rkLast||-1e9)>6000))return;if(_k==='n'){if(p.sp!=='sn'||(p.spA|0)<=0)return;p.spA=(p.spA|0)-1;if(p.spA<=0)p.sp=null}p._hcd[_k]=_nowA;applyHit(id,m.v,m.hd,_k,m.oc?1:0,m.sc!==undefined?m.sc:1);}
  else if(m.t==='ping'&&_v3(m.p)){if(!_rlOk(p,'ping',700))return;const _pn=_clean(m.n,12);spawnPing(m.p,m.c||0x22d3ee,_pn);toAll({t:'ping',p:m.p,c:m.c||0x22d3ee,n:_pn},id)}
 }
 function guestMsg(m){
@@ -1534,10 +1545,10 @@ function applyHit(s,v,hd,k,oc,sc=1){const a=players[s],p=players[v];if(!a||!p||o
  if(v===0?SK.dive>0:p.dv)return;
  // サポート「サンクチュアリ」バリアはすべての攻撃を防ぐ
  if(inEnemyDome(p,a)){const bx=[p.x,(p.y||0)+1.2,p.z];spark(bx);if(v===0)parryMsg('BARRIER BLOCK!');else if(s===0)parryMsg('BLOCKED!');return}
- k=['s','p','w','d','n','r','rp','e','g','m','b'].includes(k)?k:'';const sw=k==='s'||k==='d';const pierce=k==='e';
+ k=HIT_KINDS.has(k)?k:'';const sw=k==='s'||k==='d';const pierce=k==='e';
  const _distA=Math.hypot(p.x-a.x,(p.y||0)-(a.y||0),p.z-a.z);
  const _fall=k==='g'?(_distA<=8?1:_distA>=18?.35:1-(_distA-8)/10*.65):k==='m'?(_distA<=14?1:_distA>=30?.55:1-(_distA-14)/16*.45):1;
- let dmg=k==='p'?15:k==='g'?56*clamp(+sc||0,0,1)*(hd?1.35:1)*_fall*(oc?1.5:1):k==='m'?(hd?20:13)*_fall*(oc?1.5:1):k==='b'?(hd?30:18)*(oc?1.5:1):k?{s:45,d:40,w:25,n:hd?140:85,r:Math.round(75*clamp(+sc||1,.3,1)),rp:50,e:26}[k]*(oc?1.5:1):hd?50:25;
+ let dmg=k==='p'?15:k==='g'?56*clamp(+sc||0,0,1)*(hd?1.35:1)*_fall*(oc?1.5:1):k==='m'?(hd?20:13)*_fall*(oc?1.5:1):k==='b'?(hd?30:18)*(oc?1.5:1):k?(k==='s'?45:k==='d'?40:k==='w'?25:k==='n'?(hd?140:85):k==='r'?Math.round(75*clamp(+sc||1,.3,1)):k==='rp'?50:k==='e'?26:NaN)*(oc?1.5:1):hd?50:25;
  {const ca=(a.ch&&a.ch.s)||'tank';if(ca==='tank'&&(k==='s'||k==='d'||k==='w'))dmg*=1.35;if(a.bt>Date.now())dmg*=1.25}
  const gd=v===0?OS.on&&OS.gd:p.wp===1&&p.gd;
  const gdStart=v===0?OS.guardAt*1000:(p.gdAt||0);
@@ -1562,10 +1573,10 @@ function applyHit(s,v,hd,k,oc,sc=1){const a=players[s],p=players[v];if(!a||!p||o
  p.hp=Math.max(0,p.hp-d);a.rdmg=(a.rdmg|0)+d;p.lastAtk=s;p.lastAtkT=performance.now()/1000;if(typeof botLearnHit==='function')botLearnHit(a,p,d,_distA,p.hp===0);
  const _hdF=(hd||k==='rp'||k==='e')?1:0;if(s===0)dmgPop(d,_hdF,p.x,(p.y||0)+1.65,p.z);else if(peers[s]&&peers[s].dc.readyState==='open')peers[s].dc.send(J({t:'dmg',s,v:d,hd:_hdF,x:f2(p.x),y:f2((p.y||0)+1.65),z:f2(p.z)}));
  if(v===0)showDmgDir(a.x,a.z,d);else if(peers[v]&&peers[v].dc.readyState==='open')peers[v].dc.send(J({t:'hurt',ax:f2(a.x),az:f2(a.z)}));
- const cl=x=>(x.ch&&x.ch.s)||'tank',RT={tank:[.4,.9],assassin:[.7,.4],support:[.5,.5],esper:[.5,.6]},dd=Math.max(d,1);
- if(k!=='rp'&&k!=='e')a.ug=Math.min(100,(a.ug||0)+dd*RT[cl(a)][0]);
- p.ug=Math.min(100,(p.ug||0)+dd*RT[cl(p)][1]);
- if(p.hp===0){const wn={s:'ブレード',d:'ダッシュ斬撃',w:'光の斬撃',n:'スナイパー',r:'ロケット',p:'衝撃波',rp:'メテオロケット',e:'サイコキャノン',g:'ショットガン',m:'SMG',b:'3点バースト'}[k]||'ライフル';p.d++;a.k++;a.rk=(a.rk|0)+1;if(isRoam())p.respawnAt=Date.now()+3000;toAll({t:'kill',a:a.name,b:p.name,w:wn,kid:s});feed(a.name+' ▸ '+p.name);if(s===0){onMyKill(wn);showKillBanner(p.name,wn)}if(v===0){me.killer=a.name+'（'+wn+'）';me.killerId=s;PST.d++;savePst()}if(a.bot)botSay(a,'kill');if(p.bot)botSay(p,'death')}
+ const dd=Math.max(d,1);
+ if(k!=='rp'&&k!=='e')a.ug=Math.min(100,(a.ug||0)+dd*ULT_RT[_clOf(a)][0]);
+ p.ug=Math.min(100,(p.ug||0)+dd*ULT_RT[_clOf(p)][1]);
+ if(p.hp===0){const wn=KILL_WN[k]||'ライフル';p.d++;a.k++;a.rk=(a.rk|0)+1;if(isRoam())p.respawnAt=Date.now()+3000;toAll({t:'kill',a:a.name,b:p.name,w:wn,kid:s});feed(a.name+' ▸ '+p.name);if(s===0){onMyKill(wn);showKillBanner(p.name,wn)}if(v===0){me.killer=a.name+'（'+wn+'）';me.killerId=s;PST.d++;savePst()}if(a.bot)botSay(a,'kill');if(p.bot)botSay(p,'death')}
  syncSelf();
 }
 function GS(){const o={m:G.m,win:G.win,ph:G.ph,t:Math.ceil(G.t),rd:G.rd,sc:G.sc,hist:G.hist||[],msg:G.msg,map:G.map};const qs=questSummary();if(qs)o.qs=qs;return o}
@@ -3471,7 +3482,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.58 起動！ ホスト側メッセージ処理を軽量化しました。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.59 起動！ ヒット判定処理を軽量化しました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
