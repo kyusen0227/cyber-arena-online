@@ -504,14 +504,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.57</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.58</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.57</span></div>
- <h1>CYBER ARENA <small>— v4.57 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.58</span></div>
+ <h1>CYBER ARENA <small>— v4.58 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -1352,7 +1352,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.57';
+const VER='4.58';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1456,22 +1456,24 @@ function wireHost(dc,key){let id=-1;
  dc.onclose=drop;
  if(dc.readyState==='open')dc.onopen();
 }
+// hostMsg: レート制限/文字列サニタイズ/座標検証（毎メッセージ生成を避けるため巻き上げ）
+const _fin=n=>Number.isFinite(+n);
+const _rlOk=(p,k,ms)=>{p._rl=p._rl||{};const n=performance.now();if(n-(p._rl[k]||0)<ms)return false;p._rl[k]=n;return true};
+const _clean=(s,l)=>String(s||'').replace(/[\x00-\x1f\x7f]/g,'').slice(0,l).trim();
+const _v3=a=>Array.isArray(a)&&a.length===3&&a.every(_fin);
 function hostMsg(id,m){const p=players[id];if(!p)return;
  if(m.t==='pi'){const pr=peers[id],dc=pr&&((pr.ud&&pr.ud.readyState==='open')?pr.ud:pr.dc);if(dc&&dc.readyState==='open'){try{dc.send(J({t:'po',c:m.c}))}catch(e){}}return}
   if(m.t==='sw')return setTeam(id);
- const _rlOk=(k,ms)=>{p._rl=p._rl||{};const n=performance.now();if(n-(p._rl[k]||0)<ms)return false;p._rl[k]=n;return true};
- const _clean=(s,l)=>String(s||'').replace(/[\x00-\x1f\x7f]/g,'').slice(0,l).trim();
- const _v3=a=>Array.isArray(a)&&a.length===3&&a.every(n=>Number.isFinite(+n));
- if(m.t==='chat'){if(!_rlOk('chat',700))return;const txt=_clean(m.x,100);if(txt){const msg={t:'chat',n:_clean(p.name||'PLAYER',12)||'PLAYER',tm:p.tm|0,x:txt,i:id};addChat(msg.n,msg.x,G.m==='team'?(msg.tm===(players[myId]||{}).tm?'ally':'foe'):'');toAll(msg,id);if(typeof botChatReact==='function')botChatReact(p,txt)}return}
+ if(m.t==='chat'){if(!_rlOk(p,'chat',700))return;const txt=_clean(m.x,100);if(txt){const msg={t:'chat',n:_clean(p.name||'PLAYER',12)||'PLAYER',tm:p.tm|0,x:txt,i:id};addChat(msg.n,msg.x,G.m==='team'?(msg.tm===(players[myId]||{}).tm?'ally':'foe'):'');toAll(msg,id);if(typeof botChatReact==='function')botChatReact(p,txt)}return}
  if(m.t==='j'){if(m.v!==VER){try{peers[id].dc.send(J({t:'ver',v:VER}))}catch(e){}feed('⚠ バージョン違いのプレイヤーを切断しました（再読み込みを案内）');setTimeout(()=>{try{peers[id]&&peers[id].dc.close()}catch(e){}},300);return}NET.slowDirty=true;p.name=String(m.n).slice(0,10);const c=chFix(m.c);p.mhp=ACT[c.s].hp;if(p.hp>0)p.hp=p.mhp;LK[id]={px:c.px,fi:c.fi};setLook(p,c);updateLobbyList();if(c.px||c.fi)toAll({t:'lk',i:id,x:LK[id]},id);
   for(const q of Object.values(players)){const h=q.id===myId?CH:LK[q.id];if(q.id!==id&&h&&(h.px||h.fi)&&peers[id]&&peers[id].dc.readyState==='open')peers[id].dc.send(J({t:'lk',i:q.id,x:{px:h.px,fi:h.fi}}))}}
  else if(m.t==='s'){if(m.rs!==p.r)return;if(m.qn!==undefined){if(m.qn<=(p.qn0||0))return;p.qn0=m.qn}const _nx=clamp(m.x,-60,60),_ny=clamp(m.y,-2,40),_nz=clamp(m.z,-90,90),_nowP=performance.now();if(p._vpT&&p._vpR===p.r&&p.hp>0&&_nowP-p._vpT>40&&_nowP-p._vpT<1500){const _dtP=(_nowP-p._vpT)/1000,_hd=Math.hypot(_nx-p.x,_nz-p.z);if(_hd/_dtP>52&&Math.abs(_hd)>14)return}p._vpT=_nowP;p._vpR=p.r;p.yaw=Number.isFinite(+m.w)?+m.w:0;let _stamp;if(m.qn!==undefined){const _ro=_nowP-m.qn*50;p._off=(p._off===undefined||_ro<p._off)?_ro:p._off+(_ro-p._off)*.02;_stamp=m.qn*50+p._off}pushPos(p,_nx,_ny,_nz,p.yaw,_stamp);p.sh=!!m.sh;p.dv=!!m.dv;p.wp=m.wp?1:0;p.gd=!!m.g;p.sl=!!m.sl;p.cr=!!m.cr;if(m.g&&!p.pgd)p.gdAt=performance.now();p.pgd=!!m.g;if((m.sq|0)!==(p.sq|0))p.swAt=performance.now();p.sq=m.sq|0}
  else if(m.t==='heal'){if(p.hp<=0||G.ph!=='live')return;const _nowH=performance.now();if(_nowH-(p._lastHeal||0)<380)return;const _inDome=supDomes.some(dm=>dm.t<dm.dur&&(G.m==='team'?dm.tm===p.tm:dm.owner===p.id)&&Math.hypot(p.x-dm.x,(p.y||0)-dm.y,p.z-dm.z)<=dm.r+1.5);if(!_inDome)return;p._lastHeal=_nowH;p.hp=Math.min(p.mhp||100,p.hp+Math.min(16,Math.max(0,+m.v||0)))}
- else if(m.t==='f'){if(!_rlOk('f',45)||!_v3(m.a)||!_v3(m.b))return;tracer(m.a,m.b,Number.isFinite(+m.c)?+m.c:undefined);remoteFireSfx(m.c,m.a);toAll(m,id,true);if(typeof botHear==='function')botHear(id,p.x,p.z)}
- else if(m.t==='wv'){if(!_rlOk('wv',300)||!_v3(m.a)||!_v3(m.d))return;spawnWave(m.a,m.d,false);toAll(m,id)}
- else if(m.t==='chest')openChest(id,m.i|0);else if(m.t==='ult')ult(id);else if(m.t==='skfx'&&typeof m.k==='string'){if(!_rlOk('skfx',180))return;m.k=m.k.slice(0,24);if(m.k==='sup_dome'){m.o=id;m.tm=p.tm|0}handleSkFx(m,false);toAll(m,id)}else if(m.t==='sm'){if(!_rlOk('sm',600)||!_v3(m.p))return;smoke(m.p);toAll(m,id)}else if(m.t==='ex'){if(!_rlOk('ex',250)||!_v3(m.p))return;boom(m.p,m.c);toAll(m,id)}else if(m.t==='rk'){if(p.sp!=='rk'||(p.spA|0)<=0)return;const _nowR=performance.now();if(_nowR-(p._rkCd||0)<1200)return;p._rkCd=_nowR;p.spA=(p.spA|0)-1;p._rkLast=_nowR;if(p.spA<=0)p.sp=null;launchRocket(m.a,m.d,false);toAll(m,id)}else if(m.t==='gr'){if(!_rlOk('gr',500)||!_v3(m.a)||!_v3(m.v))return;launchGrenade(m.a,m.v,false);toAll(m,id)}
+ else if(m.t==='f'){if(!_rlOk(p,'f',45)||!_v3(m.a)||!_v3(m.b))return;tracer(m.a,m.b,Number.isFinite(+m.c)?+m.c:undefined);remoteFireSfx(m.c,m.a);toAll(m,id,true);if(typeof botHear==='function')botHear(id,p.x,p.z)}
+ else if(m.t==='wv'){if(!_rlOk(p,'wv',300)||!_v3(m.a)||!_v3(m.d))return;spawnWave(m.a,m.d,false);toAll(m,id)}
+ else if(m.t==='chest')openChest(id,m.i|0);else if(m.t==='ult')ult(id);else if(m.t==='skfx'&&typeof m.k==='string'){if(!_rlOk(p,'skfx',180))return;m.k=m.k.slice(0,24);if(m.k==='sup_dome'){m.o=id;m.tm=p.tm|0}handleSkFx(m,false);toAll(m,id)}else if(m.t==='sm'){if(!_rlOk(p,'sm',600)||!_v3(m.p))return;smoke(m.p);toAll(m,id)}else if(m.t==='ex'){if(!_rlOk(p,'ex',250)||!_v3(m.p))return;boom(m.p,m.c);toAll(m,id)}else if(m.t==='rk'){if(p.sp!=='rk'||(p.spA|0)<=0)return;const _nowR=performance.now();if(_nowR-(p._rkCd||0)<1200)return;p._rkCd=_nowR;p.spA=(p.spA|0)-1;p._rkLast=_nowR;if(p.spA<=0)p.sp=null;launchRocket(m.a,m.d,false);toAll(m,id)}else if(m.t==='gr'){if(!_rlOk(p,'gr',500)||!_v3(m.a)||!_v3(m.v))return;launchGrenade(m.a,m.v,false);toAll(m,id)}
  else if(m.t==='hit'){const _k=['s','p','w','d','n','r','rp','e','g','m','b'].includes(m.k)?m.k:'';const _t=players[m.v];if(!_t||!_t.hp||_t.hp<=0||id===m.v)return;const _expK={rifle:'',scatter:'g',smg:'m',tri:'b'}[(p.ch&&p.ch.w)||'rifle'];if(['','g','m','b'].includes(_k)&&_k!==_expK)return;const _nowA=performance.now(),_minCd={s:180,d:2500,w:1500,p:2200,n:850,r:900,rp:900,e:95,g:m.oc?340:620,m:m.oc?36:44,b:45,'':55}[_k]??55;p._hcd=p._hcd||{};if(_k!=='r'&&_k!=='rp'&&_nowA-(p._hcd[_k]||0)<_minCd)return;const _rt=clamp(+m.rt||0,0,240),_hp=sampleHist(p,_nowA-_rt),_ht=sampleHist(_t,_nowA-_rt);const _dist=Math.hypot(_ht.x-_hp.x,_ht.y-_hp.y,_ht.z-_hp.z);const _maxR={s:5.8,d:12,w:35,p:12,n:210,r:130,rp:18,e:118,g:34,m:95,b:130,'':130}[_k]??130;if(_dist>_maxR)return;if(['','n','g','m','b'].includes(_k)&&!sees(_hp,_ht))return;if(_k==='r'&&(_nowA-(p._rkLast||-1e9)>6000))return;if(_k==='n'){if(p.sp!=='sn'||(p.spA|0)<=0)return;p.spA=(p.spA|0)-1;if(p.spA<=0)p.sp=null}p._hcd[_k]=_nowA;applyHit(id,m.v,m.hd,_k,m.oc?1:0,m.sc!==undefined?m.sc:1);}
- else if(m.t==='ping'&&_v3(m.p)){if(!_rlOk('ping',700))return;const _pn=_clean(m.n,12);spawnPing(m.p,m.c||0x22d3ee,_pn);toAll({t:'ping',p:m.p,c:m.c||0x22d3ee,n:_pn},id)}
+ else if(m.t==='ping'&&_v3(m.p)){if(!_rlOk(p,'ping',700))return;const _pn=_clean(m.n,12);spawnPing(m.p,m.c||0x22d3ee,_pn);toAll({t:'ping',p:m.p,c:m.c||0x22d3ee,n:_pn},id)}
 }
 function guestMsg(m){
  if(m.t==='tm')st(m.s);
@@ -3469,7 +3471,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.57 起動！ 位置履歴の処理を軽量化しました。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.58 起動！ ホスト側メッセージ処理を軽量化しました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
