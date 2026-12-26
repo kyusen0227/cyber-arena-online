@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.33</title>
+<title>CYBER ARENA ONLINE v4.34</title>
 <meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
 <meta name="theme-color" content="#090d16">
 <meta property="og:type" content="website">
@@ -492,14 +492,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.33</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.34</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.33</span></div>
- <h1>CYBER ARENA <small>— v4.33 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.34</span></div>
+ <h1>CYBER ARENA <small>— v4.34 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -1116,7 +1116,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.33';
+const VER='4.34';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -3082,7 +3082,7 @@ function runChatCmd(raw){
  if(cmd==='spawn'){if(isLab||isHost){const p=players[0]||{sx:0,sz:0};me.x=isLab?300:(p.sx||0);me.z=isLab?10:(p.sz||0);me.y=0;me.vx=me.vz=me.vy=0;chatSys('初期位置へ移動しました')}else chatSys('ホストまたはエイムラボでのみ使用できます');return}
  if(cmd==='tp'){if(isLab||isHost){const tx=parseFloat(a1),tz=parseFloat(a2);if(Number.isFinite(tx)&&Number.isFinite(tz)){me.x=clamp(tx,isLab?282:-46,isLab?318:46);me.z=clamp(tz,isLab?-21:-78,isLab?18:78);me.y=groundAt(me.x,me.z,0);chatSys(`(${me.x.toFixed(1)}, ${me.z.toFixed(1)}) へ移動しました`)}else chatSys('使い方: /tp x z')}else chatSys('ホストまたはエイムラボでのみ使用できます');return}
  if(cmd==='botlearn'||cmd==='cpu学習'){
-  if(a1==='reset'){if(isHost){_botLearn={};botLearnSave(true);chatSys('CPUの学習データをリセットしました')}else chatSys('ホストのみ使用できます');return}
+  if(a1==='reset'){if(isHost){_botLearn={};_botLearnGen++;botLearnSave(true);chatSys('CPUの学習データをリセットしました')}else chatSys('ホストのみ使用できます');return}
   const bots=Object.values(players).filter(p=>p.bot);
   if(!bots.length){chatSys('CPUがいません。/bot 3 などで追加できます');return}
   chatSys('🧠 CPU学習（個体別・この端末に保存）');
@@ -3118,7 +3118,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.33 起動！ コード整理（目次・セクション見出し追加、挙動変更なし）。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.34 起動！ CPU学習データ参照をキャッシュして軽量化。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
@@ -3402,7 +3402,7 @@ const BOT_LINES={
 const BOT_MODES=['push','kite','flank','hold','peek','strafe'];
 const BOT_MODE_JP={push:'突撃',kite:'距離維持',flank:'側面',hold:'定点',peek:'ピーク',strafe:'ストレイフ'};
 // ---- CPU個体別学習（ホスト端末のlocalStorageに保存） ----
-let _botLearn=null,_botLearnSaveT=0,_botGlobalChatAt=0;const _botRecentLines=[];
+let _botLearn=null,_botLearnSaveT=0,_botGlobalChatAt=0,_botLearnGen=0;const _botRecentLines=[];
 function botLearnAll(){
  if(_botLearn)return _botLearn;
  try{_botLearn=JSON.parse(localStorage.getItem('ca_botlearn_v1')||'{}')}catch(e){_botLearn={}}
@@ -3410,6 +3410,7 @@ function botLearnAll(){
  return _botLearn;
 }
 function botLearnOf(a){
+ if(a._learnCache&&a._learnGen===_botLearnGen&&a._learnName===a.name)return a._learnCache;
  const all=botLearnAll();let L=all[a.name];
  if(!L||typeof L!=='object')L=all[a.name]={};
  for(const k of['kills','deaths','dmg','taken','shots','hits','chat'])L[k]=+L[k]||0;
@@ -3421,6 +3422,7 @@ function botLearnOf(a){
  for(const r of['close','mid','far'])L.rangeW[r]=clamp(+L.rangeW[r]||0,-1.2,1.2);
  L.dirW['1']=clamp(+L.dirW['1']||0,-1.5,1.5);L.dirW['-1']=clamp(+L.dirW['-1']||0,-1.5,1.5);
  L.mood=clamp(+L.mood||0,-1,1);if(!L.rel||typeof L.rel!=='object')L.rel={};if(!Array.isArray(L.mem))L.mem=[];
+ a._learnCache=L;a._learnGen=_botLearnGen;a._learnName=a.name;
  return L;
 }
 function botLearnSave(force){
