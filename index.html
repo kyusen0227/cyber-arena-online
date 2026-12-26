@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss: ws:; object-src 'none'; base-uri 'self'">
-<title>CYBER ARENA ONLINE v4.32</title>
+<title>CYBER ARENA ONLINE v4.33</title>
 <meta name="description" content="ブラウザでそのまま遊べるオンライン対戦FPS。リンクを送るだけで友だちを招待、2〜8人対戦・CPU・チーム戦／個人戦・エイムラボ搭載。インストール不要。">
 <meta name="theme-color" content="#090d16">
 <meta property="og:type" content="website">
@@ -492,14 +492,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.32</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.33</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.32</span></div>
- <h1>CYBER ARENA <small>— v4.32 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.33</span></div>
+ <h1>CYBER ARENA <small>— v4.33 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -570,6 +570,28 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
   <button id="go" hidden>ゲーム開始</button>
  <details class="kd"><summary><svg class="ca-ic" aria-hidden="true"><use href="#ic-play"/></svg> 操作方法 / CONTROLS</summary><p class="keys"><svg class="ca-ic" aria-hidden="true"><use href="#ic-spark"/></svg> 新アクション: ダッシュ中(Shift+W)に <b>C または Shift+C</b>（スマホ: SLIDE）で高速スライディング！<br><svg class="ca-ic" aria-hidden="true"><use href="#ic-spark"/></svg> ジャストパリィ: ブレードでガードを開始してから<b>0.35秒以内</b>に攻撃を受けると「JUST PARRY!」が発動し、敵の弾丸を反射します！<br><svg class="ca-ic" aria-hidden="true"><use href="#ic-spark"/></svg> スキル: 「キャラクター作成」で見た目・タイプ・スキン共有が可能。Q キー（タッチ: SKILL ／ パッド: Y）で発動。<br><svg class="ca-ic" aria-hidden="true"><use href="#ic-blade"/></svg> 高周波ブレード: 左クリック=斬撃 ／ 右クリック=ガード ／ R=衝撃波（6秒CD）。ガード+攻撃=光の斬撃（3秒CD）／ ダッシュ+攻撃=ダッシュ斬撃（5秒CD）。<br>主武器: キャラクター作成でライフル／ショットガン／SMGから選択。ショットガンとSMGは距離で威力が落ちるので、得意距離で戦おう。<br>⇄武器切替: E キー（タッチ: ⇄ ／ パッド: B）で主武器と高周波ブレードを持ち替え。<br>移動 WASD ／ ダッシュ Shift ／ しゃがみ C（長押し） ／ スライディング Shift+C ／ ジャンプ Space ／ 視点 マウス or IJKL・矢印キー（Shift併用で微調整） ／ 射撃 左クリック or F ／ ADS 右クリック ／ リロード R ／ 感度 1・2・3<br><svg class="ca-ic" aria-hidden="true"><use href="#ic-crate"/></svg> チェスト: 小屋の中のチェストに近づくと自動で開きます（ラウンドごとに復活）。</p></details>
 </div></div>
+<!-- ============================================================
+  CYBER ARENA ONLINE 単一HTML構成
+  - head: メタ/OGP、Three.js・PeerJS CDN
+  - style: UI（v4.10の見た目が基準。全面変更しない）
+  - body: メニュー/ロビー/HUD/チャット等のDOM
+  - メインscript: ゲーム本体（下記セクション順）
+      1. ユーティリティ・定数・戦績/称号・設定
+      2. 3D初期化・アバター
+      3. ネットワーク同期（PeerJS、補間、巻き戻し）
+      4. 戦闘判定（ホスト権威）
+      5. ラウンド進行・オープンワールド（復活/イベント）
+      6. ロビー・部屋作成・開始
+      7. プレイヤー更新・メインループ
+      8. マップ生成（OW含む）
+      9. エイムラボ
+     10. チャット・コマンド
+     11. CPU会話・学習・個性/気分/記憶/関係性
+     12. CPU生成・CPU思考（botTick）
+  - 追加script群: メニュー演出/クイックチャット/アクセシビリティ/ネット最終調整
+  開発ルール: 大きな置換後は「削除された関数定義がないか」差分確認と
+  実ブラウザで部屋作成→開始まで通すこと。版を上げたら VER と表示を揃える。
+============================================================ -->
 <script>
 const $=id=>document.getElementById(id),J=JSON.stringify;
 window.__caErrs=[];
@@ -999,6 +1021,10 @@ function feed(t){const d=document.createElement('div');const s=String(t||'');con
 function ban(t){banMsg=t}
 
 // ---------- 3D ----------
+
+// ============================================================
+// 3D初期化・アバター
+// ============================================================
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x0f172a);scene.fog=new THREE.FogExp2(0x0f172a,.009);
  camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,300);camera.rotation.order='YXZ';scene.add(camera);
@@ -1090,7 +1116,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.32';
+const VER='4.33';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1146,6 +1172,11 @@ class RPeer extends REm{
 const mkPeer=id=>RELAY_ON?(id?new RPeer(id):new RPeer()):(id?new Peer(id):new Peer());
 if(RELAY_ON){try{fetch(RELAY_URL.replace(/^ws/,'http')+'/health',{mode:'no-cors',cache:'no-store'}).catch(()=>{})}catch(e){}} // 無料ホスティングの休止状態を起こしておく
 // ==RELAY-SHIM-END==
+
+// ============================================================
+// ネットワーク同期
+// PeerJS P2P、位置補間、巻き戻し判定、バージョン確認
+// ============================================================
 function toAll(m,ex,fast){const s=J(m);
  if(RELAYH&&RELAYH.ws&&RELAYH.ws.readyState===1){if(m.t==='w'&&(RELAYH.ws.bufferedAmount||0)>262144)return;const pr=ex!==undefined?peers[ex]:null;RELAYH.ws.send('A'+(pr&&pr.key?pr.key:'')+'|'+s);return}
  for(const i in peers){if(+i===ex)continue;const pr=peers[i];if(!pr)continue;let dc=pr.dc;if(fast&&pr.ud&&pr.ud.readyState==='open')dc=pr.ud;if(m.t==='w'&&dc&&(dc.bufferedAmount||0)>(fast&&dc===pr.ud?65536:262144))continue;if(dc&&dc.readyState==='open'){try{dc.send(s)}catch(e){}}}}
@@ -1251,6 +1282,11 @@ function showBlk(m){const p=players[m.v];if(p&&p.x!==undefined){spark([p.x,1.3+(
  if(m.a===myId){parryMsg(jp?'JUST PARRY REFLECT!':(m.k==='s'||m.k==='d'?'CLASH!':'DEFLECTED'));sfx(jp?2400:1900,.15);if(jp)v4Hitstop(42)}
  else if(m.v===myId){if(jp){V4.parry++;PST.parry++;savePst();v4Hitstop(42);if(window.AC_EXT)AC_EXT.rumble(90,.7,.45)}parryMsg(jp?'JUST PARRY!!':(m.k==='s'||m.k==='d'?'CLASH!':'GUARD!'));sfx(jp?2400:1900,.15)}}
 function shove(i,x,z){x*=15;z*=15;const b=players[i];if(b&&b.bot){b.vx+=x;b.vz+=z;b.vy=5;return}if(i===0)knock(x,z);else if(peers[i]&&peers[i].dc.readyState==='open')peers[i].dc.send(J({t:'kb',x,z}))}
+
+// ============================================================
+// 戦闘判定（ホスト権威）
+// ダメージ、キル、学習への報酬
+// ============================================================
 function applyHit(s,v,hd,k,oc,sc=1){const a=players[s],p=players[v];if(!a||!p||over||p.hp<=0||s===v||G.ph!=='live'||(G.m==='team'&&a.tm===p.tm))return;
  // アサシン潜航中は完全回避
  if(v===0?SK.dive>0:p.dv)return;
@@ -1359,6 +1395,11 @@ function respawnPlayer(p){const s=roamSpawnPoint(p);
  p.sx=s[0];p.sz=s[1];p.x=s[0];p.z=s[1];p.y=0;p.hp=p.mhp||100;p.ar=0;p.sp=null;p.spA=0;p.snap=1;p.snaps=[];p.hist=[];p.nvx=p.nvz=0;p.respawnAt=0;p.ug=Math.min(p.ug||0,50);p.r++;
  if(p.id===0){syncSelf();feed('🌍 復活！ 自由に探索しよう')}}
 function roamAnnounce(x){addChat('SYS',x,'');toAll({t:'chat',n:'SYS',x});feed(x)}
+
+// ============================================================
+// ラウンド進行・オープンワールド
+// 復活、イベント、CPUの練習/休息
+// ============================================================
 function roamTick(){G.t+=.2;const now=Date.now();
  if(isHost){if(!G.evAt)G.evAt=now+40000;
   if(now>=G.evAt){G.evAt=now+75000+Math.random()*45000;const bots=Object.values(players).filter(q=>q.bot&&q.hp>0);const ev=Math.random();
@@ -1476,6 +1517,10 @@ function startLobbyPreview(){
 }
 function adapt(conn){const dc={get readyState(){return conn.open?'open':'closed'},get bufferedAmount(){try{return (conn.dataChannel&&conn.dataChannel.bufferedAmount)||conn.bufferedAmount||0}catch(e){return 0}},send:x=>conn.send(x),close:()=>conn.close()};
  conn.on('open',()=>dc.onopen&&dc.onopen());conn.on('data',d=>dc.onmessage&&dc.onmessage({data:d}));conn.on('close',()=>dc.onclose&&dc.onclose());return dc}
+
+// ============================================================
+// ロビー・部屋作成・開始
+// ============================================================
 function hostUI(peer,code){_activeHostPeer=peer;_curRoomCode=code;if(peer instanceof RPeer)RELAYH=peer;isHost=true;myId=0;
  peer.on('connection',conn=>{
   if(conn.label==='u'){const ud=adapt(conn);let tries=0;
@@ -1616,6 +1661,11 @@ const blocked=(x,z,y=0)=>boxCandidates(x,z).some(b=>inXZ(b,x,z,.4)&&b.max.y>y+ST
 function groundAt(x,z,y){let g=0;for(const b of boxCandidates(x,z))if(inXZ(b,x,z,.3)&&b.max.y<=y+STEP&&b.max.y>g)g=b.max.y;return g}
 function ceilAt(x,z,y){let c=1e9;for(const b of boxCandidates(x,z))if(inXZ(b,x,z,.3)&&b.min.y>=y+PH-.05&&b.min.y<c)c=b.min.y;return c}
 const _chEl=$('ch'),_scopeEl=$('scope');let _lastChKey=-1,_lastSc=null,_lastChD=null;
+
+// ============================================================
+// プレイヤー更新・メインループ
+// 移動、射撃、視点（矢印/IJKL + Shift微調整）
+// ============================================================
 function update(dt){readPad();SK.cd=Math.max(0,SK.cd-dt);SK.oc=Math.max(0,SK.oc-dt);SK.sh=Math.max(0,SK.sh-dt);me.slide=Math.max(0,me.slide-dt);me.slideCd=Math.max(0,me.slideCd-dt);me.crouch=!!(locked&&me.hp>0&&keys.KeyC&&!me.air&&me.slide<=0&&SK.dive<=0);if($('ch'))$('ch').classList.toggle('cr',me.crouch);
  document.body.classList.toggle('sliding',me.slide>0&&started);
  if(locked&&me.hp>0&&(isLab||G.ph!=='buy')){
@@ -1739,6 +1789,11 @@ function buildArena(bx){
  [[6,3,2,-16,20],[2,3,6,-26,-10],[4,4,4,-10,32],[8,2.5,2,0,30],[3,1.5,3,-32,30],[6,3,2,12,46],[2,2,2,-6,22],[3,3,3,-20,4],[6,3,2,-12,63],[4,3,4,12,66],[8,2.5,2,0,60],[3,2,3,-36,62],[5,3,2,26,58]].forEach(([w,h,d,x,z])=>{bx(w,h,d,x,h/2,z,C);bx(w,h,d,-x,h/2,-z,C)});
  [[30,24,1],[-30,24,1],[30,-24,-1],[-30,-24,-1],[0,50,1],[0,-50,-1]].forEach(([x,z,g])=>hut(bx,x,z,g))}
 
+
+// ============================================================
+// マップ生成
+// 各ステージとオープンワールド「ネオンフロンティア」
+// ============================================================
 function buildRoamWorld(bx){
  const W=0x0f172a,C=0x334155,D=0x1e293b,P=0x475569,TEAL=0x134e4a,GOLD=0xd97706;
  [[96,14,2,0,7,-81],[96,14,2,0,7,81],[2,14,164,-49,7,0],[2,14,164,49,7,0]].forEach(a=>bx(...a,W));
@@ -2119,6 +2174,10 @@ function labHud(){const n={grid:'グリッドショット',flick:'フリック',
 function endLab(){let best=0;try{const k='best_'+lab.m;best=+localStorage.getItem(k)||0;if(lab.score>best){best=lab.score;localStorage.setItem(k,best)}}catch(e){}
  $('go').hidden=true;const r='結果: スコア '+Math.round(lab.score)+' ／ 精度 '+labAcc()+'% ／ ベスト '+Math.round(best);
  tgs.splice(0).forEach(t=>{scene.remove(t);disp(t)});isLab=false;started=false;$('hud').hidden=true;document.exitPointerLock&&document.exitPointerLock();setPlay(false);$('pl').hidden=false;$('st0').hidden=true;st(r)}
+
+// ============================================================
+// エイムラボ
+// ============================================================
 function startLab(m){tgs.splice(0).forEach(t=>{scene.remove(t);disp(t)});lab={m,t:60,score:0,hit:0,shots:0,on:0,tot:0};isLab=true;started=true;isHost=false;myId=-1;over=false;Object.assign(me,{x:300,z:10,y:0,vx:0,vz:0,yaw:0,pitch:0,hp:maxHP(),ammo:MAG(),rl:false,slide:0});SK.cd=SK.oc=SK.sh=0;labSpawn();$('hud').hidden=false;st('');TOUCH?(fs(),setPlay(true)):lockOrFallback()}
 $('bl').onclick=()=>{$('st0').hidden=true;$('pl').hidden=false;st('ドリルを選んでください')};
 $('bk').onclick=()=>{$('pl').hidden=true;$('st0').hidden=false;st('')};
@@ -2987,6 +3046,11 @@ setInterval(()=>{if(!started||isLab||!locked||tipOn===false)return;const g=(play
  else if(G.ph==='live'){hint('t2','建物の中のチェストに近づくとアイテムが出ます。窓から中を狙うこともできます。')||(me.sp&&hint('t3',me.sp==='sn'?'スナイパー：右クリック（ADS）でスコープ。':'ロケット：着弾点で爆発し、範囲にダメージ。'))||(inv.sm>0&&hint('t4',TOUCH?'スモーク：スモークボタン長押しで軌道表示、離して投てき。':'スモーク：Gキー長押しで軌道が出て、離すと投てきします。'))||(g>=100&&hint('t5',TOUCH?'スキルゲージ満タン！SKILLボタンで発動できます。':'スキルゲージ満タン！Qキーで発動できます。'))}},1500);
 
 // ---------- 左側チャット & コマンドシステム ----------
+
+// ============================================================
+// チャット・コマンド
+// 表示、/botlearn などのチャットコマンド
+// ============================================================
 function addChat(who,text,cls){
  if(cls!=='sys'&&typeof AC_PREFS!=='undefined'&&AC_PREFS.muteChat)return;
  const log=$('chatlog');if(!log)return;
@@ -3054,7 +3118,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.32 起動！ CPUチャットの同じセリフ連呼を抑制。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.33 起動！ コード整理（目次・セクション見出し追加、挙動変更なし）。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
@@ -3458,6 +3522,11 @@ function botAreaName(x,z,tm){
  if(ownSide)return'自陣側';
  return'中盤';
 }
+
+// ============================================================
+// CPU会話・学習・個性
+// セリフ選択、チャット反応、個性/気分/記憶/関係性
+// ============================================================
 function botSay(a,kind,opts){
  opts=opts||{};
  if(!a||!a.bot)return false;
@@ -3546,6 +3615,10 @@ function botHear(sid,x,z){if(!isHost)return;const now=performance.now()/1000;if(
   if(sh&&G.m==='team'&&q.tm===sh.tm)continue;
   if(Math.hypot(q.x-x,q.z-z)>40)continue;
   q.investigate=[x+(Math.random()-.5)*7,z+(Math.random()-.5)*7];q.lastSeen=q.investigate;q.lastSeenY=sh?sh.y||0:0;q.lastSeenT=now;q.navKey=null;q.path=[];q.searchPt=null;q.searchTry=0}}
+
+// ============================================================
+// CPU生成
+// ============================================================
 function spawnBots(){for(const p of Object.values(players))if(p.bot){if(p.mesh){scene.remove(p.mesh);disp(p.mesh)}delete players[p.id]}
  for(let n=0;n<+$('botn').value;n++){const id=100+n,all=Object.values(players),tm=G.m!=='team'?id:all.filter(p=>p.tm===0).length<=all.filter(p=>p.tm===1).length?0:1,[x,z]=(G.m==='ffa'&&G.map==='ring'?FFA_SP:SP)[id%SP.length],cls=BOT_CLS[n%4],hp=ACT[cls].hp;
   players[id]={id,bot:1,name:BOT_NAMES[n%BOT_NAMES.length],pers:n%3,x,y:0,z,sx:x,sz:z,yaw:0,hp,mhp:hp,k:0,d:0,r:0,tm,ch:chFix({c:n%8,f:n%4,s:cls,w:botWeapon(n,cls,n%3)}),role:cls==='tank'?'entry':cls==='assassin'?'flanker':cls==='support'?'support':'anchor',vx:0,vz:0,vy:0,hurt:-9,st:0,ph:Math.random()*6,cd:0,see:0,think:0,path:[],ug:20,dv:false,bHover:0,bPunchT:0,bDive:0,bBeamChg:0,bBeam:0,bBeamTick:0,bDir:null,bMode:'strafe',strafeDir:n%2?1:-1,bAmmo:WEAPONS[botWeapon(n,cls,n%3)].mag,burstLeft:4,bSmoke:(cls==='support'||cls==='assassin')?1:0};try{makeAvatar(players[id])}catch(e){console.error('bot avatar',e);st('⚠ CPU表示でエラー: '+(e&&e.message||e))}}
@@ -3592,6 +3665,11 @@ function botTrySkill(a,e,d,all){
   if(need){a.ug=0;botBroadcastFx({t:'skfx',k:'sup_dome',p:[f2(a.x),f2(a.y),f2(a.z)],o:a.id,tm:a.tm|0});a.hp=Math.min(a.mhp||100,a.hp+20);feed('🛡 '+a.name+'：サンクチュアリ！');_sayUlt()}}}
 
 let botT=performance.now();
+
+// ============================================================
+// CPU思考（botTick）
+// 戦法・意図・ナビ・アクション。ホストのみ実行
+// ============================================================
 function botTick(){const now=performance.now(),dt=Math.min(.1,(now-botT)/1000),t=now/1000;botT=now;if(!isHost||!started||isLab)return;
  const all=Object.values(players);_pathBudget=1800;for(const p of all){if(p.px!==undefined&&!p.bot){p.vx=(p.x-p.px)/dt||0;p.vz=(p.z-p.pz)/dt||0}p.px=p.x;p.pz=p.z}
  const bots=all.filter(p=>p.bot);if(bots.length>1){const rot=(botTick._n=(botTick._n||0)+1)%bots.length;bots.push(...bots.splice(0,rot))}
