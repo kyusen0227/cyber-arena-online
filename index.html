@@ -504,14 +504,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.83</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.84</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.83</span></div>
- <h1>CYBER ARENA <small>— v4.83 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.84</span></div>
+ <h1>CYBER ARENA <small>— v4.84 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -995,7 +995,7 @@ function buildLook(ch,pid){ch=chFix(ch);const col=CH_COL[ch.c],cc=new THREE.Colo
  boot.bumpMap=getCarbonTex();boot.bumpScale=.01;
  if((fin===0||fin===3)&&!ch.px){m.bumpMap=getArmorBump();m.bumpScale=.012;m.roughnessMap=getArmorRough();m.roughness=1}
  const P=(par,geo,mat,x,y,z,sx,sy,sz)=>{const o=rigPart(par,geo,mat,x,y,z);if(sx)o.scale.set(sx,sy,sz);return o};
- const csh=P(g,new THREE.PlaneGeometry(1.1,1.1),new THREE.MeshBasicMaterial({map:getContactShadow(),transparent:true,opacity:.7,depthWrite:false}),0,.018,0);csh.rotation.x=-Math.PI/2;
+ const csh=P(g,new THREE.PlaneGeometry(1.1,1.1),new THREE.MeshBasicMaterial({map:getContactShadow(),transparent:true,opacity:.45,depthWrite:false}),0,.018,0);csh.rotation.x=-Math.PI/2;csh.renderOrder=-1; // v4.84: 接地影は透明物の最下層（チームリング等を上に描く）
  const hip=rigJoint(g,0,.92,0),tor=rigJoint(hip,0,0,0);
  P(hip,S(.17),pants,0,-.02,0,1.08*wide,.72,.8);
  P(hip,C(.172,.172,.055,20),boot,0,.055,0,1.04*wide,1,.76);P(hip,B(.07,.045,.02),metal,0,.055,-.136);
@@ -1100,7 +1100,8 @@ function animRig(g,s,dt){const R=g&&g.userData.rig;if(!R)return;R.t+=dt;const t=
  if(R.hd.userData.eye)R.hd.userData.eye.position.x=Math.sin(t*.9)*.05;
  if(R.espRing){R.espRing.rotation.z=t*.9;R.espRing.rotation.x=.5+Math.sin(t*1.6)*.18}
  if(R.espRing2){R.espRing2.rotation.x=t*1.2;R.espRing2.rotation.y=-t*.8}
- if(R.csh){const cs=s.air?.68:(s.sl?1.15:1);R.csh.scale.set(cs,cs,1);R.csh.material.opacity=s.air?.28:.72}
+ if(R.csh){const cs=s.air?.75:(s.sl?1.15:1),base=s.pv?.45:((renderer&&renderer.shadowMap.enabled)?.45:.78)*(.65+.35*(_dnSun==null?.5:_dnSun)),op=s.air?.10:base,ns=_animLerp(R.csh.scale.x,cs,10,dt);
+  R.csh.scale.set(ns,ns,1);R.csh.material.opacity=_animLerp(R.csh.material.opacity,op,10,dt)} // v4.84: 実影有無・昼夜で基準濃度を変え空中は薄く小さく。dt補間で着地時の点滅を防ぐ
  R.fl=Math.max(0,R.fl-dt*4);R.m.emissiveIntensity=(R.baseEm||.12)+R.fl*2.5}
 
 // ---------- v4.43 音声エンジン（マスターバス＋コンプレッサー＋ボイス上限） ----------
@@ -1373,7 +1374,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.83';
+const VER='4.84';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1877,7 +1878,7 @@ function startLobbyPreview(){
   r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.20;/* v4.83: 本編(caGfx 1.25)と色味を揃える。キャラ作成プレビューと同値に保つ */
   lbPr={r,sc,cam,m:null,lk:''}}
  const k=J(CH);if(lbPr.lk!==k){if(lbPr.m){lbPr.sc.remove(lbPr.m);disp(lbPr.m)}lbPr.m=buildLook(CH,-1).g;lbPr.sc.add(lbPr.m);lbPr.lk=k}
- const tick=()=>{if($('ph').hidden||started){lbRaf=0;return}lbRaf=requestAnimationFrame(tick);if(lbPr.m){lbPr.m.rotation.y=Math.PI+Math.sin(performance.now()/1200)*.7;animRig(lbPr.m,{sp:0,idle:true},1/60)}lbPr.r.render(lbPr.sc,lbPr.cam)};
+ const tick=()=>{if($('ph').hidden||started){lbRaf=0;return}lbRaf=requestAnimationFrame(tick);if(lbPr.m){lbPr.m.rotation.y=Math.PI+Math.sin(performance.now()/1200)*.7;animRig(lbPr.m,{sp:0,idle:true,pv:1},1/60)}lbPr.r.render(lbPr.sc,lbPr.cam)};
  if(!lbRaf)tick();
 }
 function adapt(conn){const dc={get readyState(){return conn.open?'open':'closed'},get bufferedAmount(){try{return (conn.dataChannel&&conn.dataChannel.bufferedAmount)||conn.bufferedAmount||0}catch(e){return 0}},send:x=>conn.send(x),close:()=>conn.close()};
@@ -2886,7 +2887,7 @@ function draw(){$('cxc').innerHTML=CH_COL.map((c,i)=>'<button type="button" aria
    sc.add(new THREE.HemisphereLight(0x38bdf8,0x090d1a,.52));const d=new THREE.DirectionalLight(0xdbeafe,.85);d.position.set(2,4,3);sc.add(d);const c=new THREE.PointLight(0x22d3ee,.9,10);c.position.set(-2.2,1.2,-1.2);sc.add(c);const rl=new THREE.PointLight(0xe879f9,.75,10);rl.position.set(2.2,1.8,-1.8);sc.add(rl);
    const ring=new THREE.Mesh(new THREE.RingGeometry(.6,.66,40),new THREE.MeshBasicMaterial({color:0x22d3ee,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;sc.add(ring);
    const ring2=new THREE.Mesh(new THREE.RingGeometry(.82,.85,40),new THREE.MeshBasicMaterial({color:0xe879f9,transparent:true,opacity:.7,side:THREE.DoubleSide}));ring2.rotation.x=-Math.PI/2;ring2.position.y=.01;sc.add(ring2);r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.20;/* v4.83: ロビープレビューと同値に保つ */pr={r,sc,cam,m:null}}
-  draw();const tick=()=>{if($('pcx').hidden){raf=0;return}raf=requestAnimationFrame(tick);if(pr.m){pr.m.rotation.y=Math.PI+Math.sin(performance.now()/1400)*.9;animRig(pr.m,{sp:0,idle:true},1/60)}pr.r.render(pr.sc,pr.cam)};if(!raf)tick()}
+  draw();const tick=()=>{if($('pcx').hidden){raf=0;return}raf=requestAnimationFrame(tick);if(pr.m){pr.m.rotation.y=Math.PI+Math.sin(performance.now()/1400)*.9;animRig(pr.m,{sp:0,idle:true,pv:1},1/60)}pr.r.render(pr.sc,pr.cam)};if(!raf)tick()}
  let pxC=8,pxT='pen';const E256=()=>'x'.repeat(256);
  function pxDraw(){const x=$('pxc').getContext('2d'),s=draft.px||E256();x.clearRect(0,0,16,16);for(let i=0;i<256;i++)if(s[i]!=='x'){x.fillStyle=PAL[parseInt(s[i],16)];x.fillRect(i%16,i>>4,1,1)}
   $('pxp').innerHTML=PAL.map((c,i)=>'<button type="button" data-v="'+i+'" class="'+(pxT==='pen'&&pxC===i?'on':'')+'" style="background:'+c+'"></button>').join('');$('pxp').querySelectorAll('button').forEach(b=>b.onclick=()=>{pxC=+b.dataset.v;pxT='pen';pxDraw()});
@@ -2999,7 +3000,7 @@ function tagFor(p){const isTeam=G.m==='team',isAlly=isTeam&&p.tm===(players[myId
   const rg=new THREE.Mesh(new THREE.RingGeometry(.52,.72,28),new THREE.MeshBasicMaterial({color:tc,transparent:true,opacity:.78,side:THREE.DoubleSide,depthWrite:false}));
   rg.rotation.x=-Math.PI/2;rg.position.y=.05;p.teamRing=rg;p.mesh.add(rg)}}
 const rigTmp=new THREE.Vector3();
-const _animSt={sp:0,air:false,wp:false,gd:false,sl:false,cr:false,sw:0,idle:false,hide:false}; // animRigは状態オブジェクトを保持しない前提。プレビュー側は従来どおりリテラルを渡す
+const _animSt={sp:0,air:false,wp:false,gd:false,sl:false,cr:false,sw:0,idle:false,hide:false,pv:false}; // animRigは状態オブジェクトを保持しない前提。プレビュー側は従来どおりリテラルを渡す
 let _animFrame=0;
 function animPlayers(dt){if(!dt)return;_animFrame++;const _cx=(me.hp<=0&&camera)?camera.position.x:me.x,_cz=(me.hp<=0&&camera)?camera.position.z:me.z;for(const i in players){const p=players[i];if(!p.mesh||!p.mesh.visible){if(p)p._animAcc=0;continue}const q=p.mesh.position;
  if(!p.lp){p.lp=q.clone();p.lhp=p.hp}rigTmp.subVectors(q,p.lp);const sp=Math.hypot(rigTmp.x,rigTmp.z)/dt,vy=rigTmp.y/dt;p.lp.copy(q);
@@ -3518,7 +3519,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.83 起動！ ロビーとキャラ作成プレビューの発光の白飛びを抑え、本編と同じ色味に揃えました。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.84 起動！ 足元の接地影を実影・昼夜・ジャンプに合わせて調整し、着地時の点滅をなくしました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
