@@ -504,14 +504,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.66</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.67</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.66</span></div>
- <h1>CYBER ARENA <small>— v4.66 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.67</span></div>
+ <h1>CYBER ARENA <small>— v4.67 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -929,7 +929,7 @@ let CARBON_TEX=null,ARMOR_BUMP=null,ARMOR_ROUGH=null,CONTACT_SHAD=null;
 function getCarbonTex(){if(CARBON_TEX)return CARBON_TEX;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
  x.fillStyle='#101622';x.fillRect(0,0,64,64);
  for(let y=0;y<64;y+=8)for(let q=0;q<64;q+=8){const alt=((y+q)/8)&1;x.fillStyle=alt?'#2c384e':'#151e2e';x.fillRect(q,y,7,7);x.fillStyle=alt?'rgba(255,255,255,.1)':'rgba(0,0,0,.28)';x.fillRect(q,y,7,2)}
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);return CARBON_TEX=t}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.anisotropy=4;return CARBON_TEX=t}
 function getArmorBump(){if(ARMOR_BUMP)return ARMOR_BUMP;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
  x.fillStyle='#969696';x.fillRect(0,0,256,256);
  // Brushed micro-grain
@@ -942,13 +942,13 @@ function getArmorBump(){if(ARMOR_BUMP)return ARMOR_BUMP;const c=document.createE
  x.strokeStyle='#c8c8c8';x.lineWidth=1;x.strokeRect(13,13,230,106);x.strokeRect(135,135,108,108);
  // Micro rivets
  x.fillStyle='#505050';[[22,22],[234,22],[22,110],[234,110],[22,144],[112,144],[144,234],[234,234]].forEach(([rx,ry])=>{x.beginPath();x.arc(rx,ry,2.5,0,Math.PI*2);x.fill()});
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,1);return ARMOR_BUMP=t}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,1);t.anisotropy=4;return ARMOR_BUMP=t}
 function getArmorRough(){if(ARMOR_ROUGH)return ARMOR_ROUGH;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
  x.fillStyle='#5a5a5a';x.fillRect(0,0,128,128);
  for(let i=0;i<360;i++){const px=Math.random()*128,py=Math.random()*128,v=60+Math.floor(Math.random()*75);x.fillStyle=`rgba(${v},${v},${v},.18)`;x.fillRect(px,py,6+Math.random()*18,2+Math.random()*3)}
  // Matte edges / seams
  x.strokeStyle='#d0d0d0';x.lineWidth=4;x.strokeRect(4,4,120,58);x.strokeRect(4,68,56,56);x.strokeRect(68,68,56,56);
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return ARMOR_ROUGH=t}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return ARMOR_ROUGH=t}
 function getContactShadow(){if(CONTACT_SHAD)return CONTACT_SHAD;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
  const g=x.createRadialGradient(64,64,8,64,64,60);g.addColorStop(0,'rgba(2,6,18,.58)');g.addColorStop(.55,'rgba(2,6,18,.26)');g.addColorStop(1,'rgba(2,6,18,0)');x.fillStyle=g;x.fillRect(0,0,128,128);
  return CONTACT_SHAD=new THREE.CanvasTexture(c)}
@@ -975,6 +975,10 @@ function buildLook(ch,pid){ch=chFix(ch);const col=CH_COL[ch.c],cc=new THREE.Colo
  gw=new THREE.MeshBasicMaterial({color:cc.clone().lerp(new THREE.Color(0xffffff),.3)}),
  g=new THREE.Group(),B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),C=(a,b,h,s)=>new THREE.CylinderGeometry(a,b,h,s||16),S=(r)=>new THREE.SphereGeometry(r,20,16);
  if(ch.px){m.map=skinTex(ch.px,col);m.color.set(0xffffff)}
+ // 死蔵質感テクスチャ適用(v4.67): roughnessMapは乗算(地.35/継ぎ目.82)のためroughness=1にする
+ vest.bumpMap=getArmorBump();vest.bumpScale=.018;vest.roughnessMap=getArmorRough();vest.roughness=1;
+ boot.bumpMap=getCarbonTex();boot.bumpScale=.01;
+ if((fin===0||fin===3)&&!ch.px){m.bumpMap=getArmorBump();m.bumpScale=.012;m.roughnessMap=getArmorRough();m.roughness=1}
  const P=(par,geo,mat,x,y,z,sx,sy,sz)=>{const o=rigPart(par,geo,mat,x,y,z);if(sx)o.scale.set(sx,sy,sz);return o};
  const csh=P(g,new THREE.PlaneGeometry(1.1,1.1),new THREE.MeshBasicMaterial({map:getContactShadow(),transparent:true,opacity:.7,depthWrite:false}),0,.018,0);csh.rotation.x=-Math.PI/2;
  const hip=rigJoint(g,0,.92,0),tor=rigJoint(hip,0,0,0);
@@ -1052,7 +1056,7 @@ function buildLook(ch,pid){ch=chFix(ch);const col=CH_COL[ch.c],cc=new THREE.Colo
  // 当たり判定は従来どおり
  const hb=rigPart(g,B(.7,1.3,.45),HITM,0,.65,0),hh=rigPart(g,S(.24),HITM,0,1.6,0);
  hb.userData.pid=hh.userData.pid=pid;hh.userData.head=1;
- g.traverse(o=>{if(o.isMesh&&o.material!==HITM){o.userData.cosm=1;if(!o.material.transparent)o.castShadow=true}});
+ g.traverse(o=>{if(o.isMesh&&o.material!==HITM){o.userData.cosm=1;const bs=o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere);o.castShadow=!o.material.transparent&&bs.radius*Math.max(Math.abs(o.scale.x),Math.abs(o.scale.y),Math.abs(o.scale.z))>=.04}});
  g.userData.rig={hip,tor,hd,la,ra,ll,rl,gun,thr:[],m,csh,baseEm,espRing,espRing2,ph:Math.random()*6,sp:0,t:0,fl:0,col};
  return{g,parts:[hb,hh]}}
 
@@ -1352,7 +1356,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.66';
+const VER='4.67';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -3488,7 +3492,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.66 起動！ ステージに接地グラデーション（簡易AO）を付けました。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.67 起動！ キャラの装甲質感（ベスト・ブーツ・標準/ミリタリーの胴回り）を付けました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
