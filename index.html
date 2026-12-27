@@ -504,14 +504,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.77</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.78</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.77</span></div>
- <h1>CYBER ARENA <small>— v4.77 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.78</span></div>
+ <h1>CYBER ARENA <small>— v4.78 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -825,10 +825,12 @@ function claimOrb(pid){
  if(isHost){toAll({t:'orb_take',id:pid,x:ox,y:oy,z:oz,n:p.name||'PLAYER'});syncSelf()}
 }
 
-let _themeBase=null,_dnAt=0,_skyU=null;
+let _themeBase=null,_dnAt=0,_skyU=null,_dnSun=null;
 const _DN_NIGHT_SKY=new THREE.Color(0x1b2450),_DN_NIGHT_GND=new THREE.Color(0x120a24); // v4.76: 半球光の夜色（事前確保・毎秒の新規確保なし）
+const _DN_BLD_NIGHT=new THREE.Color(0x070d1d),_DN_BLD_DAY=new THREE.Color(0x33465e); // v4.78: 遠景ビルの夜/昼色
 function updateDayNight(){const now=Date.now();if(now-_dnAt<1000||!_themeBase||!scene)return;_dnAt=now;
  const ph=(now/1000%360)/360,sun=.5+.5*Math.sin(ph*Math.PI*2-Math.PI/2); // 6分周期
+ _dnSun=sun;_dnDecor(sun); // v4.78: 遠景・装飾材の昼夜連動
  const f=.55+sun*.65,t=_themeBase;
  if(hemiLight)hemiLight.intensity=t.hi*f;
  if(hemiLight){const nk=(1-sun)*.55;hemiLight.color.setHex(t.sky).lerp(_DN_NIGHT_SKY,nk);hemiLight.groundColor.setHex(t.gnd).lerp(_DN_NIGHT_GND,nk)}
@@ -836,12 +838,21 @@ function updateDayNight(){const now=Date.now();if(now-_dnAt<1000||!_themeBase||!
  const bg=new THREE.Color(t.bg).lerp(new THREE.Color(0x1e3a5f),sun*.55);
  if(_skyU){_skyU.uSunAmt.value=sun;if(keyLight)_skyU.uSunDir.value.copy(keyLight.position).normalize()}
  scene.background=bg;if(scene.fog)scene.fog.color.copy(bg)}
+// v4.78: 遠景・装飾のBasic/Points材を昼夜連動（基準色から毎回copyで累積なし・newなし）
+function _dnDecor(sun){const d=window.__cyberDecor;if(!d||!d.mCy)return;
+ const k=1.1-.48*sun;d.mCy.color.copy(d.base1).multiplyScalar(k);d.mMg.color.copy(d.base2).multiplyScalar(k);
+ d.bMat.color.copy(_DN_BLD_NIGHT).lerp(_DN_BLD_DAY,sun);
+ const so=.9*Math.pow(1-sun,1.5);d.stars.material.opacity=so;d.stars.visible=so>.01;
+ d.dust.material.opacity=.65-.35*sun}
 function applyMapTheme(id){const t=_V4_MAP_THEME[id]||_V4_MAP_THEME.cyber;_themeBase=t;_dnAt=0;
  if(hemiLight){hemiLight.color.setHex(t.sky);hemiLight.groundColor.setHex(t.gnd);hemiLight.intensity=t.hi}
  if(keyLight){keyLight.color.setHex(t.dl);keyLight.intensity=t.di}
  if(rimLight){rimLight.color.setHex(t.rl);rimLight.intensity=t.ri}
  if(scene){scene.background=new THREE.Color(t.bg);if(scene.fog){scene.fog.color.setHex(t.bg);scene.fog.density=t.fog}}
- if(window.__cyberDecor){const d=window.__cyberDecor;d.hc1.material.color.setHex(t.hc1);d.hc2.material.color.setHex(t.hc2);d.dust.material.color.setHex(t.dust)}}
+ if(window.__cyberDecor){const d=window.__cyberDecor;
+  if(d.base1){d.base1.setHex(t.hc1);d.base2.setHex(t.hc2)}
+  d.dust.material.color.setHex(t.dust);
+  if(_dnSun!=null)_dnDecor(_dnSun);else if(d.mCy){d.mCy.color.setHex(t.hc1);d.mMg.color.setHex(t.hc2)}}}
 let _v4CompassEl=null,_v4DegEl=null,_compassBoxEl=null,_lastCompassHidden=null,_lastCompassDeg=null;
 const _COMPASS_DIRS=['N','NE','E','SE','S','SW','W','NW'];
 function updateCompass(){if(!_compassBoxEl)_compassBoxEl=$('compass');const box=_compassBoxEl;if(!box)return;const _hidden=!started||isLab;if(_lastCompassHidden!==_hidden){_lastCompassHidden=_hidden;box.hidden=_hidden}if(_hidden)return;
@@ -1362,7 +1373,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.77';
+const VER='4.78';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -2102,7 +2113,9 @@ function floorMat(){const c=document.createElement('canvas'),e=document.createEl
  return new THREE.MeshStandardMaterial({map:mk(c),emissive:0xffffff,emissiveMap:mk(e),emissiveIntensity:.35,roughnessMap:rt,bumpMap:rt,bumpScale:.02,roughness:.58,metalness:.48,envMapIntensity:.38})}
 function buildDecor(){
  const sp=[];for(let i=0;i<700;i++){const a=Math.random()*Math.PI*2,e=Math.random()*1.2+.15,r=190;sp.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r)}
- const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xbae6fd,size:.9,fog:false})));
+ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+ const stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xbae6fd,size:.9,fog:false,transparent:true,opacity:.9,depthWrite:false}));
+ stars.renderOrder=-1;scene.add(stars);
  const mCy=new THREE.MeshBasicMaterial({color:0x22d3ee}),mMg=new THREE.MeshBasicMaterial({color:0xe879f9});
  const dm=new THREE.Object3D();
  const pGeo=new THREE.CylinderGeometry(.55,.55,14,10),pCy=new THREE.InstancedMesh(pGeo,mCy,6),pMg=new THREE.InstancedMesh(pGeo,mMg,6);
@@ -2112,7 +2125,7 @@ function buildDecor(){
  scene.add(pCy,pMg);
  [[3,mCy],[7,mMg],[11,mCy]].forEach(([y,mat])=>{const gz=new THREE.BoxGeometry(94,.18,.1),gx=new THREE.BoxGeometry(.1,.18,158);[-79.9,79.9].forEach(z=>{const s=new THREE.Mesh(gz,mat);s.position.set(0,y,z);scene.add(s)});[-47.9,47.9].forEach(x=>{const s=new THREE.Mesh(gx,mat);s.position.set(x,y,0);scene.add(s)})});
  // 遠景サイバースカイライン（高層ビル群＆ネオンライン）
- const bGeo=new THREE.BoxGeometry(1,1,1),tw=new THREE.InstancedMesh(bGeo,new THREE.MeshBasicMaterial({color:0x070d1d}),36);
+ const bGeo=new THREE.BoxGeometry(1,1,1),bMat=new THREE.MeshBasicMaterial({color:0x070d1d}),tw=new THREE.InstancedMesh(bGeo,bMat,36);
  const nCy=new THREE.InstancedMesh(bGeo,mCy,18),nMg=new THREE.InstancedMesh(bGeo,mMg,18);
  let nc=0,nm=0;
  for(let i=0;i<36;i++){const a=i/36*Math.PI*2,rad=132+((i*19)%32),w=8+(i%5)*3.2,h=26+((i*37)%62),bx=Math.cos(a)*rad,bz=Math.sin(a)*rad;
@@ -2127,7 +2140,7 @@ function buildDecor(){
  const dp=[];for(let i=0;i<220;i++)dp.push((Math.random()-.5)*90,Math.random()*18+.5,(Math.random()-.5)*150);
  const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.Float32BufferAttribute(dp,3));
  const dust=new THREE.Points(dg,new THREE.PointsMaterial({color:0x67e8f9,size:.28,transparent:true,opacity:.65,depthWrite:false}));dust.visible=!LOW_Q;scene.add(dust);
- window.__cyberDecor={hc1,hc2,dust};
+ window.__cyberDecor={hc1,hc2,dust,stars,mCy,mMg,bMat,base1:new THREE.Color(0x22d3ee),base2:new THREE.Color(0xe879f9)};
 }
 // ---------- 立体アリーナ ----------
 const chests=[],inv={sm:0};
@@ -3503,7 +3516,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.77 起動！ キャラ自身が影を受けるようになり、髪や腕、建物の影が体に落ちて立体感が増しました。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.78 起動！ 昼は星が消えてネオンが落ち着き、夜は星とネオンが際立つようになりました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
