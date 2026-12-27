@@ -504,14 +504,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.72</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.73</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.72</span></div>
- <h1>CYBER ARENA <small>— v4.72 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.73</span></div>
+ <h1>CYBER ARENA <small>— v4.73 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -1359,7 +1359,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.72';
+const VER='4.73';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1843,7 +1843,7 @@ function osTick(dt){const S=OS;
  saber.userData.glow.material.opacity=.26+Math.random()*.1+(S.gd?.2:0);sbLight.intensity=.8+(S.gd?.6:0)+(S.sw>0?.4:0);
  swoosh.material.opacity=Math.max(0,swoosh.material.opacity-dt*3.5)}
 
-function avatarSaber(g,col){const s=new THREE.Group(),h=new THREE.Mesh(new THREE.CylinderGeometry(.03,.034,.26,8),new THREE.MeshStandardMaterial({color:0x94a3b8,metalness:.9,roughness:.3})),
+function avatarSaber(g,col){const s=new THREE.Group(),h=new THREE.Mesh(new THREE.CylinderGeometry(.03,.034,.26,8),new THREE.MeshStandardMaterial({color:0x94a3b8,metalness:.9,roughness:.3,envMapIntensity:.65})),
  b=new THREE.Mesh(new THREE.BoxGeometry(.012,1.1,.055),new THREE.MeshBasicMaterial({color:0xf8fafc})),gl=new THREE.Mesh(new THREE.BoxGeometry(.03,1.1,.022),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.45,depthWrite:false}));
  b.position.y=gl.position.y=.68;s.add(h,b,gl);s.position.set(.45,1.0,-.2);s.visible=false;g.add(s);return s}
 function animAvatarSaber(p,dt){const s=p.sbr;if(!s)return;s.visible=p.wp===1&&p.hp>0;if(!s.visible)return;
@@ -2518,10 +2518,10 @@ function spShot(){const t=performance.now(),sn=me.sp==='sn';if(t-me.last<(sn?120
  me.pitch+=sn?.02:.04;me.flash=1;if(--me.spA<=0)me.sp=null}
 function addPad(x,z,y,vy,vx,vz){const g=new THREE.Group(),c=new THREE.Mesh(new THREE.CircleGeometry(1.1,32),new THREE.MeshBasicMaterial({color:0xe879f9,transparent:true,opacity:.45})),r=new THREE.Mesh(new THREE.RingGeometry(1.1,1.3,32),new THREE.MeshBasicMaterial({color:0xf0abfc,side:THREE.DoubleSide}));
  c.rotation.x=r.rotation.x=-Math.PI/2;g.add(c,r);g.position.set(x,y+.03,z);(mapGroup||scene).add(g);pads.push({x,z,y,r:1.2,vy,vx,vz,m:c})}
-function buildGun(){const g=new THREE.Group();g.userData.acc=[];const M=(w,h,d,x,y,z,c,e,rx)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,metalness:.85,roughness:e?.28:.32,emissive:e||0,emissiveIntensity:e?1:0}));if(e===0x22d3ee)g.userData.acc.push(m.material);if(!e){m.material.bumpMap=getCarbonTex();m.material.bumpScale=.006}m.position.set(x,y,z);if(rx)m.rotation.x=rx;g.add(m);return m};
+function buildGun(){const g=new THREE.Group();g.userData.acc=[];const M=(w,h,d,x,y,z,c,e,rx)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,metalness:.85,roughness:e?.28:.32,emissive:e||0,emissiveIntensity:e?1:0,envMapIntensity:e?.25:.52}));if(e===0x22d3ee)g.userData.acc.push(m.material);if(!e){m.material.bumpMap=getCarbonTex();m.material.bumpScale=.006}m.position.set(x,y,z);if(rx)m.rotation.x=rx;g.add(m);return m};
  M(.09,.1,.5,0,0,-.05,0x1e293b);M(.075,.04,.46,0,.07,-.06,0x0f172a);M(.065,.075,.3,0,-.005,-.42,0x334155);
  M(.005,.03,.24,.034,0,-.42,0x22d3ee,0x22d3ee);M(.005,.03,.24,-.034,0,-.42,0x22d3ee,0x22d3ee);M(.07,.008,.2,0,.04,-.42,0x22d3ee,0x22d3ee);
- const b=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.3,10),new THREE.MeshStandardMaterial({color:0x0f172a,metalness:.9,roughness:.32}));b.material.bumpMap=getCarbonTex();b.material.bumpScale=.006;b.rotation.x=Math.PI/2;b.position.set(0,.015,-.62);g.add(b);
+ const b=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.3,10),new THREE.MeshStandardMaterial({color:0x0f172a,metalness:.9,roughness:.32,envMapIntensity:.55}));b.material.bumpMap=getCarbonTex();b.material.bumpScale=.006;b.rotation.x=Math.PI/2;b.position.set(0,.015,-.62);g.add(b);
  M(.045,.045,.07,0,.015,-.78,0x0f172a);M(.06,.16,.07,0,-.12,.14,0x0f172a,0,.25);M(.055,.18,.07,0,-.14,-.08,0x1e293b,0,-.12);
  M(.05,.05,.07,0,.115,-.1,0x0f172a);M(.038,.034,.01,0,.118,-.138,0xff3355,0xff3355);M(.06,.09,.2,0,-.01,.3,0x334155);
  g.scale.setScalar(.8);return g}
@@ -2577,9 +2577,9 @@ function readPad(){let g=null;const _gps=navigator.getGamepads?navigator.getGame
 let saber=null,swoosh=null,sbLight=null;const sbFx=[];
 const SHARED_RES=new Set();const _SG={};const sharedGeo=(k,f)=>_SG[k]||(_SG[k]=f(),SHARED_RES.add(_SG[k]),_SG[k]);const disp=g=>g.traverse(o=>{if(o.geometry&&!SHARED_RES.has(o.geometry))o.geometry.dispose();if(o.material&&o.material!==PM&&o.material!==PMo&&o.material!==TRM&&!SHARED_RES.has(o.material))o.material.dispose()});
 function buildSaber(){
- const g=new THREE.Group(),steel=new THREE.MeshStandardMaterial({color:0x334155,metalness:.9,roughness:.3}),hilt=new THREE.Mesh(new THREE.BoxGeometry(.032,.28,.042),steel);
+ const g=new THREE.Group(),steel=new THREE.MeshStandardMaterial({color:0x334155,metalness:.9,roughness:.3,envMapIntensity:.65}),hilt=new THREE.Mesh(new THREE.BoxGeometry(.032,.28,.042),steel);
  const guard=new THREE.Mesh(new THREE.BoxGeometry(.09,.018,.11),steel);guard.position.y=.15;hilt.add(guard);
- const bl=new THREE.Mesh(new THREE.BoxGeometry(.01,1.02,.055),new THREE.MeshStandardMaterial({color:0x94a3b8,metalness:.95,roughness:.18,emissive:0x164e63}));bl.position.y=.67;
+ const bl=new THREE.Mesh(new THREE.BoxGeometry(.01,1.02,.055),new THREE.MeshStandardMaterial({color:0x94a3b8,metalness:.95,roughness:.18,emissive:0x164e63,envMapIntensity:.75}));bl.position.y=.67;
  const gl=new THREE.Mesh(new THREE.BoxGeometry(.014,1.02,.016),new THREE.MeshBasicMaterial({color:0x22d3ee,transparent:true,opacity:.3,depthWrite:false}));gl.position.set(0,.67,-.032);
  g.add(hilt,bl,gl);g.userData.glow=gl;sbLight=new THREE.PointLight(0x22d3ee,0,7);sbLight.position.y=.6;g.add(sbLight);camera.add(g);
  swoosh=new THREE.Mesh(new THREE.RingGeometry(.5,1,28,1,0,1.9),new THREE.MeshBasicMaterial({color:0x67e8f9,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));swoosh.position.set(0,-.1,-1.4);camera.add(swoosh);
@@ -3017,7 +3017,7 @@ setInterval(()=>{const e=$('rdh');if(!started||isLab){e.hidden=true;return}e.hid
  const _rh=(team&&Array.isArray(G.hist)&&G.hist.length)?'<div id="rhist">'+G.hist.map(v=>'<i class="rh-dot '+(v===0?'a':v===1?'b':'d')+'"></i>').join('')+'</div>':'';
  if(G.m==='roam'){const meP=players[myId]||{k:0,d:0};domHtml('rdh','🌍 OPEN WORLD<span style="color:#2dd4bf"> KILL '+meP.k+'</span> / DEATH '+meP.d+'<small>'+(questLine(isHost?questSummary():G.qs)||'自由探索 ／ 復活あり ／ 途中参加OK ／ 中央プラザはCPUの学習場所')+'</small>');return}domHtml('rdh',(team?'<span style="color:#22d3ee">A '+s(0)+'</span> : <span style="color:#fb923c">'+s(1)+' B</span>':'YOU '+s(myId)+' / '+G.win)+pips+_rh+'<small>ROUND '+G.rd+' ／ '+ph+(team?' ／ あなた TEAM '+'AB'[(players[myId]||{}).tm|0]+' ／ 先取'+G.win:' ／ 先取'+G.win)+'</small>')},200);
 const rks=[],grs=[],PMo=new THREE.MeshBasicMaterial({color:0xfb923c});let SG=null,smLine=null,smDot=null,smAim=false;
-function mkGun(a){const g=new THREE.Group();for(const[w,h,d,x,y,z,c]of a){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,metalness:.8,roughness:.35}));if(c!==0xfb923c){m.material.bumpMap=getCarbonTex();m.material.bumpScale=.005}m.position.set(x,y,z);g.add(m)}g.visible=false;camera.add(g);return g}
+function mkGun(a){const g=new THREE.Group();for(const[w,h,d,x,y,z,c]of a){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,metalness:.8,roughness:.35,envMapIntensity:c===0xfb923c?.35:.5}));if(c!==0xfb923c){m.material.bumpMap=getCarbonTex();m.material.bumpScale=.005}m.position.set(x,y,z);g.add(m)}g.visible=false;camera.add(g);return g}
 function weaponView(){if(!SG)SG={sn:mkGun([[.05,.07,.9,0,0,-.35,0x1e293b],[.025,.025,.7,0,.01,-1,0x0f172a],[.045,.045,.28,0,.07,-.3,0x475569],[.05,.1,.3,0,-.03,.25,0x1e293b],[.04,.12,.05,0,-.1,0,0x0f172a]]),rk:mkGun([[.13,.13,.95,0,0,-.3,0x4d5b4a],[.19,.19,.1,0,0,-.8,0x334155],[.17,.17,.12,0,0,.2,0x334155],[.03,.06,.12,0,.1,-.2,0x0f172a],[.04,.12,.05,0,-.12,-.1,0x0f172a],[.07,.07,.2,0,0,-.88,0xfb923c]])};
  const sp=me.sp,sc=sp==='sn'&&mouseR&&!OS.on&&me.hp>0;gun.visible=!OS.on&&!sp;SG.sn.visible=sp==='sn'&&!OS.on&&!sc;SG.rk.visible=sp==='rk'&&!OS.on;
  const g=SG[sp];if(g){g.position.set(.25+Math.cos(me.bob)*.008,-.24+Math.abs(Math.sin(me.bob))*.012,-.7+me.flash*.12);g.rotation.x=me.flash*.12;if(sp==='rk')g.position.set(.3,-.2,-.6+me.flash*.1)}
@@ -3500,7 +3500,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.72 起動！ 空の太陽が昼夜と連動し、オープンワールド専用テーマを追加しました。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.73 起動！ 武器の金属反射をキャラ本体の質感に合わせて整えました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
