@@ -504,14 +504,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.81</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.82</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.81</span></div>
- <h1>CYBER ARENA <small>— v4.81 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.82</span></div>
+ <h1>CYBER ARENA <small>— v4.82 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -1373,7 +1373,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.81';
+const VER='4.82';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1754,19 +1754,19 @@ function roamTick(){G.t+=.2;const now=Date.now();
    if(done){const rw=[25,35,50][q.stage-1]||25;tp.ug=Math.min(100,(tp.ug||0)+rw);
     if(qb){botRel(qb,tp.name,[.2,.25,.35][q.stage-1]||.2);botMemAdd(qb,'helped',tp.name);const _L=botLearnOf(qb);_L.mood=clamp(_L.mood+([.1,.15,.2][q.stage-1]||.1),-1,1)}
     if(q.stage<3&&qb&&qb.hp>0){const nq=roamQuestStart(qb,q.pid,q.stage+1,q.k);
-     botSay(qb,null,{prob:1,cd:0,reply:true,text:'やった、ありがとう！ご褒美にULTゲージ+'+rw+'%ね。ついでにもう1つお願い。'+nq.txt});
+     botSay(qb,null,{prob:1,cd:0,reply:true,text:'ありがとうw ご褒美ULTゲージ+'+rw+'%ね ついでにもう1つお願い '+nq.txt});
      roamAnnounce('クエスト達成（'+q.stage+'/3）！ ULTゲージ+'+rw+'%');
      roamAnnounce('連続依頼（'+nq.stage+'/3）: '+nq.txt+'（'+nq.limTxt+'）')}
     else{G.quest=null;
-     if(qb&&qb.hp>0)botSay(qb,null,{prob:1,cd:0,reply:true,text:q.stage>=3?'全部こなしてくれた！ありがとう、ご褒美にULTゲージ+'+rw+'%ね':'やった、ありがとう！ご褒美にULTゲージ+'+rw+'%ね'});
+     if(qb&&qb.hp>0)botSay(qb,null,{prob:1,cd:0,reply:true,text:q.stage>=3?'全部ありがとうw ご褒美ULTゲージ+'+rw+'%ね':'ありがとうw ご褒美ULTゲージ+'+rw+'%ね'});
      roamAnnounce(q.stage>=3?'連続依頼コンプリート！ ULTゲージ+'+rw+'%':'クエスト達成（'+q.stage+'/3）！ ULTゲージ+'+rw+'%')}}
-   else if(failed){G.quest=null;roamAnnounce('クエスト失敗…倒れてしまった');if(qb&&qb.hp>0)botSay(qb,null,{prob:1,cd:0,reply:true,text:'あちゃー、また挑戦してね'})}
-   else if(now>q.until){G.quest=null;roamAnnounce('クエスト時間切れ');if(qb&&qb.hp>0)botSay(qb,null,{prob:1,cd:0,reply:true,text:'お願い、また今度でいいよ'})}}}
+   else if(failed){G.quest=null;roamAnnounce('クエスト失敗…倒れてしまった');if(qb&&qb.hp>0)botSay(qb,null,{prob:1,cd:0,reply:true,text:'ドンマイ また挑戦してね'})}
+   else if(now>q.until){G.quest=null;roamAnnounce('クエスト時間切れ');if(qb&&qb.hp>0)botSay(qb,null,{prob:1,cd:0,reply:true,text:'時間切れか また今度ね'})}}}
  if(isHost){if(!G.evAt)G.evAt=now+40000;
   if(now>=G.evAt){G.evAt=now+75000+Math.random()*45000;const bots=Object.values(players).filter(q=>q.bot&&q.hp>0);const ev=Math.random();
    if(ev<.3&&!OD_ORB.active){const oy=groundAt(0,0,10)+1.6;spawnOrb(0,oy,0);toAll({t:'orb_sp',x:0,y:f2(oy),z:0});roamAnnounce('イベント: 中央プラザにオーバーコア出現！争奪戦スタート');bots.forEach(b=>{if(Math.random()<.7){b.intent='orb';b.intentT=performance.now()/1000+18}})}
    else if(ev<.55){roamAnnounce('イベント: 中央プラザで的当て大会！CPUが練習に集まります');bots.forEach(b=>{if(Math.random()<.75){b.intent='train';b.intentT=performance.now()/1000+22}})}
-   else if(ev<.8&&bots.length>=2){const a=bots[Math.random()*bots.length|0];let b=bots[Math.random()*bots.length|0];if(b===a)b=bots[(bots.indexOf(a)+1)%bots.length];roamAnnounce('イベント: ライバル対決 '+a.name+' vs '+b.name+'！');[a,b].forEach((q,i)=>{const o=i? a:b;q.intent='hunt';q.intentT=performance.now()/1000+20;q.investigate=[o.x,o.z];q.lastSeen=[o.x,o.z];q.lastSeenT=performance.now()/1000});botSay(a,null,{prob:1,cd:6000,text:b.name+'、勝負だ！',delay:800});botSay(b,null,{prob:1,cd:0,reply:true,text:'受けて立つ、'+a.name+'！',delay:2400})}
+   else if(ev<.8&&bots.length>=2){const a=bots[Math.random()*bots.length|0];let b=bots[Math.random()*bots.length|0];if(b===a)b=bots[(bots.indexOf(a)+1)%bots.length];roamAnnounce('イベント: ライバル対決 '+a.name+' vs '+b.name+'！');[a,b].forEach((q,i)=>{const o=i? a:b;q.intent='hunt';q.intentT=performance.now()/1000+20;q.investigate=[o.x,o.z];q.lastSeen=[o.x,o.z];q.lastSeenT=performance.now()/1000});botSay(a,null,{prob:1,cd:6000,text:b.name+' 勝負だw',delay:800});botSay(b,null,{prob:1,cd:0,reply:true,text:'受けて立つw '+a.name,delay:2400})}
    else{roamAnnounce('イベント: 補給タイム！展望タワーと市場通りのチェストが狙い目');bots.forEach(b=>{if(Math.random()<.6){b.intent='loot';b.intentT=performance.now()/1000+18}})}}}
  for(const p of Object.values(players))if(p.hp<=0&&p.respawnAt&&now>=p.respawnAt)respawnPlayer(p);
  for(const c of chests)if(c.o&&Math.random()<.004){c.o=0;c.m.visible=true}
@@ -3517,7 +3517,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.81 起動！ CPUの会話がネットFPSっぽい短い口語になりました。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.82 起動！ OWの日常会話もネットFPSっぽい短い口語になりました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
@@ -3788,16 +3788,16 @@ const BOT_LINES={
  helpReply:['今行くw 待っててね','カバー入るからねw','待ってて 向かうよ'],idle:['敵どこだw 索敵中だよ','索敵続けるからねw','足音を聞いてるよ','この辺は静かだねw'],
  intent_hunt:['前に出るw 行くぞ','攻めるよw 前へ行く'],intent_loot:['チェスト取りに行くw','補給してくるからね'],
  intent_support:['味方に付くからねw','カバーに回るからね'],intent_hold:['ここで待つからねw','角度を取るからね'],
- intent_rotate:['反対側へ回るからね','裏取りに行くからね'],intent_orb:['オーバーコア行くよw','中央を取るからねw'],intent_train:['中央で練習してくる','的当てを練習するよ','練習しに行くからね'],trainDone:['練習の成果を見せるw','少し上手くなったよ','練習終わったw 行くよ'],
+ intent_rotate:['反対側へ回るからね','裏取りに行くからね'],intent_orb:['オーバーコア行くよw','中央を取るからねw'],intent_train:['中央で練習してくるw','的当てを練習するよ','練習しに行くからね'],trainDone:['練習の成果を見せるw','少し上手くなったよ','練習終わったw 行くよ'],
  spotted:['敵発見w いたよ','いたw 接触したよ','接触したw 敵だよ'],
- roam_kill:['やった、もらった！','ふふ、練習の成果','ごめんね、次は逃げて'],roam_death:['あーやられた！復活したらリベンジ','今のは覚えた…','次は負けないからなー'],
- roam_low:['ちょっと休憩したい…','回復探してくる','無理はしない、引くね'],roam_idle:['今日は平和だなあ','散歩日和だ','中央で練習でもしようかな','誰かいないかなー'],
- roam_greet:['やあ！散歩中？','お、こんにちは！','中央プラザで練習してたんだ','一緒に回る？'],roam_round:['自由に回るぞー','まず中央で練習してから出かけよう','今日もネオンが眩しい'],
- roam_intent_hunt:['ちょっと相手探してくる','誰か戦ってくれないかな'],roam_intent_support:['近くにいるよ','一緒に回ろう'],roam_intent_hold:['ここで休憩中','景色いいなあ、少し休む'],
- roam_intent_rotate:['反対側も見てくる','散歩してくるね'],roam_intent_loot:['何か落ちてないかな','補給探しの旅に出る'],roam_spotted:['あ、いた！','見つけた！'],roam_item:['お、いい物！','拾った、ラッキー'],
+ roam_kill:['もらったw 練習通り','やったw 当てたよ','ごめんね 次逃げて'],roam_death:['やられたw リベンジする','今のは覚えたよ','次は勝つからね'],
+ roam_low:['休憩したいかも','回復探してくる','引くね 無理しない'],roam_idle:['平和すぎw 今日は','散歩日和だね','中央で練習しよう','ぶらぶらしてる'],
+ roam_greet:['やあ 散歩中なの','こんにちはw 元気','中央プラザで練習してた','一緒に回るw'],roam_round:['自由に回るぞw','中央で練習してから行く','ネオン眩しいねw'],
+ roam_intent_hunt:['相手探してくる','誰か戦おうよw'],roam_intent_support:['近くにいるよ','一緒に回ろうw'],roam_intent_hold:['ここで休憩中','景色いいw 休むね'],
+ roam_intent_rotate:['反対側も見てくる','散歩してくるね'],roam_intent_loot:['何か落ちてないw','補給探してくる'],roam_spotted:['いたw 見つけた','見つけたよw'],roam_item:['いい物拾ったw','拾った ラッキー'],
  chatGeneric:['うんうんw 聞いてるよ','へえ そうなんだね','なるほどだねw','聞いてるよ 続けてね','それでそれでw 続きは'],chatQuestion:['うーん どうだろうね','たぶん大丈夫だと思う','今のところ順調だよ'],
  followReply:['いいよ ついて行くから','任せて そばにいるから','行く行く 待っててね'],duelReply:['いいね 勝負しようw','受けて立つw 行くぞ','中央プラザで待ってる'],
- peaceReply:['了解 撃たないからね','平和にいこうねw','わかった 練習に戻るね'],trainReply:['一緒に練習しよ 中央プラザ集合','いいね 的当てしようね'],roam_ult:['ここで決めるよ！','全力で行く！'],roam_intent_rest:['ちょっと家で休んでくる','疲れた、帰って回復する'],intent_rest:['少し休むからねw'],roam_intent_orb:['オーバーコア見に行く','中央の光、気になるな'],roam_parry:['読めてた！','その弾、返すね']};
+ peaceReply:['了解 撃たないからね','平和にいこうねw','わかった 練習に戻るね'],trainReply:['一緒に練習しよ 中央プラザ集合','いいね 的当てしようねw'],roam_ult:['ここで決めるよw','全力で行くぞ'],roam_intent_rest:['家で休むねw','疲れた 家帰るね'],intent_rest:['少し休むからねw'],roam_intent_orb:['オーバーコア見に行く','中央の光気になるw'],roam_parry:['読めてたw 返した','その弾返すね']};
 const BOT_MODES=['push','kite','flank','hold','peek','strafe'];
 const BOT_MODE_JP={push:'突撃',kite:'距離維持',flank:'側面',hold:'定点',peek:'ピーク',strafe:'ストレイフ'};
 // ---- CPU個体別学習（ホスト端末のlocalStorageに保存） ----
@@ -3850,7 +3850,7 @@ const BOT_HOME={'レイジ':[-30,58],'ノヴァ':[30,58],'カイト':[-34,-58],'
 function botHome(a){return BOT_HOME[a.name]||[0,66]}
 function botRel(a,name,delta){if(!a||!a.bot||!name||name===a.name)return 0;const L=botLearnOf(a);if(delta)L.rel[name]=clamp((+L.rel[name]||0)+delta,-1,1);return +L.rel[name]||0}
 function botMemAdd(a,k,n){if(!a||!a.bot||!n)return;const L=botLearnOf(a);L.mem.push({k,n});if(L.mem.length>8)L.mem.splice(0,L.mem.length-8)}
-function botMemoryLine(a){const L=botLearnOf(a);if(!L.mem.length)return null;const m=L.mem[Math.random()*L.mem.length|0],P=botPers(a);if(m.k==='killedBy')return P.compete>.7?m.n+'には次勝つw':m.n+'にやられた 悔しい';if(m.k==='killed')return m.n+'と戦うの楽しかった';if(m.k==='helped')return m.n+' この前ありがと';if(m.k==='followed')return m.n+'と回ったの楽しかった';if(m.k==='peace')return m.n+'とは平和でいこ';return null}
+function botMemoryLine(a){const L=botLearnOf(a);if(!L.mem.length)return null;const m=L.mem[Math.random()*L.mem.length|0],P=botPers(a);if(m.k==='killedBy')return P.compete>.7?m.n+'には次勝つw':m.n+'にやられた 悔しい';if(m.k==='killed')return m.n+'と戦うの楽しかったw';if(m.k==='helped')return m.n+' この前ありがと';if(m.k==='followed')return m.n+'と回ったの楽しかったw';if(m.k==='peace')return m.n+'とは平和でいこ';return null}
 function botMoodWord(a){const m=botLearnOf(a).mood;return m>.4?'上機嫌':m<-.4?'不機嫌':'平常'}
 // ---- v4.45: CPU会話の短期文脈・否定ガード・個性シグネチャ/トーン（メモリ内のみ、保存形式不変） ----
 const _botCtx=new Map(),_botCtxLast=new Map();
@@ -3859,7 +3859,7 @@ const BOT_TONE={short:{affirm:'そうだなw',ack:'了解',reason:'そういう�
 function botToneKey(a){const P=botPers(a);return P.talk<=.35?'short':P.kind>=.65?'kind':P.curio>=.75?'curio':P.compete>=.8?'compete':'normal'}
 function botToneLine(a,cat){return (BOT_TONE[botToneKey(a)]||BOT_TONE.normal)[cat]||BOT_TONE.normal.ack}
 function botBusy(a){return !!(a&&(a.vis||a.hp/(a.mhp||100)<.35))}
-function botMemoryLineFor(a,name){if(!a||!name)return null;const L=botLearnOf(a);for(let i=L.mem.length-1;i>=0;i--){const m=L.mem[i];if(!m||m.n!==name)continue;const P=botPers(a);if(m.k==='killedBy')return P.compete>.7?name+'には次勝つw':name+'にやられた 悔しい';if(m.k==='killed')return name+'と戦うの楽しかった';if(m.k==='helped')return name+' この前ありがと';if(m.k==='followed')return name+'と回ったの楽しかった';if(m.k==='peace')return name+'とは平和でいこ'}return null}
+function botMemoryLineFor(a,name){if(!a||!name)return null;const L=botLearnOf(a);for(let i=L.mem.length-1;i>=0;i--){const m=L.mem[i];if(!m||m.n!==name)continue;const P=botPers(a);if(m.k==='killedBy')return P.compete>.7?name+'には次勝つw':name+'にやられた 悔しい';if(m.k==='killed')return name+'と戦うの楽しかったw';if(m.k==='helped')return name+' この前ありがと';if(m.k==='followed')return name+'と回ったの楽しかったw';if(m.k==='peace')return name+'とは平和でいこ'}return null}
 function botNegAfter(s,end){const seg=s.slice(end,end+12).split(/[、。！？!?]/)[0].slice(0,10);return /^(ない|いない|じゃない|ではない|わけじゃない|んじゃない)/.test(seg)||/じゃない|ではない|わけじゃない|んじゃない|ていない|てない|いらない|要らない|不要|しない|しません|するな|行かない|来ない|ほしくない|たくない|なくていい|くれなくて/.test(seg)}
 function botIntentPos(s,re,last){const g=new RegExp(re.source,'g');let m,pos=-1;while((m=g.exec(s))){if(!botNegAfter(s,m.index+m[0].length)){pos=m.index;if(!last)break}if(!m[0].length)g.lastIndex++}return pos}
 function botNegated(s,re){const g=new RegExp(re.source,'g');let m,neg=false;while((m=g.exec(s))){if(botNegAfter(s,m.index+m[0].length))neg=true;else return false;if(!m[0].length)g.lastIndex++}return neg}
@@ -4009,13 +4009,13 @@ function botChatPair(a,all,t){const now=Date.now();if(now-_botPairAt<18000)retur
  const near=all.filter(q=>q.bot&&q!==a&&q.hp>0&&Math.hypot(q.x-a.x,q.z-a.z)<20).sort((p,q)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(q.x-a.x,q.z-a.z))[0];if(!near)return;
  _botPairAt=now;const rel=botRel(a,near.name,0),P=botPers(a),mood=botLearnOf(a).mood;
  let l1,l2;
- if(rel<-.3){l1=near.name+' 次は勝つw';l2='へー やってみな'}
- else if(rel>.3){l1=near.name+' 一緒に中央行こ';l2='いいよ ついて行く'}
+ if(rel<-.3){l1=near.name+' 次は勝つw';l2='へーw やってみな'}
+ else if(rel>.3){l1=near.name+' 一緒に中央行こw';l2='いいよ ついて行く'}
  else if(mood<-.4){l1=near.name+' 今日調子悪いかも';l2='無理しないで 休も'}
- else if(a.intent==='train'){l1=near.name+' 練習付き合って';l2='いいよ 的当て勝負ね'}
+ else if(a.intent==='train'){l1=near.name+' 練習付き合ってw';l2='いいよ 的当て勝負ね'}
  else if(a.intent==='loot'){l1=near.name+' いいチェスト知らない';l2='展望タワーの上がおすすめ'}
- else if(P.curio>.75){l1=near.name+' あっち何かありそう';l2='気になる 見に行こう'}
- else{l1=near.name+' 今日は平和だね';l2='うん 散歩日和だ'}
+ else if(P.curio>.75){l1=near.name+' あっち何かありそう';l2='気になるw 見に行こう'}
+ else{l1=near.name+' 今日平和だねw';l2='うん 散歩日和だね'}
  l2=botPairReply(near,l2,rel);
  if(botSay(a,null,{prob:1,cd:9000,text:l1})){botSay(near,null,{prob:1,cd:0,reply:true,text:l2,delay:2100+Math.random()*1300});botRel(a,near.name,.03);botRel(near,a.name,.03)}}
 // 学習した重みで戦法モードを選ぶ（探索も少し混ぜて学び続ける）
@@ -4169,8 +4169,8 @@ function botChatReact(sender,text){
  if(questPos>=0){topic='quest';
   if(G.quest){const q=G.quest;bot=bots.find(p=>p.name===q.bot)||allyPick();if(bot){opts.text=questText(bot);opts.variants=['「'+q.txt+'」途中 '+q.stage+'/3']}}
   else{bot=allyPick();if(bot){const _q=roamQuestStart(bot,sender.id!=null?sender.id:0,1,null);
-   opts.text='お願いがあるの。'+_q.txt+'。できたらご褒美あげる。続けて3つこなしてくれたら豪華だよ';
-   opts.variants=['お願い！'+_q.txt+'。できたらご褒美あげるよ'];
+   opts.text='お願いあるんだけど '+_q.txt+' できたらご褒美あげる 3つ全部で豪華だよ';
+   opts.variants=['お願いw '+_q.txt+' できたらご褒美あげるよ'];
    roamAnnounce('クエスト受注（1/3）: '+_q.txt+'（'+_q.limTxt+'）')}}}
  else if(helpPos>=0){topic='help';if(namedFoe)refuse(namedFoe);else{bot=allyPick(false);kind='helpReply';opts.team=true;
   if(bot){bot.helpPt={x:sender.x,z:sender.z,y:sender.y||0,until:performance.now()/1000+7};bot.intent='support';bot.intentT=performance.now()/1000+7}}}
@@ -4400,7 +4400,7 @@ function botTick(){const now=performance.now(),dt=Math.min(.1,(now-botT)/1000),t
   if(a.greetT&&t>a.greetT){a.greetT=0;botSay(a,'round',{prob:.45,cd:20000})}
   if(t>(a.visT||0)){a.visT=t+.16;const seen=d<55&&sees(a,e);a.vis=seen&&d<45;
    if(seen){a.lastSeen=[e.x,e.z];a.lastSeenY=e.y||0;a.lastSeenT=t;a.investigate=null;
-    if(!a.wasVis&&t-(a.spottedChatT||0)>20){a.spottedChatT=t;if(G.m==='roam'&&e.id<100&&d<17)botSay(a,'roam_greet',{prob:.55,cd:45000});else botSay(a,'spotted',{team:true,prob:.4,cd:15000,text:(G.m==='roam'?'あ、':'敵発見、')+botAreaName(e.x,e.z,a.tm)+(G.m==='roam'?'で見つけた！':'！')})}}
+    if(!a.wasVis&&t-(a.spottedChatT||0)>20){a.spottedChatT=t;if(G.m==='roam'&&e.id<100&&d<17)botSay(a,'roam_greet',{prob:.55,cd:45000});else botSay(a,'spotted',{team:true,prob:.4,cd:15000,text:(G.m==='roam'?'いたw ':'敵発見、')+botAreaName(e.x,e.z,a.tm)+(G.m==='roam'?'で見つけた':'！')})}}
    if(bw==='tri'&&a.wasVis&&!seen)a.burstLeft=3;a.wasVis=seen}
   if(t>a.think){a.think=t+.5+Math.random()*.3;botTrySkill(a,e,d,all)}
 
