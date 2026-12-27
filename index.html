@@ -504,14 +504,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.85</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.86</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.85</span></div>
- <h1>CYBER ARENA <small>— v4.85 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.86</span></div>
+ <h1>CYBER ARENA <small>— v4.86 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -979,7 +979,7 @@ let CYBER_ENV=null;
 const _SCULPT={};
 function _lathe(k,pts,seg){if(_SCULPT[k])return _SCULPT[k];const v=pts.map(([r,y])=>new THREE.Vector2(r,y));const g=new THREE.LatheGeometry(v,seg||16);if(typeof SHARED_RES!=='undefined')SHARED_RES.add(g);return _SCULPT[k]=g}
 function buildLook(ch,pid){ch=chFix(ch);const col=CH_COL[ch.c],cc=new THREE.Color(col),cls=ACT[ch.s]?ch.s:'tank',fin=ch.f|0,
- wide=cls==='tank'?1.14:cls==='assassin'?.9:1,
+ wide=cls==='tank'?1.2:cls==='assassin'?.84:cls==='support'?1.02:.96,
  std=(c,r,mt,ei)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:mt||0,envMapIntensity:ei===undefined?.38:ei}),
  baseEm=fin===2?.3:.04,
  m=new THREE.MeshStandardMaterial({color:cc.clone().multiplyScalar(.72),emissive:col,emissiveIntensity:baseEm,roughness:fin===1?.38:.82,metalness:fin===1?.25:0,envMapIntensity:[.38,.65,.45,.35][fin]}),
@@ -998,26 +998,26 @@ function buildLook(ch,pid){ch=chFix(ch);const col=CH_COL[ch.c],cc=new THREE.Colo
  const csh=P(g,new THREE.PlaneGeometry(1.1,1.1),new THREE.MeshBasicMaterial({map:getContactShadow(),transparent:true,opacity:.45,depthWrite:false}),0,.018,0);csh.rotation.x=-Math.PI/2;csh.renderOrder=-1; // v4.84: 接地影は透明物の最下層（チームリング等を上に描く）
  const hip=rigJoint(g,0,.92,0),tor=rigJoint(hip,0,0,0);
  P(hip,S(.17),pants,0,-.02,0,1.08*wide,.72,.8);
- P(hip,C(.172,.172,.055,20),boot,0,.055,0,1.04*wide,1,.76);P(hip,B(.07,.045,.02),metal,0,.055,-.136);
+ P(hip,C(.172,.172,.055,20),boot,0,.055,0,1.04*wide,1,.76);P(hip,B(.07,.045,.02),metal,0,.055,-.14);
  // 胴体（ジャケット＋ベスト）
- const torso=_lathe('h_tor',[[.01,.04],[.165,.06],[.158,.2],[.19,.36],[.235,.5],[.232,.6],[.17,.68],[.07,.72],[.01,.72]],24);
- P(tor,torso,m,0,0,0,1.12*wide,1,.72);
- const vg=_lathe('h_vest',[[.166,.2],[.198,.36],[.244,.5],[.238,.58],[.19,.64]],24);
- P(tor,vg,vest,0,0,0,1.13*wide,1,.75).material.side=THREE.DoubleSide;
- P(tor,B(.014,.42,.012),metal,0,.41,-.172);
- [-1,1].forEach(s=>{P(tor,B(.1,.09,.045),vest,s*.11*wide,.29,-.15);P(tor,B(.035,.2,.02),boot,s*.12*wide,.6,-.155).rotation.x=.3});
- P(tor,B(.05,.03,.01),gw,.12*wide,.53,-.18);
- let espRing=null,espRing2=null;
+ const torso=_lathe('h_tor',[[.01,.04],[.155,.06],[.145,.2],[.185,.36],[.25,.5],[.245,.6],[.175,.68],[.07,.72],[.01,.72]],24);
+ P(tor,torso,m,0,0,0,1.08*wide,1,.78);
+ const vg=_lathe('h_vest',[[.152,.2],[.192,.36],[.257,.5],[.251,.58],[.196,.64]],24);
+ P(tor,vg,vest,0,0,0,1.09*wide,1,.79).material.side=THREE.DoubleSide;
+ P(tor,B(.014,.42,.012),metal,0,.41,-.174);
+ [-1,1].forEach(s=>{P(tor,B(.1,.09,.045),vest,s*.11*wide,.29,-.15);P(tor,B(.035,.2,.02),boot,s*.12*wide,.6,-.185).rotation.x=.3});
+ P(tor,B(.05,.03,.01),gw,.12*wide,.53,-.205);
+ let espRing=null,espRing2=null,tail=null,pony=null,halo=null,haloY=.5;
  const MOF=ch.h===5,flM=std(0xfff6e8,.95,0,.3),pkM=std(0xffb7c9,.7,0,.4),crmM=std(0xffe9c9,.95,0,.3);
- if(cls==='support'){P(tor,B(.28,.34,.14),vest,0,.45,.21);P(tor,B(.11,.035,.01),gw,0,.47,.285);P(tor,B(.035,.11,.01),gw,0,.47,.285)}
- else if(cls==='tank'){P(tor,B(.34,.24,.05),vest,0,.48,.17)}
- else if(cls==='assassin'){const k=P(tor,B(.035,.46,.03),metal,.04,.45,.19);k.rotation.z=.7}
- else{espRing=P(tor,new THREE.TorusGeometry(.38,.007,8,40),gw,0,.6,.24);espRing.rotation.x=.5}
+ if(cls==='support'){P(tor,B(.32,.38,.15),vest,0,.45,.215);P(tor,B(.11,.035,.01),gw,0,.47,.295);P(tor,B(.035,.11,.01),gw,0,.47,.295)}
+ else if(cls==='tank'){P(tor,B(.38,.24,.05),vest,0,.48,.17)}
+ else if(cls==='assassin'){const k=P(tor,B(.04,.52,.035),metal,.04,.45,.19);k.rotation.z=.7}
+ else{espRing=P(tor,new THREE.TorusGeometry(.42,.008,8,40),gw,0,.52,.18);espRing.rotation.x=.5}
  // 首と顔
  P(tor,C(.062,.072,.13),skin,0,.73,0);
  P(tor,new THREE.TorusGeometry(.085,.028,10,24),m,0,.71,0).rotation.x=Math.PI/2;
- const hd=rigJoint(tor,0,.695,0);
- P(hd,S(.15),skin,0,.205,0,.94,1.1,.98);
+ const hd=rigJoint(tor,0,.655,0);
+ P(hd,S(.15),skin,0,.205,0,.98,1.08,1);
  P(hd,S(.1),skin,0,.13,-.035,1.05,.75,1);
  [-1,1].forEach(s=>{
   P(hd,S(.027),white,s*.052,.215,-.132,1.15,.7,.5);P(hd,S(.013),iris,s*.052,.215,-.147,1,1,.5);
@@ -1028,75 +1028,126 @@ function buildLook(ch,pid){ch=chFix(ch);const col=CH_COL[ch.c],cc=new THREE.Colo
  const cap=(r,t,mat,y)=>{const o=P(hd,new THREE.SphereGeometry(r,24,14,0,Math.PI*2,0,t),mat,0,y,.008);o.rotation.x=.38;return o};
  if(ch.h===5){const fl=std(0xfff6e8,.95,0,.3),pk=std(0xffb7c9,.7,0,.4);
   P(hd,S(.195),fl,0,.21,0,1.05,1,1);P(hd,S(.13),fl,0,.1,-.06,1.15,.8,.9);
-  [-1,1].forEach(sd=>{const ear=P(hd,new THREE.ConeGeometry(.075,.17,12),fl,sd*.13,.42,0);ear.rotation.z=-sd*.28;
-   const inn=P(hd,new THREE.ConeGeometry(.04,.1,10),pk,sd*.125,.415,-.035);inn.rotation.z=-sd*.28;
+  [-1,1].forEach(sd=>{const ear=P(hd,new THREE.ConeGeometry(.08,.18,12),fl,sd*.14,.42,0);ear.rotation.z=-sd*.34;
+   const inn=P(hd,new THREE.ConeGeometry(.045,.11,10),pk,sd*.135,.415,-.035);inn.rotation.z=-sd*.34;
    P(hd,S(.045),fl,sd*.19,.14,0,.6,1,.8);
    P(hd,S(.034),white,sd*.07,.23,-.175,1,1.25,.45);P(hd,S(.019),iris,sd*.07,.23,-.2,1,1.2,.4);P(hd,S(.007),white,sd*.062,.248,-.212);
    P(hd,S(.028),pk,sd*.125,.155,-.165,1.2,.7,.4)});
   P(hd,S(.02),pk,0,.17,-.205,1.2,.75,.6);P(hd,B(.05,.01,.01),lip,0,.125,-.195);
-  P(tor,S(.09),fl,0,.18,.24,1,1.4,1);P(tor,S(.07),fl,0,.38,.3,1,1.3,1);P(tor,S(.055),pk,0,.56,.3);
+  tail=rigJoint(tor,0,.16,.21);P(tail,S(.104),fl,0,.02,.03,1,1.4,1);P(tail,S(.081),fl,0,.22,.08,1,1.3,1);P(tail,S(.063),pk,0,.40,.08);
   P(tor,S(.045),pk,-.09*wide,.42,-.185,.8,1,.4);[-1,0,1].forEach(i=>P(tor,S(.02),pk,-.09*wide+i*.035,.485,-.185,.8,1,.4));
   P(tor,S(.24),fl,0,.38,0,1.05*wide,1.25,.85);P(tor,S(.17),std(0xffffff,.95,0,.3),0,.34,-.1,1,1.3,.7);
-  P(tor,S(.05),pk,-.09*wide,.5,-.2,.8,1,.4);[-1,0,1].forEach(i=>P(tor,S(.022),pk,-.09*wide+i*.04,.565,-.2,.8,1,.4));
+  P(tor,S(.05),pk,-.09*wide,.5,-.21,.8,1,.4);[-1,0,1].forEach(i=>P(tor,S(.022),pk,-.09*wide+i*.04,.565,-.21,.8,1,.4));
   [-1,1].forEach(sd=>{P(hd,S(.07),fl,sd*.2,.22,.02,.55,1.1,.9);for(let i=0;i<3;i++){const w=P(hd,C(.003,.003,.16,6),std(0xd8cfc0,.6,0,.35),sd*.24,.16-i*.03,-.12);w.rotation.z=Math.PI/2+(i-1)*.18;w.rotation.y=sd*.35}})}
- else if(ch.h===4){cap(.176,Math.PI*.5,vest,.232);P(hd,new THREE.TorusGeometry(.171,.012,8,32),m,0,.245,.01).rotation.x=Math.PI/2+.2;[-1,1].forEach(s=>P(hd,B(.012,.15,.012),boot,s*.13,.15,-.04))}
- else if(ch.h===2){cap(.166,Math.PI*.47,m,.232);P(hd,C(.1,.1,.014,20),m,0,.292,-.14,1.1,1,.9).rotation.x=-.08;P(hd,S(.14),hair,0,.19,.035,1.04,.9,.9)}
- else{cap(.163,Math.PI*.56,hair,.222);P(hd,S(.135),hair,0,.215,.042,1.08,1,.95);
-  if(ch.h===1)for(let i=0;i<7;i++){const a=i/7*Math.PI*2,sp=P(hd,new THREE.ConeGeometry(.045,.13,8),hair,Math.cos(a)*.08,.38,Math.sin(a)*.08+.02);sp.rotation.set(Math.sin(a)*.6,0,-Math.cos(a)*.6)}
-  if(ch.h===3){P(hd,S(.065),hair,0,.27,.17);P(hd,C(.05,.012,.27),hair,0,.14,.21).rotation.x=-.3;P(hd,new THREE.TorusGeometry(.043,.012,8,16),gw,0,.25,.185)}}
+ else if(ch.h===4){cap(.185,Math.PI*.5,vest,.232);P(hd,new THREE.TorusGeometry(.18,.012,8,32),m,0,.245,.01).rotation.x=Math.PI/2+.2;[-1,1].forEach(s=>P(hd,B(.012,.15,.012),boot,s*.14,.15,-.04))}
+ else if(ch.h===2){cap(.178,Math.PI*.47,m,.232);P(hd,C(.115,.115,.014,20),m,0,.30,-.145,1.1,1,.9).rotation.x=-.08;P(hd,S(.15),hair,0,.19,.04,1.04,.9,.9)}
+ else{cap(.175,Math.PI*.56,hair,.222);P(hd,S(.15),hair,0,.215,.05,1.08,1,.95);
+  if(ch.h===1)for(let i=0;i<7;i++){const a=i/7*Math.PI*2,sp=P(hd,new THREE.ConeGeometry(.05,.16,8),hair,Math.cos(a)*.085,.39,Math.sin(a)*.085+.02);sp.rotation.set(Math.sin(a)*.6,0,-Math.cos(a)*.6)}
+  if(ch.h===3){pony=rigJoint(hd,0,.27,.16);P(pony,S(.07),hair,0,0,.01);P(pony,C(.06,.014,.34),hair,0,-.11,.06).rotation.x=-.3;P(pony,new THREE.TorusGeometry(.05,.013,8,16),gw,0,-.02,.025)}}
  if(ch.fi){const fm=new THREE.Mesh(new THREE.PlaneGeometry(.26,.28),new THREE.MeshBasicMaterial({map:faceTex(ch.fi),transparent:true}));fm.position.set(0,.19,-.168);fm.rotation.y=Math.PI;hd.add(fm)}
  if(ch.a===1){[-1,1].forEach(s=>P(hd,C(.042,.042,.035),boot,s*.163,.2,0).rotation.z=Math.PI/2);P(hd,B(.012,.012,.16),metal,-.165,.14,-.08);P(hd,S(.018),gw,-.155,.13,-.16)}
- if(ch.a===2){[-1,1].forEach(s=>P(hd,new THREE.TorusGeometry(.038,.009,8,20),metal,s*.052,.29,-.14));P(hd,B(.3,.022,.012),boot,0,.29,-.125)}
- if(ch.a===3){const r=P(hd,new THREE.TorusGeometry(.17,.012,8,32),gw,0,.52,0);r.rotation.x=Math.PI/2;hd.userData.halo=r}
+ if(ch.a===2){[-1,1].forEach(s=>P(hd,new THREE.TorusGeometry(.038,.009,8,20),metal,s*.052,.29,-.14));P(hd,B(.34,.022,.012),boot,0,.29,-.125)}
+ if(ch.a===3){haloY=MOF?.58:.5;halo=P(hd,new THREE.TorusGeometry(.17,.012,8,32),gw,0,haloY,0);halo.rotation.x=Math.PI/2}
  if(ch.a===4){P(tor,B(.3,.36,.16),m,0,.4,.25);P(tor,B(.22,.12,.05),vest,0,.34,.34)}
  // 腕
  const ua=_lathe('h_ua',[[.01,-.31],[.047,-.3],[.06,-.17],[.072,-.04],[.055,.04],[.01,.06]],16),
   fa=_lathe('h_fa',[[.01,-.28],[.033,-.27],[.045,-.16],[.055,-.05],[.046,.02],[.01,.03]],16);
- const arm=s=>{const sh=rigJoint(tor,s*.3*wide,.6,0);
-  P(sh,S(.082),m,-s*.012,0,0);P(sh,ua,MOF?crmM:m,0,0,0,wide,1,wide);P(sh,B(.01,.11,.07),gw,s*.071*wide,-.09,0);
-  const el=rigJoint(sh,0,-.31,0);P(el,S(.047),m,0,0,0);P(el,fa,MOF?flM:(cls==='assassin'?m:skin),0,0,0,wide,1,wide);
-  P(el,C(.04,.038,.055),boot,0,-.25,0);const hn=P(el,S(MOF?.068:.048),MOF?flM:skin,0,-.315,0,.85,1.15,1);if(MOF){P(el,S(.03),pkM,0,-.33,-.045,.9,1,.5);[-1,0,1].forEach(i=>P(el,S(.014),pkM,i*.032,-.285,-.05))}
+ const arm=s=>{const sh=rigJoint(tor,s*Math.min(.325,.3*wide),.6,0);
+  P(sh,S(.082),m,-s*.012,0,0,1.25,1.05,1.05);P(sh,ua,MOF?crmM:m,0,0,0,wide,1,wide);P(sh,B(.01,.11,.07),gw,s*.071*wide,-.09,0);
+  const el=rigJoint(sh,0,-.31,0);P(el,S(.05),m,0,0,0);P(el,fa,MOF?flM:(cls==='assassin'?m:skin),0,0,0,wide*1.08,1,wide*1.08);
+  P(el,C(.044,.042,.06),boot,0,-.25,0);const hn=P(el,S(MOF?.068:.056),MOF?flM:skin,0,-.315,0,.85,1.15,1);if(MOF){P(el,S(.03),pkM,0,-.33,-.045,.9,1,.5);[-1,0,1].forEach(i=>P(el,S(.014),pkM,i*.032,-.285,-.05))}
   return{sh,el,hn}},la=arm(-1),ra=arm(1);
  const gun=rigJoint(ra.el,0,-.315,0);
- P(gun,B(.065,.09,.42),boot,0,.01,-.18);P(gun,B(.045,.03,.3),metal,0,.068,-.19);P(gun,B(.04,.13,.07),boot,0,-.075,-.12).rotation.x=-.22;
- P(gun,B(.055,.085,.17),vest,0,-.005,.1);P(gun,C(.018,.02,.22,10),metal,0,.015,-.48).rotation.x=Math.PI/2;P(gun,B(.03,.04,.08),boot,0,.1,-.14);P(gun,B(.02,.02,.2),gw,.028,.02,-.22);
+ P(gun,B(.075,.104,.44),boot,0,.01,-.19);P(gun,B(.052,.035,.32),metal,0,.078,-.2);P(gun,B(.046,.15,.08),boot,0,-.085,-.12).rotation.x=-.22;
+ P(gun,B(.063,.098,.18),vest,0,-.005,.105);P(gun,C(.021,.023,.24,10),metal,0,.015,-.5).rotation.x=Math.PI/2;P(gun,B(.035,.046,.085),boot,0,.115,-.145);P(gun,B(.023,.023,.21),gw,.033,.02,-.23);
  // 脚
  const th=_lathe('h_th',[[.01,-.41],[.062,-.39],[.078,-.24],[.102,-.06],[.085,.04],[.01,.06]],16),
   sn=_lathe('h_sn',[[.01,-.37],[.05,-.36],[.056,-.24],[.073,-.11],[.06,.02],[.01,.04]],16);
  const leg=s=>{const hj=rigJoint(hip,s*.102*wide,-.06,0);P(hj,th,MOF?crmM:pants,0,0,0,wide,1,wide);
   const kn=rigJoint(hj,0,-.4,0);P(kn,S(.062),pants,0,0,0);P(kn,sn,MOF?flM:pants,0,0,0,wide,1,wide);
-  P(kn,C(.066,.062,.15),boot,0,-.33,0);P(kn,B(.125,.085,.23),MOF?flM:boot,0,-.412,-.04);if(MOF){P(kn,S(.04),pkM,0,-.44,-.13,1,.6,.8);[-1,0,1].forEach(i=>P(kn,S(.018),pkM,i*.04,-.425,-.155))}P(kn,B(.132,.025,.24),vest,0,-.452,-.04);
+  const bj=rigJoint(kn,0,-.4,0);
+  P(bj,C(.07,.065,.16),boot,0,.07,0,wide,1,wide);P(bj,B(.14,.095,.26),MOF?flM:boot,0,-.005,-.055);if(MOF){P(bj,S(.04),pkM,0,-.04,-.15,1,.6,.8);[-1,0,1].forEach(i=>P(bj,S(.018),pkM,i*.04,-.025,-.175))}P(bj,B(.147,.025,.27),vest,0,-.045,-.055);
   if(cls==='tank')P(kn,B(.1,.1,.035),vest,0,0,-.072);
-  return{hj,kn}},ll=leg(-1),rl=leg(1);
+  return{hj,kn,bj}},ll=leg(-1),rl=leg(1);
  // 当たり判定は従来どおり
  const hb=rigPart(g,B(.7,1.3,.45),HITM,0,.65,0),hh=rigPart(g,S(.24),HITM,0,1.6,0);
  hb.userData.pid=hh.userData.pid=pid;hh.userData.head=1;
  // v4.77: 主要パーツ(半径>=.14・不透明・発光gw以外)は影も受ける。hb/hh(HITM)・透明物(csh/顔)は対象外
  g.traverse(o=>{if(o.isMesh&&o.material!==HITM){o.userData.cosm=1;const bs=o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere),r=bs.radius*Math.max(Math.abs(o.scale.x),Math.abs(o.scale.y),Math.abs(o.scale.z));o.castShadow=!o.material.transparent&&r>=.04;o.receiveShadow=!o.material.transparent&&o.material!==gw&&r>=.14}});
- g.userData.rig={hip,tor,hd,la,ra,ll,rl,gun,thr:[],m,csh,baseEm,espRing,espRing2,ph:Math.random()*6,sp:0,t:0,fl:0,col};
+ g.userData.rig={hip,tor,hd,la,ra,ll,rl,gun,thr:[],m,csh,baseEm,espRing,espRing2,tail,pony,halo,haloY,cls,wide,sway:cls==='tank'?.8:cls==='assassin'?1.15:1,ph:Math.random()*6,sp:0,t:0,fl:0,col,runW:0,idleW:0,bank:0,pyaw:null,py:null,wasAir:false,airT:0,minVy:0,landT:9,wasCrSl:false};
  return{g,parts:[hb,hh]}}
 
 function _animLerp(a,b,k,dt){return a+(b-a)*Math.min(1,dt*k)}
 function animRig(g,s,dt){const R=g&&g.userData.rig;if(!R)return;R.t+=dt;const t=R.t;
- R.sp=_animLerp(R.sp,Math.min(1.4,s.sp/6),10,dt);const a=R.sp;R.ph+=dt*(4+s.sp*1.3);const w=Math.sin(R.ph),br=Math.sin(t*2.2);
- const ll=R.ll,rl=R.rl;
- if(s.cr&&!s.sl){ll.hj.rotation.x=_animLerp(ll.hj.rotation.x,.65,12,dt);rl.hj.rotation.x=_animLerp(rl.hj.rotation.x,.65,12,dt);ll.kn.rotation.x=_animLerp(ll.kn.rotation.x,-.95,12,dt);rl.kn.rotation.x=_animLerp(rl.kn.rotation.x,-.95,12,dt)}
+ R.sp=_animLerp(R.sp,Math.min(1.4,s.sp/6),10,dt);const a=R.sp,ar=Math.min(a,1.15);
+ R.ph+=dt*(4+s.sp*1.3);const w=Math.sin(R.ph),lag=Math.sin(R.ph-.6),br=Math.sin(t*2.2);
+ const pv=!!s.pv,runT=(!s.air&&!s.cr&&!s.sl)?ar:0;
+ R.runW=_animLerp(R.runW,runT,10,dt);const runW=R.runW;
+ const idleT=(s.idle||(!s.wp&&!s.gd&&!s.sw&&a<.12))&&!s.air&&!s.cr&&!s.sl?1:0;
+ R.idleW=_animLerp(R.idleW,idleT,6,dt);const idleW=R.idleW;
+ if(R.pyaw==null||pv){R.pyaw=g.rotation.y;R.bank=_animLerp(R.bank,0,8,dt)}
+ else{let dy=g.rotation.y-R.pyaw;R.pyaw=g.rotation.y;dy-=Math.round(dy/6.2832)*6.2832;
+  const bt=Math.max(-.12,Math.min(.12,dy/Math.max(dt,.001)*.055))*Math.min(1,a)*(s.air?.4:1);
+  R.bank=_animLerp(R.bank,bt,7,dt)}
+ const bank=R.bank;
+ let vy=0;if(R.py!=null&&dt>0)vy=(g.position.y-R.py)/dt;R.py=g.position.y;
+ if(s.air&&!pv){R.airT+=dt;if(vy<R.minVy)R.minVy=vy}
+ if(R.wasAir&&!s.air&&!pv){if(R.airT>.18&&R.minVy<-3&&!s.sl)R.landT=0;R.airT=0;R.minVy=0}
+ R.wasAir=!!s.air&&!pv;R.landT+=dt;
+ const land=R.landT<.18?Math.sin(Math.PI*R.landT/.18):0;
+ const ll=R.ll,rl=R.rl,la=R.la,ra=R.ra;
+ // 前フレームの着地オフセットを戻してから基礎姿勢を解く（lerpへの二重加算防止）
+ R.hip.position.y+=(R._lHip||0);R.tor.rotation.x-=(R._lTor||0);R.hd.rotation.x-=(R._lHd||0);
+ ll.hj.rotation.x-=(R._lHj||0);rl.hj.rotation.x-=(R._lHj||0);ll.kn.rotation.x-=(R._lKn||0);rl.kn.rotation.x-=(R._lKn||0);
+ R.hip.rotation.z=w*.055*runW*R.sway+bank*.35;
+ R.hip.rotation.y=-w*.05*runW;
+ R.hip.position.x=w*.02*runW+Math.sin(t*.7)*.015*idleW;
+ const hipRun=.92+Math.abs(Math.cos(R.ph))*.055*ar-.025*ar+br*(.006+.002*idleW);
+ if(s.sl||s.cr){R.hip.position.y=_animLerp(R.hip.position.y,s.sl?.42:.72,12,dt);R.wasCrSl=true}
+ else if(s.air&&!R.wasCrSl)R.hip.position.y=.92;
+ else if(R.wasCrSl){const tg=s.air?.92:hipRun;R.hip.position.y=_animLerp(R.hip.position.y,tg,12,dt);if(Math.abs(R.hip.position.y-tg)<.01)R.wasCrSl=false}
+ else R.hip.position.y=hipRun;
+ const torXT=s.sl?.45:s.cr?.30:s.air?-.10-.06*ar:-.16*ar*(1-idleW)+(s.sw?-.15:0);
+ R.tor.rotation.x=_animLerp(R.tor.rotation.x,torXT,10,dt);
+ R.tor.rotation.z=-w*.085*runW*R.sway+bank*.65+Math.sin(t*.7)*.02*idleW;
+ R.tor.rotation.y=s.sw?(s.sw-.5)*-1.1:w*(.14*runW*R.sway+(s.air?.04*ar:0));
+ R.hd.rotation.y=-R.tor.rotation.y*.6+Math.sin(t*.5)*(pv?.18:.05)*idleW;
+ R.hd.rotation.x=_animLerp(R.hd.rotation.x,s.sl?-.35:s.cr?-.1:s.air?-.05:br*.03,10,dt);
+ R.hd.rotation.z=w*.02*runW+bank*.25;
+ if(s.cr&&!s.sl){ll.hj.rotation.x=_animLerp(ll.hj.rotation.x,.90+w*.18*ar,12,dt);rl.hj.rotation.x=_animLerp(rl.hj.rotation.x,.90-w*.18*ar,12,dt);ll.kn.rotation.x=_animLerp(ll.kn.rotation.x,-1.25,12,dt);rl.kn.rotation.x=_animLerp(rl.kn.rotation.x,-1.25,12,dt)}
  else if(s.sl){ll.hj.rotation.x=_animLerp(ll.hj.rotation.x,1.2,14,dt);rl.hj.rotation.x=_animLerp(rl.hj.rotation.x,-.4,14,dt);ll.kn.rotation.x=_animLerp(ll.kn.rotation.x,-.1,14,dt);rl.kn.rotation.x=_animLerp(rl.kn.rotation.x,-1.4,14,dt)}
  else if(s.air){ll.hj.rotation.x=_animLerp(ll.hj.rotation.x,.8,10,dt);rl.hj.rotation.x=_animLerp(rl.hj.rotation.x,.25,10,dt);ll.kn.rotation.x=_animLerp(ll.kn.rotation.x,-1.2,10,dt);rl.kn.rotation.x=_animLerp(rl.kn.rotation.x,-.6,10,dt)}
- else{ll.hj.rotation.x=w*.75*a;rl.hj.rotation.x=-w*.75*a;ll.kn.rotation.x=-Math.max(0,-w)*1.1*a-.05;rl.kn.rotation.x=-Math.max(0,w)*1.1*a-.05}
- R.hip.position.y=s.sl?.42:(s.cr?.64:(.92+(s.air?0:Math.abs(Math.cos(R.ph))*.05*a-.02*a)+br*.006));
- R.tor.rotation.x=_animLerp(R.tor.rotation.x,s.sl?.45:(s.cr?.22:(-.12*a+(s.sw?-.15:0))),10,dt);R.tor.rotation.y=s.sw?(s.sw-.5)*-1.1:Math.sin(R.ph)*.08*a;
- R.hd.rotation.y=-R.tor.rotation.y*.6;R.hd.rotation.x=s.sl?-.35:br*.03;
- const la=R.la,ra=R.ra;R.gun.visible=!s.wp&&!s.hide;
+ else{ll.hj.rotation.x=w*.85*ar;rl.hj.rotation.x=-w*.85*ar;ll.kn.rotation.x=-Math.max(0,-lag)*1.1*ar-.05;rl.kn.rotation.x=-Math.max(0,lag)*1.1*ar-.05}
+ R._lHip=(s.cr?.03:.06)*land;R._lTor=.16*land;R._lHd=-.1*land;R._lHj=.30*land;R._lKn=-.50*land;
+ R.hip.position.y-=R._lHip;R.tor.rotation.x+=R._lTor;R.hd.rotation.x+=R._lHd;
+ ll.hj.rotation.x+=R._lHj;rl.hj.rotation.x+=R._lHj;ll.kn.rotation.x+=R._lKn;rl.kn.rotation.x+=R._lKn;
+ if(ll.bj&&rl.bj){
+  const ankL=Math.max(-.5,Math.min(.55,-(ll.hj.rotation.x+ll.kn.rotation.x)*.55)),
+   ankR=Math.max(-.5,Math.min(.55,-(rl.hj.rotation.x+rl.kn.rotation.x)*.55));
+  if(s.air){ll.bj.rotation.x=_animLerp(ll.bj.rotation.x,.30,16,dt);rl.bj.rotation.x=_animLerp(rl.bj.rotation.x,.15,16,dt)}
+  else if(s.sl){ll.bj.rotation.x=_animLerp(ll.bj.rotation.x,.35,16,dt);rl.bj.rotation.x=_animLerp(rl.bj.rotation.x,-.2,16,dt)}
+  else if(s.cr){ll.bj.rotation.x=_animLerp(ll.bj.rotation.x,ankL,16,dt);rl.bj.rotation.x=_animLerp(rl.bj.rotation.x,ankR,16,dt)}
+  else{ll.bj.rotation.x=ankL;rl.bj.rotation.x=ankR}}
+ R.gun.visible=!s.wp&&!s.hide;
  if(s.wp){
   if(s.sw){const k=s.sw;ra.sh.rotation.set(2.4-k*1.7,0,.4-k*1.2);ra.el.rotation.x=.5}
   else if(s.gd){ra.sh.rotation.set(_animLerp(ra.sh.rotation.x,1.35,12,dt),0,_animLerp(ra.sh.rotation.z,-.7,12,dt));ra.el.rotation.x=_animLerp(ra.el.rotation.x,.6,12,dt)}
   else{ra.sh.rotation.set(_animLerp(ra.sh.rotation.x,.35-w*.12*a,8,dt),0,_animLerp(ra.sh.rotation.z,.12,8,dt));ra.el.rotation.x=_animLerp(ra.el.rotation.x,.75,8,dt)}
   la.sh.rotation.set(-w*.6*a+br*.03,0,-.18);la.el.rotation.x=.35}
  else if(s.idle){ra.sh.rotation.set(_animLerp(ra.sh.rotation.x,.3+br*.04,4,dt),0,.12);ra.el.rotation.x=_animLerp(ra.el.rotation.x,.9,4,dt);la.sh.rotation.set(_animLerp(la.sh.rotation.x,br*.04,4,dt),0,-.14);la.el.rotation.x=_animLerp(la.el.rotation.x,.25,4,dt)}
- else{ra.sh.rotation.set(1.4+br*.02,0,-.08);ra.el.rotation.x=.15;la.sh.rotation.set(1.2,0,.6);la.el.rotation.x=.6}
+ else{const osc=Math.sin(R.ph*2),oscL=Math.sin(R.ph*2-.4);
+  let raX=1.4+osc*.045*ar+br*.015,laX=1.2+oscL*.04*ar,laZ=.6;
+  if(s.sl){raX=1.1;laX=.8;laZ=.4}else if(s.cr){raX=1.25;laX=1.05}else if(s.air){raX-=.12;laX-=.25;laZ=.45}
+  ra.sh.rotation.set(raX,0,-.08);ra.el.rotation.x=.15+osc*.05*ar;
+  la.sh.rotation.set(laX,0,laZ);la.el.rotation.x=.6+oscL*.05*ar}
+ if(!LOW_Q||pv){
+  if(R.tail){R.tail.rotation.x=.12*lag*ar+.06*Math.sin(t*1.7)*idleW;R.tail.rotation.z=.1*Math.sin(R.ph-.9)*ar}
+  if(R.pony){R.pony.rotation.x=-.09*Math.sin(R.ph*2-.8)*ar-.03*Math.sin(t*1.3)*idleW;R.pony.rotation.z=.07*lag*ar}
+ }else{
+  if(R.tail){R.tail.rotation.x=_animLerp(R.tail.rotation.x,0,8,dt);R.tail.rotation.z=_animLerp(R.tail.rotation.z,0,8,dt)}
+  if(R.pony){R.pony.rotation.x=_animLerp(R.pony.rotation.x,0,8,dt);R.pony.rotation.z=_animLerp(R.pony.rotation.z,0,8,dt)}}
  const fl=.6+Math.sin(t*30)*.15+(s.air||s.sl?.4:0);for(const f of R.thr){f.material.opacity=Math.min(1,fl);f.scale.y=.7+fl*.6+(s.air?.8:0)}
- if(R.hd.userData.halo){R.hd.userData.halo.position.y=.6+Math.sin(t*2)*.03;R.hd.userData.halo.rotation.z=t*.8}
+ if(R.halo){R.halo.position.y=R.haloY+Math.sin(t*2)*.03;R.halo.rotation.z=t*.8}
  if(R.hd.userData.eye)R.hd.userData.eye.position.x=Math.sin(t*.9)*.05;
  if(R.espRing){R.espRing.rotation.z=t*.9;R.espRing.rotation.x=.5+Math.sin(t*1.6)*.18}
  if(R.espRing2){R.espRing2.rotation.x=t*1.2;R.espRing2.rotation.y=-t*.8}
@@ -1374,7 +1425,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.85';
+const VER='4.86';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -3002,7 +3053,7 @@ function tagFor(p){const isTeam=G.m==='team',isAlly=isTeam&&p.tm===(players[myId
 const rigTmp=new THREE.Vector3();
 const _animSt={sp:0,air:false,wp:false,gd:false,sl:false,cr:false,sw:0,idle:false,hide:false,pv:false}; // animRigは状態オブジェクトを保持しない前提。プレビュー側は従来どおりリテラルを渡す
 let _animFrame=0;
-function animPlayers(dt){if(!dt)return;_animFrame++;const _cx=(me.hp<=0&&camera)?camera.position.x:me.x,_cz=(me.hp<=0&&camera)?camera.position.z:me.z;for(const i in players){const p=players[i];if(!p.mesh||!p.mesh.visible){if(p)p._animAcc=0;continue}const q=p.mesh.position;
+function animPlayers(dt){if(!dt)return;_animFrame++;const _cx=(me.hp<=0&&camera)?camera.position.x:me.x,_cz=(me.hp<=0&&camera)?camera.position.z:me.z;for(const i in players){const p=players[i];if(!p.mesh||!p.mesh.visible){if(p){p._animAcc=0;const R=p.mesh&&p.mesh.userData.rig;if(R){R.py=null;R.pyaw=null;R.wasAir=false;R.airT=0;R.minVy=0}}continue}const q=p.mesh.position;
  if(!p.lp){p.lp=q.clone();p.lhp=p.hp}rigTmp.subVectors(q,p.lp);const sp=Math.hypot(rigTmp.x,rigTmp.z)/dt,vy=rigTmp.y/dt;p.lp.copy(q);
  const R=p.mesh.userData.rig;if(R&&p.hp<p.lhp)R.fl=1;p.lhp=p.hp;
  const _dx=q.x-_cx,_dz=q.z-_cz,_far=_dx*_dx+_dz*_dz>2025,_urgent=p.swt>0||(R&&R.fl>0);
@@ -3519,7 +3570,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.85 起動！ 深夜の空から夕焼け帯と赤い太陽円盤を消し、薄明のときだけ現れるようにしました。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.86 起動！ キャラの体型と走行モーションを大きく見直しました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
