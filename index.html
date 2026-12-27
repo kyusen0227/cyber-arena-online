@@ -504,14 +504,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.67</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.68</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.67</span></div>
- <h1>CYBER ARENA <small>— v4.67 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.68</span></div>
+ <h1>CYBER ARENA <small>— v4.68 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -1356,7 +1356,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.67';
+const VER='4.68';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -2447,10 +2447,11 @@ function loadMap(id){
  const bx=(w,h,d,x,y,z,c)=>{
   const hx=w/2,hy=h/2,hz=d/2;
   boxes.push(new THREE.Box3(new THREE.Vector3(x-hx,y-hy,z-hz),new THREE.Vector3(x+hx,y+hy,z+hz)));
-  let arr=byCol.get(c);if(!arr){arr={pos:[],nrm:[],idx:[],col:[],v:0};byCol.set(c,arr)}
+  let arr=byCol.get(c);if(!arr){arr={pos:[],nrm:[],idx:[],col:[],uv:[],v:0};byCol.set(c,arr)}
   for(let f=0;f<6;f++){
    const F=_BOX_FACES[f],b=arr.v,ny=F[1];
-   for(let k=0;k<4;k++){const vy=y+F[4+k*3]*hy;arr.pos.push(x+F[3+k*3]*hx,vy,z+F[5+k*3]*hz);arr.nrm.push(F[0],F[1],F[2]);
+   for(let k=0;k<4;k++){const px=x+F[3+k*3]*hx,vy=y+F[4+k*3]*hy,pz=z+F[5+k*3]*hz;arr.pos.push(px,vy,pz);arr.nrm.push(F[0],F[1],F[2]);
+    arr.uv.push((F[0]?-F[0]*pz:F[2]?F[2]*px:px)*.25,(F[1]?-F[1]*pz:vy)*.25);
     const s=ny>0?1.1:ny<0?.55:.8+.05*(vy<0?0:vy>4?4:vy);arr.col.push(s,s,s)}
    arr.idx.push(b,b+1,b+2,b,b+2,b+3);arr.v+=4;
   }
@@ -2472,8 +2473,12 @@ function loadMap(id){
   g.setAttribute('position',new THREE.Float32BufferAttribute(arr.pos,3));
   g.setAttribute('normal',new THREE.Float32BufferAttribute(arr.nrm,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(arr.col,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(arr.uv,2));
   g.setIndex(arr.idx);
-  mapGroup.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:col,roughness:.52,metalness:.18,vertexColors:true})));
+  const mat=new THREE.MeshStandardMaterial({color:col,roughness:.52,metalness:.18,vertexColors:true});
+  const cr=(col>>16)&255,cg=(col>>8)&255,cb=col&255;
+  if(Math.max(cr,cg,cb)-Math.min(cr,cg,cb)<77&&col!==0x365314&&col!==0x166534){mat.bumpMap=getArmorBump();mat.bumpScale=.03}
+  mapGroup.add(new THREE.Mesh(g,mat));
  }
  const eg=new THREE.BufferGeometry();
  eg.setAttribute('position',new THREE.Float32BufferAttribute(edgePos,3));
@@ -3492,7 +3497,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.67 起動！ キャラの装甲質感（ベスト・ブーツ・標準/ミリタリーの胴回り）を付けました。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.68 起動！ ステージの壁・カバー・床台に装甲パネルの質感を付けました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
