@@ -502,14 +502,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.90</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.91</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.90</span></div>
- <h1>CYBER ARENA <small>— v4.90 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.91</span></div>
+ <h1>CYBER ARENA <small>— v4.91 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -957,10 +957,14 @@ const maxHP=()=>ACT[CH.s].hp,MAG=()=>WEAPONS[curWp].mag,chSkill=()=>ACT[CH.s];
 const HITM=new THREE.MeshBasicMaterial({visible:false});
 function rigPart(par,geo,mat,x,y,z){const o=new THREE.Mesh(geo,mat);o.position.set(x||0,y||0,z||0);par.add(o);return o}
 function rigJoint(par,x,y,z){const o=new THREE.Group();o.position.set(x,y,z);par.add(o);return o}
-const LK={},TXC={},chLite=c=>c&&{c:c.c,h:c.h,a:c.a,f:c.f|0,s:c.s,w:c.w||'rifle'},hvOf=p=>{const h=p.id===myId?CH:(LK[p.id]||{});return{px:h.px||'',fi:(p.id!==myId&&AC_PREFS.hideFace)?'':(h.fi||'')}};
-function skinTex(px,col){const k=px+col;if(TXC[k])return TXC[k];const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.fillStyle='#'+new THREE.Color(col).multiplyScalar(.85).getHexString();x.fillRect(0,0,16,16);
- for(let i=0;i<256;i++)if(px[i]!=='x'){x.fillStyle=PAL[parseInt(px[i],16)];x.fillRect(i%16,i>>4,1,1)}const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return TXC[k]=t}
-function faceTex(u){if(TXC[u])return TXC[u];const im=new Image(),t=new THREE.Texture(im);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;im.onload=()=>{t.needsUpdate=true};im.src=u;return TXC[u]=t}
+// v4.91: キャラ画像キャッシュ上限化（単一Map LRU・総数48・参照中は追い出さない。取得1回=buildLookのGroup1つ分、解放はdisp）
+const LK={},TXC=new Map(),TX_MAX=48,chLite=c=>c&&{c:c.c,h:c.h,a:c.a,f:c.f|0,s:c.s,w:c.w||'rifle'},hvOf=p=>{const h=p.id===myId?CH:(LK[p.id]||{});return{px:h.px||'',fi:(p.id!==myId&&AC_PREFS.hideFace)?'':(h.fi||'')}};
+function txTrim(){for(const [k,e] of TXC){if(TXC.size<=TX_MAX)break;if(e.r<=0){TXC.delete(k);e.t.dispose()}}}
+function txHit(k){const e=TXC.get(k);if(!e)return null;TXC.delete(k);e.r++;TXC.set(k,e);return e.t}
+function txPut(k,t){t.userData.txk=k;TXC.set(k,{t:t,r:1});txTrim();return t}
+function skinTex(px,col){const k=px+col,h=txHit(k);if(h)return h;const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.fillStyle='#'+new THREE.Color(col).multiplyScalar(.85).getHexString();x.fillRect(0,0,16,16);
+ for(let i=0;i<256;i++)if(px[i]!=='x'){x.fillStyle=PAL[parseInt(px[i],16)];x.fillRect(i%16,i>>4,1,1)}const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return txPut(k,t)}
+function faceTex(u){const h=txHit(u);if(h)return h;const im=new Image(),t=new THREE.Texture(im);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;im.onload=()=>{const w=im.naturalWidth,hh=im.naturalHeight;if(w>64||hh>64){const s=Math.min(w,hh),c=document.createElement('canvas');c.width=c.height=32;c.getContext('2d').drawImage(im,(w-s)/2,(hh-s)/2,s,s,0,0,32,32);t.image=c}t.needsUpdate=true};im.src=u;return txPut(u,t)}
 let CARBON_TEX=null,ARMOR_BUMP=null,ARMOR_ROUGH=null,CONTACT_SHAD=null;
 function getCarbonTex(){if(CARBON_TEX)return CARBON_TEX;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
  x.fillStyle='#101622';x.fillRect(0,0,64,64);
@@ -1470,7 +1474,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.90';
+const VER='4.91';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -2743,7 +2747,7 @@ function readPad(){let g=null;const _gps=navigator.getGamepads?navigator.getGame
 
 // ---------- SABER MODE ----------
 let saber=null,swoosh=null,sbLight=null;const sbFx=[];
-const SHARED_RES=new Set();const _SG={};const sharedGeo=(k,f)=>_SG[k]||(_SG[k]=f(),SHARED_RES.add(_SG[k]),_SG[k]);const disp=g=>g.traverse(o=>{if(o.geometry&&!SHARED_RES.has(o.geometry))o.geometry.dispose();if(o.material&&o.material!==PM&&o.material!==PMo&&o.material!==TRM&&!SHARED_RES.has(o.material))o.material.dispose()});
+const SHARED_RES=new Set();const _SG={};const sharedGeo=(k,f)=>_SG[k]||(_SG[k]=f(),SHARED_RES.add(_SG[k]),_SG[k]);const disp=g=>{let seen=null;g.traverse(o=>{if(o.geometry&&!SHARED_RES.has(o.geometry))o.geometry.dispose();const mt=o.material;if(mt&&mt!==PM&&mt!==PMo&&mt!==TRM&&!SHARED_RES.has(mt))mt.dispose();const mp=mt&&mt.map;if(mp&&mp.userData&&mp.userData.txk!==undefined&&!o.userData._txr){if(!seen)seen=new Set();if(!seen.has(mp)){seen.add(mp);const e=TXC.get(mp.userData.txk);if(e&&e.t===mp&&e.r>0)e.r--}}o.userData._txr=1})};
 function buildSaber(){
  const g=new THREE.Group(),steel=new THREE.MeshStandardMaterial({color:0x334155,metalness:.9,roughness:.3,envMapIntensity:.65}),hilt=new THREE.Mesh(new THREE.BoxGeometry(.032,.28,.042),steel);
  const guard=new THREE.Mesh(new THREE.BoxGeometry(.09,.018,.11),steel);guard.position.y=.15;hilt.add(guard);
@@ -3736,7 +3740,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.90 起動！ 中央オーバーコアで大型ロボに搭乗できるようになりました（装甲320・30秒・キャノン／Eで降車）。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.91 起動！ キャラ画像キャッシュに上限を付け、長時間プレイでもメモリが増え続けにくくなりました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
