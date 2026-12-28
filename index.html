@@ -508,14 +508,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.93</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.94</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.93</span></div>
- <h1>CYBER ARENA <small>— v4.93 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.94</span></div>
+ <h1>CYBER ARENA <small>— v4.94 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -804,13 +804,14 @@ const OD_ORB={active:false,spawned:false,x:0,y:2.5,z:0,mesh:null,ring:null,beam:
 const MECH_ARMOR=320,MECH_TIME=30000,MECH_CD=1150,MECH_CD_HOST=1050,MECH_R=5.5,MECH_DMG_MAX=60,MECH_DMG_MIN=21,MECH_WALK=6.2,MECH_RUN=8.2,MECH_JUMP=5.4,MECH_RAD=.62,MECH_H=2.7,MECH_EYE=2.65;
 const mechDmg=dist=>Math.round(MECH_DMG_MAX-(MECH_DMG_MAX-MECH_DMG_MIN)*clamp(dist,0,MECH_R)/MECH_R);
 const MECH={on:false,t:0,cdUntil:0,seq:0};
+let _mechFireLatch=-1e9; // v4.94: クリック等の発射入力を180ms保持しフレーム落ちでも撃てるように
 let _orbDueAt=0;
 function anyMech(){for(const i in players)if(players[i].mech)return true;return false}
 function canOrbSpawn(){return !OD_ORB.active&&!anyMech()}
 function registerMechShot(p,sq,a,d){const now=performance.now();p._mechShots=p._mechShots||{};for(const k in p._mechShots)if(now-p._mechShots[k].t>4000)delete p._mechShots[k];p._mechShots[sq]={t:now,a:a.slice(),d:d.slice(),hit:{}};p._mechCd=now}
 function onMechLocal(on,sec,quiet){ // v4.92: 起動/降車音をここに集約。quiet=後始末経路（round/leave/respawn/reset/hostLost/lab等）は無音
  if(on){const was=MECH.on;MECH.on=true;MECH.t=sec>0?sec:MECH_TIME/1000;cancelReload();cancelBurst();if(OS.on)setSaberOnline(false);stopOwnSkillFx();SK.cd=SK.oc=SK.sh=0;ST.haste=0;me.slide=0;me.crouch=false;smAim=false;document.body.classList.add('mech');wpLabels();toast('🤖 大型ロボ搭乗！ 装甲'+MECH_ARMOR+' ／ '+Math.ceil(MECH.t)+'秒 ／ Eで降車',3200);if(!was)mechBootSfx(null,true)}
- else{const was=MECH.on;MECH.on=false;MECH.t=0;document.body.classList.remove('mech');wpLabels();if(was){toast('大型ロボから降車しました',1800);if(!quiet)mechEjectSfx(null,true)}}}
+ else{const was=MECH.on;MECH.on=false;MECH.t=0;document.body.classList.remove('mech');wpLabels();if(quiet&&_MH.pid===myId)_mhClearAll();if(was){toast('大型ロボから降車しました',1800);if(!quiet)mechEjectSfx(null,true)}}}
 function ejectMech(id,rs){const p=players[id];if(!p||!p.mech)return false;
  const mg=p._mechGen|0;p.mech=0;p.mechUntil=0;p._mechDeadGen=mg;
  p.ar=(rs==='time'||rs==='manual'||rs==='leave')?(p._arSave||0):0;p._arSave=0;
@@ -824,7 +825,197 @@ function ejectMech(id,rs){const p=players[id];if(!p||!p.mech)return false;
  if(id!==myId&&(rs==='manual'||rs==='time'||rs==='break'))mechEjectSfx([p.x,(p.y||0)+1.5,p.z],false);
  if(isHost)toAll({t:'mech_end',id,rs,mg});
  if(id===myId)onMechLocal(false,0,!(rs==='manual'||rs==='time'||rs==='break'));
+ _mhEnd(id,mg,rs); // v4.94: 周囲ホログラムの終了演出（quiet系は_mhEnd内で即時全消去）
  return true}
+// MH-BEGIN v4.94: ロボ周囲ホログラム（二進数/SYSTEM/WARNING/FATAL ERROR/OFFLINEを周囲空間に浮かべる）
+// 本体・ダッシュボードには流さない。プール最大8・同時上限6（LOW_Q3/RM4）・tick内は再利用のみで確保なし
+const _MH={mode:0,pid:-1,gen:0,t:0,prevAr:320,prevT:30,warn50:false,warn30:false,warn5:false,ambN:0,refillAt:0,lastRefill:-9,lastHitAt:-9,cx:0,cy:0,cz:0,yaw:0,camAng:0,dist:0,adsA:0,pendUntil:0,endKey:'',bootAt:0};
+const _RM=_rmF<1,_mhPool=[];let _mhTex=null,_mhGeo=null,_mhMat=null;
+const _MH_CY=0x67e8f9,_MH_AM=0xfbbf24,_MH_RD=0xf87171,_MH_GY=0x94a3b8;
+function _mhEnsureTex(){if(_mhTex)return;_mhTex=[];
+ const labels=['','SYSTEM ONLINE','WARNING','FATAL ERROR','OFFLINE'],sizes=[0,30,36,34,36];
+ for(let kind=0;kind<5;kind++){
+  const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');
+  let seed=(0x2545f491^(kind*0x9e3779b9))>>>0;const rnd=function(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+  x.beginPath();x.moveTo(12,4);x.lineTo(244,4);x.quadraticCurveTo(252,4,252,12);x.lineTo(252,52);
+  x.quadraticCurveTo(252,60,244,60);x.lineTo(12,60);x.quadraticCurveTo(4,60,4,52);x.lineTo(4,12);
+  x.quadraticCurveTo(4,4,12,4);x.closePath();
+  x.fillStyle='rgba(2,6,23,.30)';x.fill();x.lineWidth=2;x.strokeStyle='rgba(255,255,255,.35)';x.stroke();
+  x.lineWidth=2;x.strokeStyle='rgba(255,255,255,.55)';x.beginPath(); // 四隅ティック14px
+  x.moveTo(4,18);x.lineTo(4,4);x.lineTo(18,4);x.moveTo(238,4);x.lineTo(252,4);x.lineTo(252,18);
+  x.moveTo(252,46);x.lineTo(252,60);x.lineTo(238,60);x.moveTo(18,60);x.lineTo(4,60);x.lineTo(4,46);x.stroke();
+  x.textAlign='center';x.textBaseline='middle';x.lineWidth=5;x.strokeStyle='rgba(2,6,23,.92)';
+  if(kind===0){x.font='700 26px monospace';
+   for(let r=0;r<2;r++)for(let i=0;i<16;i++){const ch=rnd()<.5?'0':'1',px=i*16+8,py=r*32+16;
+    x.strokeText(ch,px,py);x.fillStyle=rnd()<.15?'#ffffff':'rgba(255,255,255,.72)';x.fillText(ch,px,py)}
+   x.globalCompositeOperation='destination-out'; // 左右12%・上下フェード
+   let gr=x.createLinearGradient(0,0,256,0);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.12,'rgba(0,0,0,0)');
+   gr.addColorStop(.88,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,1)');x.fillStyle=gr;x.fillRect(0,0,256,64);
+   gr=x.createLinearGradient(0,0,0,64);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.18,'rgba(0,0,0,0)');
+   gr.addColorStop(.82,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,1)');x.fillStyle=gr;x.fillRect(0,0,256,64);
+   x.globalCompositeOperation='source-over';
+  }else{let fs=sizes[kind];x.font='800 '+fs+'px Orbitron, sans-serif';
+   while(fs>10&&x.measureText(labels[kind]).width>232){fs-=2;x.font='800 '+fs+'px Orbitron, sans-serif'}
+   x.strokeText(labels[kind],128,27);x.fillStyle='#ffffff';x.fillText(labels[kind],128,27);
+   x.font='700 10px monospace';x.fillStyle='rgba(255,255,255,.45)'; // 下端の小二進数ストリップ
+   for(let i=0;i<32;i++)x.fillText(rnd()<.5?'0':'1',i*8+4,55)}
+  const tx=new THREE.CanvasTexture(c);tx.anisotropy=4;_mhTex.push(tx);SHARED_RES.add(tx)}
+ _mhGeo=new THREE.PlaneGeometry(1,.25);SHARED_RES.add(_mhGeo);
+ _mhMat=new THREE.MeshBasicMaterial({map:_mhTex[0],transparent:true,opacity:0,depthWrite:false,depthTest:true,blending:THREE.NormalBlending,side:THREE.FrontSide,fog:false});
+ SHARED_RES.add(_mhMat)}
+function _mhCap(){return LOW_Q?3:(_RM?4:6)}
+function _mhAlloc(pri){let used=0,free=null,victim=null;
+ for(let i=0;i<_mhPool.length;i++){const e=_mhPool[i];if(e.inUse){used++;
+   if(e.pri<pri&&(!victim||e.pri<victim.pri||(e.pri===victim.pri&&e.t>victim.t)))victim=e}else if(!free)free=e}
+ if(used>=_mhCap()){return victim} // 優先度で常時→低優先イベントの順に奪う（FATALが埋没しない）
+ if(free)return free;
+ if(_mhPool.length>=8)return null;
+ _mhEnsureTex();const mat=_mhMat.clone(),m=new THREE.Mesh(_mhGeo,mat);
+ m.frustumCulled=false;m.castShadow=false;m.receiveShadow=false;m.renderOrder=4;m.visible=false;
+ if(scene)scene.add(m);
+ const e={m:m,mat:mat,inUse:false,kind:0,role:0,pri:0,t:0,dur:0,delay:0,peak:0,w:1,col:_MH_CY,rel:0,rad:2,h:2,vy:0,drift:0,ph:0,wx:0,wy:0,wz:0,fo:.4,brk:0};
+ _mhPool.push(e);return e}
+function _mhRetire(e,fade){if(!e||!e.inUse)return;
+ if(fade&&e.delay<=0){if(e.t<e.dur-e.fo)e.dur=e.t+e.fo;return} // v4.94 QA: 繰り返し呼ばれてもフェード途中で即消去しない
+ e.inUse=false;e.m.visible=false;e.mat.opacity=0}
+function _mhClearEntries(){for(let i=0;i<_mhPool.length;i++)_mhRetire(_mhPool[i],false)}
+function _mhClearAll(){if(_MH.pid>=0)_MH.endKey=_MH.pid+':'+_MH.gen;
+ _mhClearEntries();_MH.mode=0;_MH.pid=-1;_MH.pendUntil=0;_MH.adsA=0}
+function _mhPlace(e){const self=_MH.pid===myId;let rel=0,h=2,rad=2;
+ for(let a=0;a<4;a++){ // 分離リトライ最大4回
+  if(self){const mag=(45+Math.random()*85+_MH.adsA*15)*Math.PI/180;rel=(Math.random()<.5?-mag:mag)}
+  else rel=(Math.random()*2-1)*70*Math.PI/180;
+  if(e.kind===0)h=1.0+Math.random()*1.7;
+  else if(e.kind===3)h=1.8+Math.random()*.9;
+  else h=1.6+Math.random()*1.0;
+  rad=Math.min(2.4,Math.max(1.35+e.w*.28,1.6+Math.random()*.8));
+  let ok=true;
+  for(let i=0;i<_mhPool.length;i++){const o=_mhPool[i];if(o===e||!o.inUse||o.role===4)continue;
+   let dd=Math.abs(rel-o.rel)%(Math.PI*2);if(dd>Math.PI)dd=Math.PI*2-dd;
+   if(dd<35*Math.PI/180&&Math.abs(h-o.h)<.55){ok=false;break}}
+  if(ok)break}
+ e.rel=rel;e.h=h;e.rad=rad}
+function _mhSpawn(kind,role,dur,peak,w,col,delay,vy){
+ const pri=role===0?0:(role===3?3:((role===2||kind===2||kind===3)?2:1));
+ const e=_mhAlloc(pri);if(!e)return null;
+ _mhEnsureTex();e.inUse=true;e.kind=kind;e.role=role;e.pri=pri;e.t=0;e.dur=dur;e.delay=delay||0;
+ e.peak=peak;e.w=w;e.col=col;e.vy=_RM?0:vy;e.brk=0;
+ e.drift=(_RM||role===2)?0:(Math.random()<.5?-1:1)*(.03+Math.random()*.03);e.ph=Math.random()*6.283;
+ e.fo=role===0?.5:Math.max(.25,Math.min(.5,dur*.35));
+ e.mat.map=_mhTex[kind];e.mat.color.setHex(col);e.mat.opacity=0;e.mat.needsUpdate=true;
+ e.m.scale.set(w,w,1);e.m.visible=false;if(scene&&!e.m.parent)scene.add(e.m);
+ _mhPlace(e);return e}
+function _mhSpawnAt(kind,role,dur,peak,w,col,delay,vy,wx,wy,wz){
+ const e=_mhSpawn(kind,role,dur,peak,w,col,delay,vy);if(!e)return null;
+ e.rel=0;e.rad=0;e.h=wy-_MH.cy;e.drift=0;e.wx=wx;e.wy=wy;e.wz=wz;return e}
+function _mhBinW(){return 1.0*(0.92+Math.random()*.16)}
+function _mhBoot(p){_mhClearEntries();_MH.mode=1;_MH.pid=p.id;_MH.gen=p._mechGen|0;_MH.bootAt=_MH.t;
+ _MH.cx=p.x||0;_MH.cy=p.y||0;_MH.cz=p.z||0;_MH.yaw=p.yaw||0;_MH.camAng=_MH.yaw;
+ if(p.id!==myId&&camera)_MH.camAng=Math.atan2(-(camera.position.x-_MH.cx),-(camera.position.z-_MH.cz));
+ if(_MH.endKey===p.id+':'+_MH.gen)_MH.endKey='';_MH.adsA=0;_MH.pendUntil=0;
+ _MH.prevAr=Number.isFinite(p.ar)?p.ar:MECH_ARMOR;
+ _MH.prevT=(p.id===myId&&MECH.on)?MECH.t:(p.mechUntil?Math.max(0,Math.min(30,(p.mechUntil-Date.now())/1000)):30);
+ _MH.warn50=_MH.prevAr<=160;_MH.warn30=_MH.prevAr<=96;_MH.warn5=_MH.prevT<=5;
+ _MH.ambN=0;_MH.lastRefill=_MH.t;_MH.refillAt=_MH.t+1.15;_MH.lastHitAt=_MH.t-9;
+ _mhSpawn(1,1,1.6,.65,1.35,_MH_CY,0,.05);
+ const nb=(LOW_Q||_RM)?2:3;
+ for(let i=0;i<nb;i++)_mhSpawn(0,1,1.6,.58,_mhBinW(),_MH_CY,.15*(i+1),.05)}
+function _mhObserve(p){if(!p)return;
+ if(p.mech){if((_MH.mode===1||_MH.mode===2)&&_MH.pid===p.id&&_MH.gen===(p._mechGen|0)){_MH.mode=1;_MH.pendUntil=0;return}
+  if(_MH.mode===3&&_MH.pid===p.id&&_MH.gen===(p._mechGen|0))return;
+  _mhBoot(p);return}
+ if(_MH.mode===1&&_MH.pid===p.id){_MH.mode=2;_MH.pendUntil=_MH.t+.8}} // 理由不明の降車遷移は0.8秒待機
+function _mhEnd(pid,gen,rs){const key=pid+':'+gen;if(_MH.endKey===key)return false; // 二重発火防止
+ if(rs!=='manual'&&rs!=='time'&&rs!=='break'){
+  if(rs===undefined||rs===null||rs===''){if(_MH.mode===1&&_MH.pid===pid){_MH.mode=2;_MH.pendUntil=_MH.t+.8}return false}
+  if(_MH.pid===pid)_mhClearAll();return false} // leave/round/respawn等は即時全消去
+ if(_MH.mode!==0&&_MH.pid!==pid)return false;
+ if(_MH.mode!==0&&_MH.gen!==gen)return false;
+ if(_MH.mode===0){const p=players[pid];if(!p)return false;
+  _MH.pid=pid;_MH.gen=gen;_MH.cx=p.x||0;_MH.cy=p.y||0;_MH.cz=p.z||0;_MH.yaw=p.yaw||0;_MH.camAng=_MH.yaw;
+  if(pid!==myId&&camera)_MH.camAng=Math.atan2(-(camera.position.x-_MH.cx),-(camera.position.z-_MH.cz))}
+ _MH.endKey=key;_MH.mode=3;_MH.pendUntil=0;_mhClearEntries();
+ if(rs==='break'){const f=_mhSpawn(3,3,1.3,.75,1.9,_MH_RD,0,-.12);if(f)f.brk=1;
+  for(let i=0;i<3;i++){const b=_mhSpawn(0,3,1.3,.6,_mhBinW(),_MH_RD,.12*i,-.12);if(b)b.brk=1}}
+ else{_mhSpawn(4,3,.9,.65,1.35,_MH_GY,0,-.28);
+  for(let i=0;i<2;i++)_mhSpawn(0,3,.9,.55,_mhBinW(),_MH_GY,.12*(i+1),-.28)}
+ return true}
+function _mhFire(owner,a){if(_MH.mode!==1||_MH.pid!==owner||!a||a.length<3)return;
+ if(_MH.pid!==myId&&_MH.dist>45)return;
+ const rx=Math.cos(_MH.yaw),rz=-Math.sin(_MH.yaw); // 砲口脇（原点＋右0.4上0.1・ワールド固定）
+ _mhSpawnAt(0,4,.7,.55,.62,_MH_CY,0,0,a[0]+rx*.4,a[1]+.1,a[2]+rz*.4)}
+function _mhSmooth(v){v=v<0?0:(v>1?1:v);return v*v*(3-2*v)}
+function mechHoloTick(dt){if(!(dt>0))dt=0;if(dt>.1)dt=.1;_MH.t+=dt;
+ if(!started){if(_MH.mode!==0)_mhClearAll();return} // v4.94 QA: hostLost等でstarted=falseになったら他者分も残さない
+ if(_MH.mode===0)return;
+ const self=_MH.pid===myId,p=players[_MH.pid];
+ if(_MH.mode===1||_MH.mode===2){
+  if(self){_MH.cx=me.x;_MH.cy=me.y;_MH.cz=me.z;_MH.yaw=me.yaw}
+  else if(p){_MH.cx=p.x||0;_MH.cy=p.y||0;_MH.cz=p.z||0;_MH.yaw=p.yaw||0}
+  else if(_MH.mode===1){_MH.mode=2;_MH.pendUntil=_MH.t+.8}}
+ if(camera){const dx=_MH.cx-camera.position.x,dy=_MH.cy+1.5-camera.position.y,dz=_MH.cz-camera.position.z;
+  _MH.dist=Math.sqrt(dx*dx+dy*dy+dz*dz);
+  if(!self){const tgt=Math.atan2(-(camera.position.x-_MH.cx),-(camera.position.z-_MH.cz));
+   let dd=(tgt-_MH.camAng)%(Math.PI*2);if(dd>Math.PI)dd-=Math.PI*2;if(dd<-Math.PI)dd+=Math.PI*2;
+   const mx=1.5*dt;_MH.camAng+=dd>mx?mx:(dd<-mx?-mx:dd)}} // カメラ半球へ角速度制限追従
+ else _MH.dist=self?0:999;
+ const adsT=(self&&mouseR)?1:0,adsD=adsT-_MH.adsA,adsM=dt*8;
+ _MH.adsA+=adsD>adsM?adsM:(adsD<-adsM?-adsM:adsD);
+ if(_MH.mode===2&&_MH.t>=_MH.pendUntil){_mhClearAll();return}
+ if(_MH.mode===1&&p){
+  const ar=Number.isFinite(p.ar)?p.ar:_MH.prevAr;
+  const rem=self?MECH.t:(p.mechUntil?Math.max(0,(p.mechUntil-Date.now())/1000):Math.max(0,_MH.prevT-dt));
+  let evt=false;
+  if(ar>160)_MH.warn50=false;if(ar>96)_MH.warn30=false;
+  if(!_MH.warn30&&ar<=96){_MH.warn30=true;_MH.warn50=true;evt=true; // 96割れ（上位のみ）
+   _mhSpawn(3,1,1.4,.7,1.55,_MH_RD,0,.05);
+   for(let i=0;i<2;i++)_mhSpawn(0,1,1.4,.58,_mhBinW(),_MH_RD,.12*(i+1),.05)}
+  else if(!_MH.warn50&&ar<=160){_MH.warn50=true;evt=true; // 160割れ
+   _mhSpawn(2,1,1.4,.65,1.35,_MH_AM,0,.05);
+   for(let i=0;i<2;i++)_mhSpawn(0,1,1.4,.58,_mhBinW(),_MH_AM,.12*(i+1),.05)}
+  const drop=_MH.prevAr-ar;
+  if(drop>0){if(evt)_MH.lastHitAt=_MH.t; // 閾値跨ぎ時は被弾を抑制
+   else if(_MH.t-_MH.lastHitAt>=.45){_MH.lastHitAt=_MH.t;
+    const col=ar<=96?_MH_RD:_MH_AM,nb=drop>=25?2:1;
+    for(let i=0;i<nb;i++)_mhSpawn(0,1,.9,.6,_mhBinW(),col,.1*i,.05)}}
+  _MH.prevAr=ar;
+  if(self&&!_MH.warn5&&rem<=5&&rem>0){_MH.warn5=true;_mhSpawn(2,1,1.2,.65,1.35,_MH_AM,0,.05)}
+  if(rem>5.5)_MH.warn5=false;
+  _MH.prevT=rem;
+  let resident=null,amb=0;
+  for(let i=0;i<_mhPool.length;i++){const e=_mhPool[i];if(!e.inUse)continue;
+   if(e.role===2)resident=e;else if(e.role===0)amb++}
+  if(ar<=48&&!resident)_mhSpawn(3,2,999,.6,1.55,_MH_RD,0,0); // 48以下FATAL常駐1枠
+  else if(ar>48&&resident)_mhRetire(resident,true);
+  const ambTgt=(LOW_Q||_RM)?2:3;
+  if(amb<ambTgt&&!(self&&mouseR)&&_MH.adsA<=.5&&(self||_MH.dist<=45)&&_MH.t>=_MH.refillAt&&_MH.t-_MH.lastRefill>=.45){
+   _MH.ambN++;let kind=0,col=_MH_CY,w=_mhBinW();
+   if(ar<=96&&(_MH.ambN%2===0)){kind=3;col=_MH_RD;w=1.55} // 96割れ後は常時の半分がFATAL
+   else if(_MH.ambN%4===0){kind=1;w=1.35}
+   const e=_mhSpawn(kind,0,2.4+Math.random()*1.0,.38+Math.random()*.17,w,col,0,.10+Math.random()*.08);
+   if(e){_MH.lastRefill=_MH.t;_MH.refillAt=_MH.t+.35}else{_MH.ambN--;_MH.refillAt=_MH.t+.35}}}
+ const base=self?_MH.yaw:_MH.camAng;
+ for(let i=0;i<_mhPool.length;i++){const e=_mhPool[i];if(!e.inUse)continue;
+  if(e.delay>0){e.delay-=dt;if(e.delay>0){e.m.visible=false;continue}e.t=-e.delay;e.delay=0}
+  else e.t+=dt;
+  if(e.t>=e.dur){const wasAmb=e.role===0;_mhRetire(e,false);
+   if(wasAmb&&_MH.t+.35>_MH.refillAt)_MH.refillAt=_MH.t+.35;continue}
+  if(!_RM){e.rel+=e.drift*dt;if(e.role===4)e.wy+=e.vy*dt;else e.h+=e.vy*dt}
+  const bob=_RM?0:Math.sin(_MH.t*.9+e.ph)*.03;
+  if(e.role===4)e.m.position.set(e.wx,e.wy+bob,e.wz);
+  else{const ang=base+e.rel;
+   e.m.position.set(_MH.cx-Math.sin(ang)*e.rad,_MH.cy+e.h+bob,_MH.cz-Math.cos(ang)*e.rad)}
+  if(camera)e.m.quaternion.copy(camera.quaternion); // ビルボード
+  let op=Math.min(e.peak,_RM?.45:1)*_mhSmooth(e.t/.25)*_mhSmooth((e.dur-e.t)/e.fo);
+  if(e.kind===2||e.kind===3)op+=Math.sin(_MH.t*3.7699+e.ph)*.035*_mhSmooth(e.t/.25)*_mhSmooth((e.dur-e.t)/e.fo);
+  if(self){if(e.role===0||e.kind===0)op*=1-.5*_MH.adsA;
+   else if(e.kind===2||e.kind===3)op*=1-.25*_MH.adsA}
+  else{const lim=e.brk?60:45;if(_MH.dist>lim-5)op*=Math.max(0,(lim-_MH.dist)/5)}
+  e.mat.opacity=op<0?0:(op>1?1:op);e.m.visible=e.mat.opacity>.003}
+ if(_MH.mode===3){let any=false;
+  for(let i=0;i<_mhPool.length;i++)if(_mhPool[i].inUse){any=true;break}
+  if(!any){_MH.mode=0;_MH.pid=-1}}}
+// MH-END
 let _hsStreak=0,_lastHsAt=0,_odBuffT=0;
 function applyChStyle(){const ch=$('ch');if(!ch)return;ch.classList.remove('ch-dot','ch-ring','ch-both');if(AC_PREFS.chStyle&&AC_PREFS.chStyle!=='cross')ch.classList.add('ch-'+AC_PREFS.chStyle);ch.style.setProperty('--chcol',AC_PREFS.chColor||'#22d3ee')}
 function showHsStreak(n){const el=$('hsbadge');if(!el)return;el.textContent='HEADSHOT ×'+n;el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
@@ -1487,7 +1678,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.93'; // v4.93: オーバーコア出現位置の地上化
+const VER='4.94'; // v4.94: ロボ周囲警告ホログラム・ビューモデル小型化・弾視認性
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1649,7 +1840,7 @@ function guestMsg(m){
  else if(m.t==='ping'&&Array.isArray(m.p)&&m.p.length===3)spawnPing(m.p,m.c||0x22d3ee,String(m.n||'').replace(/[\x00-\x1f\x7f]/g,'').slice(0,12));
  else if(m.t==='orb_sp'){spawnOrb(+m.x||0,+m.y||2.5,+m.z||0);feed('🤖 '+((+m.z)?'中央プラザ（モニュメント南側）':'中央')+'にオーバーコア出現！ 獲得で大型ロボ搭乗（装甲'+MECH_ARMOR+'・'+(MECH_TIME/1000)+'秒）')} // v4.93: z座標でOW出現場所を案内
  else if(m.t==='orb_take'){const _p=players[m.id],_mg=m.mg|0;if(_p&&m.mg!==undefined&&_mg<(_p._mechGen|0))return;clearOrb();if(_p&&m.mg!==undefined&&_mg===(_p._mechDeadGen|0))return;if(_p&&_p.mech&&_mg<=(_p._mechGen|0)){if(m.id===myId&&!MECH.on)onMechLocal(true,m.mx||30);return}spawnRingFx([+m.x||0,+m.y||2.5,+m.z||0],0xf59e0b,.6,7.5,.5,true,0);feed('🤖 '+(m.n||'PLAYER')+' が大型ロボに搭乗！（装甲'+MECH_ARMOR+'・'+(m.mx||30)+'秒）');if(_p){_p._mechGen=_mg;_p.mech=1;_p.ar=MECH_ARMOR;_p.wp=0;_p.gd=false;_p.dv=false;_p.sl=0;_p.cr=0;_p.sh=false;applyMechVisual(_p)}if(m.id!==myId)mechBootSfx([+m.x||0,+m.y||2.5,+m.z||0],false);else if(!MECH.on)onMechLocal(true,m.mx||30)}
- else if(m.t==='mech_end'){const _p=players[m.id];if(!_p)return;const _mg=m.mg|0;if(m.mg!==undefined&&_mg<(_p._mechGen|0))return;if(m.mg!==undefined&&_mg>(_p._mechGen|0)){if(_p.mech)ejectMech(m.id,m.rs);_p._mechGen=_mg;_p._mechDeadGen=_mg;if(m.id===myId&&MECH.on)onMechLocal(false,0,!(m.rs==='manual'||m.rs==='time'||m.rs==='break'));return}if(_p.mech)ejectMech(m.id,m.rs);else{if(m.mg!==undefined)_p._mechDeadGen=_mg;if(m.id===myId&&MECH.on)onMechLocal(false,0,!(m.rs==='manual'||m.rs==='time'||m.rs==='break'))}}
+ else if(m.t==='mech_end'){const _p=players[m.id];if(!_p)return;const _mg=m.mg|0;if(m.mg!==undefined&&_mg<(_p._mechGen|0))return;if(m.mg!==undefined)_mhEnd(m.id,_mg,m.rs);if(m.mg!==undefined&&_mg>(_p._mechGen|0)){if(_p.mech)ejectMech(m.id,m.rs);_p._mechGen=_mg;_p._mechDeadGen=_mg;if(m.id===myId&&MECH.on)onMechLocal(false,0,!(m.rs==='manual'||m.rs==='time'||m.rs==='break'));return}if(_p.mech)ejectMech(m.id,m.rs);else{if(m.mg!==undefined)_p._mechDeadGen=_mg;if(m.id===myId&&MECH.on)onMechLocal(false,0,!(m.rs==='manual'||m.rs==='time'||m.rs==='break'))}}
 }
 function applySlowEntry(p,e){if(e.n!==undefined)p.name=e.n;if(p.id!==myId&&e.c!==undefined)setLook(p,e.c)}
 function applySlow(list){if(!Array.isArray(list))return;for(const e of list){NET.slow[e.i]=e;const p=players[e.i];if(p)applySlowEntry(p,e)}}
@@ -1994,7 +2185,7 @@ function sendHit(pid,hd,k,sc){const oc=SK.oc>0?1:0,fSc=sc!==undefined?clamp(+sc,
 function applyWeapon(){cancelBurst();curWp=WEAPONS[CH.w]?CH.w:'rifle';me.ammo=MAG();cancelReload();if(typeof gun!=='undefined'&&gun){const W=WEAPONS[curWp];(gun.userData.acc||[]).forEach(m=>{m.color.setHex(W.col);m.emissive.setHex(W.col)});if(curWp==='scatter')gun.scale.set(.94,.94,.66);else if(curWp==='smg')gun.scale.set(.72,.72,.68);else if(curWp==='tri')gun.scale.set(.78,.78,1.0);else gun.scale.setScalar(.8)}wpLabels()}
 function wpLabels(){if(MECH.on){$('wl').textContent='MECH CANNON';$('wl').style.color='#f59e0b';$('r-hint').textContent='Eで降車';$('bf').textContent='FIRE';$('ba').textContent='ADS';$('br').textContent='—';$('bw').textContent='降車';return}const on=OS.on;$('wl').textContent=on?'HF BLADE ／ IMPACT':WEAPONS[curWp].n;$('wl').style.color=on?'':'#'+WEAPONS[curWp].col.toString(16).padStart(6,'0');$('r-hint').textContent=on?'衝撃波':'リロード';$('bf').textContent=on?'SLASH':'FIRE';$('ba').textContent=on?'GUARD':'ADS';$('br').textContent=on?'PUSH':'R';$('bw').textContent='⇄'}
 function setSaberOnline(on){OS.on=on;OS.sw=0;OS.gd=false;if(on){cancelBurst();cancelReload();saber=saber||buildSaber();saber.visible=true;sbLight.intensity=.9}else if(saber){saber.visible=false;sbLight.intensity=0;swoosh.material.opacity=0}gun.visible=!on;wpLabels()}
-function toggleWeapon(){if(!started||isLab||!locked)return;if(MECH.on){if(isHost)ejectMech(0,'manual');else{toHost({t:'mech_ej'});onMechLocal(false)}return}if(me.hp<=0){SPEC.mode=SPEC.mode==='free'?'follow':'free';feed(SPEC.mode==='free'?'🎥 フリーカメラ観戦':'🎥 プレイヤー追従観戦');return}setSaberOnline(!OS.on);sfx(OS.on?220:700,.22);feed(OS.on?'⚔ 高周波ブレード起動':'✦ ブラスターに持ち替え')}
+function toggleWeapon(){if(!started||isLab||!locked)return;if(MECH.on){if(isHost)ejectMech(0,'manual');else{toHost({t:'mech_ej'});_mhEnd(myId,(players[myId]&&players[myId]._mechGen)|0,'manual');onMechLocal(false)}return}if(me.hp<=0){SPEC.mode=SPEC.mode==='free'?'follow':'free';feed(SPEC.mode==='free'?'🎥 フリーカメラ観戦':'🎥 プレイヤー追従観戦');return}setSaberOnline(!OS.on);sfx(OS.on?220:700,.22);feed(OS.on?'⚔ 高周波ブレード起動':'✦ ブラスターに持ち替え')}
 function osSwing(){const S=OS;if(!started||!locked||me.hp<=0||over||S.sw>0||mouseR)return;S.sw=OSW;S.dir*=-1;S.hit=true;S.sq++;swoosh.material.opacity=.7;swoosh.scale.x=S.dir;swoosh.rotation.z=.3;sfx(260,.25);
  const sl=$('slash');sl.style.setProperty('--a',(S.dir>0?-32:32)+'deg');sl.classList.remove('on');void sl.offsetWidth;sl.classList.add('on')}
 function osTargets(range,cone,dy){const fx=-Math.sin(me.yaw),fz=-Math.cos(me.yaw),out=[];
@@ -2125,18 +2316,18 @@ function lockOrFallback(){try{const r=$('cv').requestPointerLock();if(r&&r.catch
 
 // ---------- Input & スライディング ----------
 function triggerSlide(){if(MECH.on||!locked||me.hp<=0||me.air||me.slide>0||me.slideCd>0)return;const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)+ax.f+pad.f,r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+ax.r+pad.r;if(Math.hypot(f,r)<.2)return;const sn=Math.sin(me.yaw),cs=Math.cos(me.yaw),l=Math.hypot(f,r);me.slx=(-sn*f+cs*r)/l;me.slz=(-cs*f-sn*r)/l;me.slide=.52;me.slideCd=1.3;sfx(320,.25)}
-addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;keys[e.code]=true;if(locked&&e.code==='KeyV')syncAim();if(locked&&e.code==='Space')e.preventDefault();
+addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;keys[e.code]=true;if(locked&&MECH.on&&e.code==='KeyF'&&!e.repeat)_mechFireLatch=performance.now();if(locked&&e.code==='KeyV')syncAim();if(locked&&e.code==='Space')e.preventDefault();
  if(!e.repeat&&(e.code==='KeyC'&&(keys.ShiftLeft||AC_PREFS.autoSprint||Math.hypot(me.vx,me.vz)>7.2)))triggerSlide();
  if(!e.repeat&&e.code==='KeyZ')doPing();
  if(e.code==='Tab'&&started){e.preventDefault();renderSb();$('sbov').classList.add('on')}
  if(e.repeat&&['KeyR','KeyQ','KeyE'].includes(e.code))return;if(e.code==='KeyE')toggleWeapon();if(e.code==='KeyR')reload();if(e.code==='KeyQ')useSkill();if(e.code==='KeyG'&&!e.repeat)smStart();if(e.code==='Digit1')sens=.0015;if(e.code==='Digit2')sens=.0025;if(e.code==='Digit3')sens=.004});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyV')syncAim();if(e.code==='Tab')$('sbov').classList.remove('on')});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
-let mouseR=false,mouseBtn=false;const syncAim=()=>{mouseR=mouseBtn||!!keys.KeyV};addEventListener('mousedown',e=>{if(!locked)return;if(e.button===0)mouseDown=true;if(e.button===2){mouseBtn=true;syncAim()}});addEventListener('mouseup',e=>{if(e.button===0)mouseDown=false;if(e.button===2){mouseBtn=false;syncAim()}});addEventListener('contextmenu',e=>e.preventDefault());
+let mouseR=false,mouseBtn=false;const syncAim=()=>{mouseR=mouseBtn||!!keys.KeyV};addEventListener('mousedown',e=>{if(!locked)return;if(e.button===0){mouseDown=true;if(MECH.on)_mechFireLatch=performance.now()}if(e.button===2){mouseBtn=true;syncAim()}});addEventListener('mouseup',e=>{if(e.button===0)mouseDown=false;if(e.button===2){mouseBtn=false;syncAim()}});addEventListener('contextmenu',e=>e.preventDefault());
 let _lmx=null,_lmy=null;addEventListener('mousemove',e=>{if(!locked){_lmx=e.clientX;_lmy=e.clientY;return}let dx=e.movementX,dy=e.movementY;if(!document.pointerLockElement&&!dx&&!dy&&_lmx!==null){dx=e.clientX-_lmx;dy=e.clientY-_lmy}_lmx=e.clientX;_lmy=e.clientY;if(AC_PREFS.invY)dy=-dy;[dx,dy]=v4AimAssist(dx,dy);const s=sens*(mouseR?(me.sp==='sn'?.25:.6):1);me.yaw-=dx*s;me.pitch=Math.max(-1.5,Math.min(1.5,me.pitch-dy*s))});
 function cancelReload(){if(me.rlTimer){clearTimeout(me.rlTimer);me.rlTimer=0}cancelReloadSfx();me.rl=false;me.rlAt=0}
 function reload(){if(MECH.on)return;if(OS.on)return osPush();if(!locked||isLab||me.rl||me.ammo===MAG())return;cancelBurst();cancelReload();me.rl=true;me.rlAt=performance.now();_rlSfxNodes=weaponSfx(curWp,'reload');me.rlTimer=setTimeout(()=>{me.rlTimer=0;if(!me.rl)return;me.ammo=MAG();me.rl=false;me.rlAt=0;_rlSfxNodes=[]},WEAPONS[curWp].rl)}
 const ray=new THREE.Raycaster();
-function mechShoot(){if(!started||!locked||me.hp<=0||over)return;const t=performance.now();if(t<MECH.cdUntil)return;MECH.cdUntil=t+MECH_CD;const sq=++MECH.seq;
+function mechShoot(){if(!started||!locked||me.hp<=0||over)return;const t=performance.now();if(t<MECH.cdUntil)return;_mechFireLatch=-1e9;MECH.cdUntil=t+MECH_CD;const sq=++MECH.seq;
  ray.setFromCamera({x:0,y:0},camera);ray.far=160;const d=ray.ray.direction.toArray(),a=camera.localToWorld(new THREE.Vector3(.35,-.25,-1.2)).toArray();
  if(isHost&&players[0])registerMechShot(players[0],sq,a,d);
  launchRocket(a,d,true,myId,sq,true);
@@ -2212,7 +2403,7 @@ function update(dt){readPad();if(MECH.on)MECH.t=Math.max(0,MECH.t-dt);SK.cd=Math
   if(!me.air)_coyoteT=.13;else _coyoteT=Math.max(0,_coyoteT-dt);if((keys.Space||tjump||pad.jump)&&SK.dive<=0)_jumpBuf=.12;else _jumpBuf=Math.max(0,_jumpBuf-dt);if(_jumpBuf>0&&_coyoteT>0&&SK.dive<=0){me.vy=MECH.on?MECH_JUMP:6.6;me.air=true;me.slide=0;_coyoteT=0;_jumpBuf=0;if(MECH.on)mechJumpSfx();else sfxTone(190,340,.06,'sine',.05)}
   if(!MECH.on&&!me.air)for(const jp of pads)if(Math.abs(me.y-jp.y)<.3&&Math.hypot(me.x-jp.x,me.z-jp.z)<jp.r){me.vy=jp.vy;me.vx=jp.vx;me.vz=jp.vz;me.air=true;me.slide=0;sfx(520,.35);break}
   const dx=me.vx*dt,dz=me.vz*dt,_mrad=MECH.on?MECH_RAD:.4,_mhgt=MECH.on?MECH_H:undefined;if(!blocked(me.x+dx,me.z,me.y,_mrad,_mhgt))me.x+=dx;else if(!me.air){me.vx=0;me.slide=0}if(!blocked(me.x,me.z+dz,me.y,_mrad,_mhgt))me.z+=dz;else if(!me.air){me.vz=0;me.slide=0}
-  me.yaw-=pad.rx*dt*3.2*(sens/.0025)*(mouseR?.5:1);me.pitch=Math.max(-1.5,Math.min(1.5,me.pitch-pad.ry*dt*2.4*(sens/.0025)*(mouseR?.5:1)));if(mouseDown||keys.KeyF||(AC_PREFS.autoFire&&!OS.on&&!me.rl&&v4HasAimTarget()))shoot();
+  me.yaw-=pad.rx*dt*3.2*(sens/.0025)*(mouseR?.5:1);me.pitch=Math.max(-1.5,Math.min(1.5,me.pitch-pad.ry*dt*2.4*(sens/.0025)*(mouseR?.5:1)));if(mouseDown||keys.KeyF||(MECH.on&&performance.now()-_mechFireLatch<180)||(AC_PREFS.autoFire&&!OS.on&&!me.rl&&v4HasAimTarget()))shoot();
  }
  {const g=groundAt(me.x,me.z,me.y,MECH.on?MECH_RAD:.3);if(SK.rushT>0){me.vy=0}else if(SK.hover>0){if(SK.hover>1.05){me.vy=22}else{me.vy*=Math.max(0,1-dt*12);if(Math.abs(me.vy)<.3)me.vy=0}}else{me.vy-=18*dt}let ny=me.y+me.vy*dt;if(me.vy>0){const _ph=MECH.on?MECH_H:PH,c=ceilAt(me.x,me.z,me.y,_ph,MECH.on?MECH_RAD:.3);if(ny+_ph>c){ny=c-_ph;me.vy=0}}if(ny<=g){if(me.air&&_prevVy<(MECH.on?-3.2:-7.5)){_landDip=(MECH.on?Math.min(.30,Math.abs(_prevVy)*.035):Math.min(.22,Math.abs(_prevVy)*.012))*_rmF;if(MECH.on)mechLandSfx();else sfxTone(95,42,.08,'triangle',.09)}ny=g;me.vy=0;me.air=false}else me.air=true;me.y=ny}me.rec=Math.max(0,me.rec-dt*6);me.flash=Math.max(0,me.flash-dt*14);
  const spd=Math.hypot(me.vx,me.vz);if(!me.air&&me.slide<=0)me.bob+=spd*dt*(MECH.on?1.12:1.4);
@@ -2262,8 +2453,8 @@ function loop(){requestAnimationFrame(loop);if(typeof updateDayNight==='function
    _hbT-=dt;if(_hbT<=0){const _k=clamp((.30-_hr)/.20,0,1);_hbT=(1000-350*_k)/1000;const _hv=.07+.04*_k;
     sTone(68,38,.09,'sine',_hv,{pri:2,cat:'fb'});sTone(58,34,.08,'sine',_hv*.67,{delay:.16,pri:2,cat:'fb'})}}
   else _hbT=0}
- if(_holoTex&&(_holoLive>0||MECH.on))_holoTex.offset.x=(_holoTex.offset.x+dt*1.6)%1; // v4.92: 二進数ホログラム共有スクロール（%1で長時間精度維持）
- renderer.render(scene,camera)}
+ if(_holoTex&&_holoLive>0)_holoTex.offset.x=(_holoTex.offset.x+dt*1.6)%1; // v4.94: 弾ホログラムのみスクロール（ダッシュボード二進数は廃止）
+ mechHoloTick(dt);renderer.render(scene,camera)}
 function floorMat(){const c=document.createElement('canvas'),e=document.createElement('canvas'),r=document.createElement('canvas');
  c.width=c.height=e.width=e.height=r.width=r.height=512;const x=c.getContext('2d'),ex=e.getContext('2d'),rx=r.getContext('2d');
  x.fillStyle='#070c17';x.fillRect(0,0,512,512);ex.fillStyle='#000';ex.fillRect(0,0,512,512);rx.fillStyle='#6e6e6e';rx.fillRect(0,0,512,512);
@@ -2742,7 +2933,7 @@ function readPad(){let g=null;const _gps=navigator.getGamepads?navigator.getGame
  const dz=v=>Math.abs(v)<.18?0:v,b=i=>!!g.buttons[i]&&g.buttons[i].pressed;
  pad.r=dz(g.axes[0]);pad.f=-dz(g.axes[1]);pad.rx=dz(g.axes[2]||0);pad.ry=dz(g.axes[3]||0);pad.jump=b(0);pad.sprint=b(10)||b(4);
  const fire=!!g.buttons[7]&&g.buttons[7].value>.4,ads=!!g.buttons[6]&&g.buttons[6].value>.4;
- if(fire!==!!pp.fire){pp.fire=fire;mouseDown=fire}if(ads!==!!pp.ads){pp.ads=ads;mouseR=ads}
+ if(fire!==!!pp.fire){pp.fire=fire;mouseDown=fire;if(fire&&MECH.on)_mechFireLatch=performance.now()}if(ads!==!!pp.ads){pp.ads=ads;mouseR=ads}
  for(const[i,fn]of[[1,toggleWeapon],[2,reload],[3,()=>useSkill()],[5,triggerSlide],[9,()=>{if(started)setPlay(!locked)}]]){const v=b(i);if(v&&!pp[i])fn();pp[i]=v}}
 (function(){
  const jz=$('jz'),lz=$('lz'),jb=$('jb'),jk=$('jk');let jid=null,jx=0,jy=0,lid=null,lx=0,ly=0;
@@ -2754,7 +2945,7 @@ function readPad(){let g=null;const _gps=navigator.getGamepads?navigator.getGame
  lz.addEventListener('pointermove',e=>{if(e.pointerId!==lid||!locked)return;let dx=e.clientX-lx,dy=e.clientY-ly;if(AC_PREFS.invY)dy=-dy;[dx,dy]=v4AimAssist(dx,dy);const s=sens*AC_PREFS.touchSens*(mouseR?(me.sp==='sn'?.25:.6):1);me.yaw-=dx*s;me.pitch=Math.max(-1.5,Math.min(1.5,me.pitch-dy*s));lx=e.clientX;ly=e.clientY});
  const lu=e=>{if(e.pointerId===lid)lid=null};lz.addEventListener('pointerup',lu);lz.addEventListener('pointercancel',lu);
  const hold=(id,on,off)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);on()});['pointerup','pointercancel'].forEach(t=>b.addEventListener(t,off))};
- hold('bf',()=>{mouseDown=true},()=>{mouseDown=false});hold('bj',()=>{tjump=true},()=>{tjump=false});hold('bsl',()=>triggerSlide(),()=>{});
+ hold('bf',()=>{mouseDown=true;if(MECH.on)_mechFireLatch=performance.now()},()=>{mouseDown=false});hold('bj',()=>{tjump=true},()=>{tjump=false});hold('bsl',()=>triggerSlide(),()=>{});
  hold('br',()=>reload(),()=>{});hold('bq',()=>useSkill(),()=>{});hold('bw',()=>toggleWeapon(),()=>{});hold('ba',()=>{mouseR=!mouseR},()=>{});hold('bp',()=>setPlay(false),()=>{});
 })();
 
@@ -3185,7 +3376,7 @@ function buildMech(){mechRes();const g=new THREE.Group();
  M(kneeR,0,0,0,-.66,-.12,.4,.16,.72,false);
  g.userData={hipL,hipR,kneeL,kneeR,shL,shR,ph:Math.random()*6};
  return g}
-function applyMechVisual(p){if(!p||!p.mesh)return;
+function applyMechVisual(p){_mhObserve(p);if(!p||!p.mesh)return; // v4.94: mesh未生成でも周囲ホログラムを観測
  if(p.mech&&!p.mechG){p.mechG=buildMech();p.mesh.add(p.mechG)}
  if(p.mechG)p.mechG.visible=!!p.mech;
  for(const ch of p.mesh.children){if(ch===p.mechG||ch===p._hb||ch===p._hh||ch===p.tag||ch===p.teamRing||ch===p.protFx||ch===p._csh)continue;ch.visible=!p.mech}
@@ -3274,7 +3465,7 @@ function ensureHoloRes(){if(_holoTex)return;
 function getHolo(){ensureHoloRes();let h=_holoPool.pop(); // プール上限6。枯渇時はnullで従来表示にフォールバック
  if(!h){if(_holoMade>=6)return null;_holoMade++;const g=new THREE.Group();
   const p1=new THREE.Mesh(_holoGeo,_holoMat),p2=new THREE.Mesh(_holoGeo,_holoMat),core=new THREE.Mesh(_holoCoreGeo,_holoCoreMat);
-  p2.rotation.z=Math.PI/2;core.scale.set(1,1,1.7);p1.renderOrder=p2.renderOrder=core.renderOrder=4;
+  p2.rotation.z=Math.PI/2;core.scale.set(1.9,1.9,1.4);p1.renderOrder=p2.renderOrder=core.renderOrder=4;
   p1.castShadow=p2.castShadow=core.castShadow=false;p1.receiveShadow=p2.receiveShadow=core.receiveShadow=false;
   g.add(p1,p2,core);h={g:g,p1:p1,p2:p2,core:core,inUse:false}}
  h.inUse=true;h.g.visible=true;h.g.scale.setScalar(1);h.p1.rotation.z=0;h.p2.rotation.z=Math.PI/2;h.core.rotation.set(0,0,0);_holoLive++;return h}
@@ -3293,28 +3484,26 @@ function mechJumpSfx(){const o={pri:2,cat:'self'};sTone(70,150,.22,'sawtooth',.1
 function mechLandSfx(){const o={pri:1,cat:'self'};sNoise(.25,'lowpass',520,80,.22,o);sTone(65,32,.32,'sine',.20,o)}
 function mechStepSfx(pan){const o={pri:3,cat:'other',pan:pan};sTone(62,40,.09,'sine',.13,o);sTone(240,160,.06,'sawtooth',.035,o)} // 低音+サーボ・パン交互
 function mechBoom(p){boom(p,0x22d3ee,true);spawnRingFx([p[0],groundAt(p[0],p[2],Math.max(p[1],0))+.06,p[2]],0xf59e0b,.6,5.5,.5,true,0);spawnBurstParticles(p,0x67e8f9,14,9,5);mechImpactSfx(p)} // v4.92: ロボ着弾演出
-// v4.92: 一人称ビューモデル10メッシュ（mechRes共有geo/mat流用・影なし）
-function buildMechView(){mechRes();ensureHoloRes();const g=new THREE.Group();
+// v4.94: 一人称ビューモデル9メッシュ（小型化・ダッシュボード下端切れ解消・二進数プレーン廃止）
+function buildMechView(){mechRes();const g=new THREE.Group();
  const M=function(geo,mat,x,y,z,sx,sy,sz,rx,ry){const m=new THREE.Mesh(_mechGeo[geo],_mechMat[mat]);m.position.set(x,y,z);m.scale.set(sx,sy,sz);if(rx)m.rotation.x=rx;if(ry)m.rotation.y=ry;m.castShadow=false;m.receiveShadow=false;g.add(m);return m};
- M(0,0,.34,-.30,-.70,.17,.19,.80); // 右キャノン
- M(1,1,.34,-.27,-1.05,.20,.50,.20,Math.PI/2); // 砲身
- M(1,2,.34,-.27,-1.28,.27,.07,.27,Math.PI/2); // 砲口リング（琥珀）
- M(0,2,.435,-.24,-.72,.02,.05,.55); // 側面ストライプ（琥珀）
- M(0,0,-.40,-.38,-.62,.20,.24,.62,.10,.18); // 左前腕
- M(0,1,-.34,-.34,-.95,.24,.18,.28,0,.18); // 左拳
- M(0,2,-.40,-.25,-.62,.21,.04,.40,0,.18); // 前腕ストライプ（琥珀）
- M(0,0,0,-.46,-.58,.72,.16,.10,-.38); // ダッシュボード
- M(0,1,0,-.395,-.615,.74,.035,.11,-.38); // 上縁
- const hp=new THREE.Mesh(new THREE.PlaneGeometry(.56,.13),_holoMat);SHARED_RES.add(hp.geometry);
- hp.position.set(0,-.44,-.515);hp.rotation.x=-.38;hp.renderOrder=4;hp.castShadow=false;hp.receiveShadow=false;g.add(hp); // 二進数小プレーン
+ M(0,0,.36,-.32,-.78,.15,.17,.72); // 右キャノン本体
+ M(1,1,.36,-.29,-1.12,.18,.46,.18,Math.PI/2); // 砲身
+ M(1,2,.36,-.29,-1.34,.24,.06,.24,Math.PI/2); // 砲口リング（琥珀）
+ M(0,2,.445,-.26,-.80,.018,.045,.48); // 側面ストライプ
+ M(0,0,-.46,-.48,-.78,.16,.18,.52,.08,.22); // 左前腕
+ M(0,1,-.40,-.44,-1.08,.20,.15,.24,0,.22); // 左拳
+ M(0,2,-.46,-.38,-.78,.17,.03,.34,0,.22); // 前腕ストライプ（琥珀）
+ M(0,0,0,-.445,-.74,.56,.105,.07,-.40); // ダッシュボード板
+ M(0,2,0,-.39,-.765,.58,.026,.08,-.40); // 上縁（琥珀・細く）
  g.visible=false;camera.add(g);return g}
 const rks=[],grs=[],PMo=new THREE.MeshBasicMaterial({color:0xfb923c});let SG=null,smLine=null,smDot=null,smAim=false;
 function mkGun(a){const g=new THREE.Group();for(const[w,h,d,x,y,z,c]of a){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,metalness:.8,roughness:.35,envMapIntensity:c===0xfb923c?.35:.5}));if(c!==0xfb923c){m.material.bumpMap=getCarbonTex();m.material.bumpScale=.005}m.position.set(x,y,z);g.add(m)}g.visible=false;camera.add(g);return g}
 function weaponView(dt){if(!SG)SG={sn:mkGun([[.05,.07,.9,0,0,-.35,0x1e293b],[.025,.025,.7,0,.01,-1,0x0f172a],[.045,.045,.28,0,.07,-.3,0x475569],[.05,.1,.3,0,-.03,.25,0x1e293b],[.04,.12,.05,0,-.1,0,0x0f172a]]),rk:mkGun([[.13,.13,.95,0,0,-.3,0x4d5b4a],[.19,.19,.1,0,0,-.8,0x334155],[.17,.17,.12,0,0,.2,0x334155],[.03,.06,.12,0,.1,-.2,0x0f172a],[.04,.12,.05,0,-.12,-.1,0x0f172a],[.07,.07,.2,0,0,-.88,0xfb923c]])};
  if(MECH.on){gun.visible=false;SG.sn.visible=false;SG.rk.visible=false;if(!SG.mech)SG.mech=buildMechView();SG.mech.visible=me.hp>0;
   _mvAds+=((mouseR?1:0)-_mvAds)*Math.min(1,(dt||0)*10);const a=_mvAds,t=clamp((1.33-camera.aspect)/.9,0,1),bob=me.bob; // v4.92: ADS補間+縦画面係数
-  SG.mech.position.set(Math.max(-.22,-.15*t-.13*a)+Math.cos(bob)*.012,-.03*t-.02*a+Math.abs(Math.sin(bob))*.018+Math.sin(performance.now()*.0016)*.004,-.36*t-.10*a+me.flash*.14);
-  SG.mech.rotation.set(me.flash*.18,0,Math.sin(bob)*.02);SG.mech.scale.setScalar((1-.16*t)*(1-.05*a));
+  SG.mech.position.set(-.06*t+.02*a+Math.cos(bob)*.012,-.08*t-.03*a+Math.abs(Math.sin(bob))*.018+Math.sin(performance.now()*.0016)*.004,-.18*t-.16*a+me.flash*.12); // v4.94: 小型化に合わせ寄せ・ADSで奥へ
+  SG.mech.rotation.set(me.flash*.18,0,Math.sin(bob)*.02);SG.mech.scale.setScalar((1-.18*t)*(1-.30*a));
   if(_lastSc!=='none'){_lastSc='none';_scopeEl.style.display='none'}if(_lastChD!=='block'){_lastChD='block';_chEl.style.display='block'}return}
  if(SG.mech)SG.mech.visible=false;_mvAds+=(0-_mvAds)*Math.min(1,(dt||0)*10);
  SG.rk.scale.setScalar(1);
@@ -3322,9 +3511,10 @@ function weaponView(dt){if(!SG)SG={sn:mkGun([[.05,.07,.9,0,0,-.35,0x1e293b],[.02
  const g=SG[sp];if(g){g.position.set(.25+Math.cos(me.bob)*.008,-.24+Math.abs(Math.sin(me.bob))*.012,-.7+me.flash*.12);g.rotation.x=me.flash*.12;if(sp==='rk')g.position.set(.3,-.2,-.6+me.flash*.1)}
  const _scD=sc?'block':'none',_chD=sc?'none':'block';if(_scD!==_lastSc){_lastSc=_scD;_scopeEl.style.display=_scD}if(_chD!==_lastChD){_lastChD=_chD;_chEl.style.display=_chD}smTick()}
 function launchRocket(a,d,mine,owner,sq,auth){const mech=sq!==undefined&&sq!==null,holo=mech?getHolo():null;let g; // v4.92: ロボ弾は二進数ホログラム（プール枯渇時は従来表示scale1.8）
- if(holo)g=holo.g;else{g=new THREE.Group();const bd=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.5,8),new THREE.MeshBasicMaterial({color:0xd1d5db})),tp=new THREE.Mesh(new THREE.ConeGeometry(.06,.18,8),new THREE.MeshBasicMaterial({color:0xfb923c}));
+ if(holo){g=holo.g;g.scale.setScalar(1.15)}else{g=new THREE.Group();const bd=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.5,8),new THREE.MeshBasicMaterial({color:0xd1d5db})),tp=new THREE.Mesh(new THREE.ConeGeometry(.06,.18,8),new THREE.MeshBasicMaterial({color:0xfb923c}));
   bd.rotation.x=tp.rotation.x=-Math.PI/2;tp.position.z=-.34;g.add(bd,tp);if(mech)g.scale.setScalar(1.8)}
  g.position.set(...a);const v=new THREE.Vector3(...d).normalize();g.lookAt(g.position.clone().sub(v));scene.add(g);rks.push({m:g,v:v.multiplyScalar(38),t:0,mine,owner,sq,auth,holo:holo,spinA:0,trT:0,trC:0});
+ if(mech&&owner===_MH.pid)_mhFire(owner,a); // v4.94: 砲口脇に小二進数ホログラム
  if(mech)mechFireSfx(a,mine);else sfx(160,.5)}
 function blastClear(b,tx,ty,tz){
  const o=new THREE.Vector3(b.x,b.y+.15,b.z),d=new THREE.Vector3(tx-o.x,ty-o.y,tz-o.z),L=d.length();
@@ -3353,8 +3543,8 @@ function explode(b,ownerId,sq){const mechShot=sq!==undefined&&sq!==null;if(mechS
 function rkStep(dt){for(let i=rks.length-1;i>=0;i--){const r=rks[i];r.t+=dt;let hit=null;const n=Math.ceil(38*dt/.3),h=dt/n;
   for(let j=0;j<n&&!hit;j++){r.m.position.addScaledVector(r.v,h);const q=r.m.position;if(q.y<.1||boxes.some(b=>b.containsPoint(q)))hit=q.clone();else if(r.mine||r.owner!==undefined)for(const k in players){const p=players[k];const own=r.owner!==undefined?players[r.owner]:null;if(p.hp>0&&p.id!==r.owner&&(own?(G.m!=='team'||p.tm!==own.tm):(+k!==myId&&foe(p)))&&Math.hypot(p.x-q.x,(p.y||0)+1-q.y,p.z-q.z)<1.1){hit=q.clone();break}}}
   if(r.holo){r.spinA+=dt*7.5;r.holo.p1.rotation.z=r.spinA;r.holo.p2.rotation.z=r.spinA+Math.PI/2;r.holo.core.rotation.z=r.spinA;
-   r.trT=(r.trT||0)+dt; // トレイルは時間ベース約30個/秒（120Hzでも増えない）・シアン/琥珀交互・parts上限120
-   if(r.trT>=1/30){r.trT=Math.min(r.trT-1/30,1/30);if(parts.length<120){let pf=partPool.pop();if(!pf)pf=new THREE.Mesh(PG,PMc);pf.material=((r.trC=(r.trC|0)+1)&1)?PMc:PMa;pf.position.copy(r.m.position);pf.scale.setScalar(1.8);pf.visible=true;scene.add(pf);const e=_pfree.pop()||{m:null,v:new THREE.Vector3(),l:0};e.m=pf;e.v.set(0,.35,0);e.l=.32;parts.push(e)}}}
+   r.trT=(r.trT||0)+dt;const _trI=LOW_Q?1/30:1/45; // v4.94: トレイル密・大きく・長く（LOW_Qは従来間隔）
+   if(r.trT>=_trI){r.trT=Math.min(r.trT-_trI,_trI);if(parts.length<120){let pf=partPool.pop();if(!pf)pf=new THREE.Mesh(PG,PMc);pf.material=((r.trC=(r.trC|0)+1)&1)?PMc:PMa;pf.position.copy(r.m.position);pf.scale.setScalar(LOW_Q?2.2:2.6);pf.visible=true;scene.add(pf);const e=_pfree.pop()||{m:null,v:new THREE.Vector3(),l:0};e.m=pf;e.v.set(0,.15,0);e.l=.4;parts.push(e)}}}
   else{let pf=partPool.pop();if(!pf)pf=new THREE.Mesh(PG,PMo);pf.material=PMo;pf.position.copy(r.m.position);pf.scale.setScalar(1);pf.visible=true;scene.add(pf);const e=_pfree.pop()||{m:null,v:new THREE.Vector3(),l:0};e.m=pf;e.v.set(0,.4,0);e.l=.35;parts.push(e)}
   if(hit||r.t>4){scene.remove(r.m);if(r.holo)returnHolo(r.holo);else disp(r.m);rks.splice(i,1);if(hit){const mech=r.sq!==undefined&&r.sq!==null;if(r.auth===false){if(mech)mechBoom(hit.toArray());else boom(hit.toArray())}else if(r.mine||r.owner!==undefined)explode(hit,r.owner,r.sq)}}}}
 function smTraj(){const c=Math.cos(me.pitch),d=new THREE.Vector3(-Math.sin(me.yaw)*c,Math.sin(me.pitch),-Math.cos(me.yaw)*c),p0=new THREE.Vector3(me.x,1.6+me.y,me.z).addScaledVector(d,.6),v0=d.clone().multiplyScalar(18);v0.y+=3.5;
@@ -3821,7 +4011,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.93 起動！ オープンワールドのオーバーコアが中央プラザ（モニュメント南側）の地上に出現するようになりました。光柱とミニマップの琥珀色の点が目印です。全員再読み込みして揃えてください'),1200); // v4.93: 起動通知
+setTimeout(()=>chatSys('v4.94 起動！ 大型ロボの周囲空間に二進数やFATAL ERRORなどの警告ホログラムが浮かぶようになり、一人称の前腕・ダッシュボードを小型化、キャノン弾も見やすくしました。全員再読み込みして揃えてください'),1200); // v4.94: 起動通知
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
