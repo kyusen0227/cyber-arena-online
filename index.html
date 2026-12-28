@@ -289,9 +289,6 @@ body.phase-enter #hud{animation:hudArrive .55s cubic-bezier(.2,.8,.25,1) both}
 .sbgrid td{padding:5px 6px;border-bottom:1px solid rgba(148,163,184,.1)}
 .sbgrid tr.me td{background:rgba(34,211,238,.12);color:#fff;font-weight:700}
 #hpfx{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 80px rgba(16,185,129,.55)}
-.qchat{display:flex;gap:4px;margin-bottom:4px}
-.qbtn{font:700 10px system-ui;padding:2px 6px;border-radius:5px;border:1px solid rgba(34,211,238,.35);background:rgba(15,23,42,.78);color:#bae6fd;cursor:pointer}
-.qbtn:hover{background:rgba(8,145,178,.4);color:#fff}
 </style><style id="lowq-opt-style">
 body.low-q .hud,body.low-q .card,body.low-q #sbov,body.low-q #tc .tb{backdrop-filter:none!important}
 body.low-q #rd,body.low-q .card{filter:none!important;box-shadow:none!important;animation:none!important}
@@ -487,7 +484,7 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </svg>
 <div id="toast" role="status" aria-live="polite"></div>
 <canvas id="cv"></canvas>
-<div id="hud" hidden><div id="combat-help"><b>WASD</b>移動 <b>SHIFT</b>ダッシュ <b>C</b>しゃがみ <b>Shift+C</b>スライディング <b>R</b><span id="r-hint">リロード</span> <b>E</b>武器切替 <b>G</b>スモーク <b>Q</b>スキル <b>ESC</b>メニュー</div><div id="ab"></div><div id="rdh" hidden></div><div id="inv" class="hud" style="left:16px;bottom:100px" hidden></div><div id="chatbox"><div class="qchat"><button class="qbtn" type="button" data-qc="ナイス！">ナイス!</button><button class="qbtn" type="button" data-qc="集合！">集合!</button><button class="qbtn" type="button" data-qc="敵発見！">敵発見!</button></div><div id="chatlog"></div><input id="chatin" maxlength="120" placeholder="T/Enterでチャット・/helpでコマンド" autocomplete="off"></div><div id="scope"><i></i></div><div id="parry" role="status"></div><div id="dmgp"></div><div id="spdline"></div>
+<div id="hud" hidden><div id="combat-help"><b>WASD</b>移動 <b>SHIFT</b>ダッシュ <b>C</b>しゃがみ <b>Shift+C</b>スライディング <b>R</b><span id="r-hint">リロード</span> <b>E</b>武器切替 <b>G</b>スモーク <b>Q</b>スキル <b>ESC</b>メニュー</div><div id="ab"></div><div id="rdh" hidden></div><div id="inv" class="hud" style="left:16px;bottom:100px" hidden></div><div id="chatbox"><div id="chatlog"></div><input id="chatin" maxlength="120" placeholder="T/Enterでチャット・/helpでコマンド" autocomplete="off"></div><div id="scope"><i></i></div><div id="parry" role="status"></div><div id="dmgp"></div><div id="spdline"></div>
  <div class="hud" style="left:16px;bottom:16px;width:240px"><div style="font:700 11px var(--hf);letter-spacing:.2em;color:var(--mu)">HEALTH</div><div><b id="hpt">100</b></div><div id="hpw"><div id="hpb" style="width:100%"></div></div></div>
  <div class="hud" style="right:16px;bottom:16px;text-align:right"><div id="wl" style="color:var(--mu)">CYBER BLASTER</div><div style="display:flex;align-items:baseline;justify-content:flex-end"><span id="am" style="font:900 30px monospace;color:var(--cy)">30</span><span id="amm" class="am-max">/ 30</span></div></div>
  <div class="hud" id="sb" style="right:16px;top:16px;min-width:180px"></div>
@@ -504,14 +501,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.88</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.89</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.88</span></div>
- <h1>CYBER ARENA <small>— v4.88 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.89</span></div>
+ <h1>CYBER ARENA <small>— v4.89 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -600,7 +597,7 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
      10. チャット・コマンド
      11. CPU会話・学習・個性/気分/記憶/関係性
      12. CPU生成・CPU思考（botTick）
-  - 追加script群: メニュー演出/クイックチャット/アクセシビリティ/ネット最終調整
+  - 追加script群: メニュー演出/アクセシビリティ/ネット最終調整
   開発ルール: 大きな置換後は「削除された関数定義がないか」差分確認と
   実ブラウザで部屋作成→開始まで通すこと。版を上げたら VER と表示を揃える。
 ============================================================ -->
@@ -1406,7 +1403,13 @@ if(!started&&isHost){const bn=+$('botn').value||0,exist=a.filter(p=>p.bot).lengt
  for(let n=exist;n<bn;n++){const tm=G.m!=='team'?100+n:(a.filter(p=>(p.nt??p.tm|0)===0).length<=a.filter(p=>(p.nt??p.tm|0)===1).length?0:1);
   a.push({id:100+n,bot:1,name:BOT_NAMES[n%BOT_NAMES.length],pw:botWeapon(n,BOT_CLS[n%4],n%3),tm})}}
 const row=p=>`<div class="pc${p.id===myId?' me':''}" data-id="${p.id}">${(p.name||'PLAYER').replace(/[<>&]/g,'')}${p.id===0?'（ホスト）':p.bot?'（BOT）':''} <small style="color:#94a3b8">${WEAPONS[(p.ch&&p.ch.w)||p.pw||'rifle'].jp}</small></div>`;
-el.innerHTML=G.m==='team'?'<div class="teams">'+[0,1].map(t=>{const l=a.filter(p=>(p.nt??p.tm|0)===t);return`<div class="tc"><h3>TEAM ${'AB'[t]}・${l.length}人</h3>${l.map(row).join('')}</div>`}).join('')+'</div>':a.map(row).join('')}
+if(G.m==='team'&&!started){ // v4.89: 開始前は人間だけ実効チーム表示、CPUは開始時ランダム振り分けとして未割当で表示
+ const eff=p=>p.nt===0||p.nt===1?p.nt:(p.tm===0||p.tm===1?p.tm:((p.id|0)%2+2)%2);
+ const hum=a.filter(p=>!p.bot),cpus=a.filter(p=>p.bot),bn=isHost?Math.max(+$('botn').value||0,cpus.length):0;
+ const cpuRow=p=>`<div class="pc">${(p.name||'BOT').replace(/[<>&]/g,'')}（${WEAPONS[(p.ch&&p.ch.w)||p.pw||'rifle'].jp}）</div>`;
+ const cpuBlock=(!isHost||bn>0)?`<div class="tc" style="grid-column:1/-1;--c:#a78bfa"><h3>${isHost?'CPU '+bn+'人':'CPU'} ※開始時にランダム振り分け（RANDOM）</h3>${cpus.map(cpuRow).join('')}</div>`:'';
+ el.innerHTML='<div class="teams">'+[0,1].map(t=>{const l=hum.filter(p=>eff(p)===t);return`<div class="tc"><h3>TEAM ${'AB'[t]}・${l.length}人</h3>${l.map(row).join('')}</div>`}).join('')+cpuBlock+'</div>'}
+else el.innerHTML=G.m==='team'?'<div class="teams">'+[0,1].map(t=>{const l=a.filter(p=>(p.nt??p.tm|0)===t);return`<div class="tc"><h3>TEAM ${'AB'[t]}・${l.length}人</h3>${l.map(row).join('')}</div>`}).join('')+'</div>':a.map(row).join('')}
 function syncMapOptions(mode){
  const isFfa=mode==='ffa';
  ['mp','lmp'].forEach(id=>{
@@ -1429,7 +1432,7 @@ function applyLobbyCfg(){
  $('gm').value=G.m;$('rw').value=String(G.win);
  $('botn').value=$('lbotn').value;$('botlv').value=$('lbotlv').value;try{localStorage.setItem('ca_botn',$('botn').value)}catch(e){}
  syncMapOptions(G.m);
- if(G.m==='team'){Object.values(players).forEach((p,idx)=>{if(!started)p.tm=idx%2})}
+ if(G.m==='team'){Object.values(players).forEach((p,idx)=>{if(!started&&p.tm!==0&&p.tm!==1)p.tm=idx%2})}
  else{Object.values(players).forEach(p=>{if(!started)p.tm=p.id})}
  updateLobbyList();
  if(G.m==='roam'&&G.map!=='roamworld'){loadMap('roamworld');if(isHost)toAll({t:'map',m:G.map})}st('設定更新: '+MAPS[G.map]+' ／ '+(G.m==='team'?'チーム戦':G.m==='roam'?'オープンワールド（復活・途中参加OK）':'個人戦')+(G.m==='roam'?'':' ／ 先取'+G.win)+' ／ CPU '+$('botn').value+'人')}
@@ -1443,7 +1446,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.88';
+const VER='4.89';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1853,7 +1856,40 @@ function newRound(){if(isRoam()){G.rd=1;G.ph='live';G.msg='';G.until=Date.now()+
     if(a.length>1&&new Set(a.map(p=>p.tm)).size<2)a[a.length-1].tm^=1}
  for(const p of Object.values(players)){const spList=G.m==='ffa'&&G.map==='ring'?FFA_SP:SP;const s=G.m==='team'?TS[p.tm^flip][((n[p.tm]=(n[p.tm]|0)+1)-1)&3]:spList[p.id%spList.length];p.sx=s[0];p.sz=s[1];p.x=s[0];p.y=0;p.z=s[1];p.snap=1;p.snaps=[];p.hist=[];p.nvx=p.nvz=0;p.hp=p.mhp||100;p.ar=0;p.sp=null;p.spA=0;p._rkLast=-1e9;p.r++}for(const p of Object.values(players)){p.rk=0;p.rdmg=0}chests.forEach(c=>{c.o=0;c.m.visible=true});clearSkillFx();clearOrb();OD_ORB.spawned=false;_odBuffT=0;hideRoundMvp();
  toAll({t:'reset'});syncSelf()}
-function startMatch(){G.quest=null;G.rd=0;G.sc={};G.hist=[];Object.assign(V4,{shots:0,hits:0,hs:0,tdmg:0,parry:0,bstrk:0,strk:0,aces:0,clutches:0});for(const p of Object.values(players)){p.k=p.d=0;p.ug=0;p._ultAt=0;p._rpAt=0;p._eAt=0;p._eN=0}newRound()}
+// v4.89: チーム戦は開始ごとにCPUをランダム振り分け（人数差最小、クラス/HPバランス考慮、前回と同じA側CPU集合は回避）
+function shuffleBotTeams(){
+ if(!isHost||G.m!=='team')return false;
+ var fixed=[],mov=[],fixedA=0,fixedB=0;
+ for(var p of Object.values(players)){
+  var ntOk=p.nt===0||p.nt===1;
+  if(p.bot&&!ntOk){mov.push(p);continue}
+  var eff=ntOk?p.nt:p.tm;
+  if(eff!==0&&eff!==1){eff=((p.id|0)%2+2)%2;if(!p.bot&&p.nt==null)p.tm=eff}
+  fixed.push({p:p,t:eff});if(eff===0)fixedA++;else fixedB++}
+ var m=mov.length,ks=[],bestDiff=1e9,k;
+ for(k=0;k<=m;k++){var d=Math.abs((fixedA+k)-(fixedB+m-k));if(d<bestDiff){bestDiff=d;ks=[k]}else if(d===bestDiff)ks.push(k)}
+ var hpOf=function(p){var c=p.ch&&p.ch.s;return c&&ACT[c]&&ACT[c].hp?ACT[c].hp:(p.mhp||100)},cands=[],best=1e9,mask,i;
+ for(mask=0;mask<(1<<m);mask++){
+  var pc=0;for(i=0;i<m;i++)if(mask>>i&1)pc++;
+  if(ks.indexOf(pc)<0)continue;
+  var cntA={},cntB={},hpA=0,hpB=0;
+  var add=function(p,t){var c=p.ch&&p.ch.s;if(c&&ACT[c]){if(t===0)cntA[c]=(cntA[c]|0)+1;else cntB[c]=(cntB[c]|0)+1}
+   if(t===0)hpA+=hpOf(p);else hpB+=hpOf(p)};
+  fixed.forEach(function(f){add(f.p,f.t)});
+  mov.forEach(function(p,j){add(p,(mask>>j&1)?0:1)});
+  var sc=Math.abs(hpA-hpB);
+  for(var c in ACT)sc+=20*Math.abs((cntA[c]|0)-(cntB[c]|0));
+  var aIds=fixed.filter(function(f){return f.p.bot&&f.t===0}).map(function(f){return f.p.id});
+  mov.forEach(function(p,j){if(mask>>j&1)aIds.push(p.id)});aIds.sort(function(x,y){return x-y});
+  cands.push({mask:mask,score:sc,aKey:aIds.join(',')});
+  if(sc<best)best=sc}
+ var pool=cands.filter(function(c){return c.score<=best+50}),prev=shuffleBotTeams._prevA;
+ if(prev!=null){var rest=pool.filter(function(c){return c.aKey!==prev});if(rest.length)pool=rest}
+ var pick=pool[Math.floor(Math.random()*pool.length)];
+ mov.forEach(function(p,j){p.tm=(pick.mask>>j&1)?0:1;if(p.nt!==0&&p.nt!==1)delete p.nt});
+ if(m||fixed.some(function(f){return f.p.bot}))shuffleBotTeams._prevA=pick.aKey;
+ return true}
+function startMatch(){G.quest=null;G.rd=0;G.sc={};G.hist=[];Object.assign(V4,{shots:0,hits:0,hs:0,tdmg:0,parry:0,bstrk:0,strk:0,aces:0,clutches:0});for(const p of Object.values(players)){p.k=p.d=0;p.ug=0;p._ultAt=0;p._rpAt=0;p._eAt=0;p._eN=0}shuffleBotTeams();newRound()}
 function resetAll(){startMatch()}
 function roundEnd(w){cancelReload();cancelBurst();G.ph='end';G.until=Date.now()+4500;const T=k=>G.m==='team'?(k==0?'TEAM A':'TEAM B'):(players[k]?players[k].name:'');
  if(w>=0)G.sc[w]=(G.sc[w]|0)+1;if(!Array.isArray(G.hist))G.hist=[];G.hist.push(w<0?-1:w);if(G.hist.length>20)G.hist.shift();G.msg=w<0?'ROUND DRAW':T(w)+' ROUND WIN';
@@ -3562,7 +3598,7 @@ function runChatCmd(raw){
    const _rel=Object.entries(L.rel||{}).sort((x,y)=>y[1]-x[1]);const _fr=_rel.length&&_rel[0][1]>.25?' 仲良し:'+_rel[0][0]:'';const _rv=_rel.length&&_rel[_rel.length-1][1]<-.25?' ライバル:'+_rel[_rel.length-1][0]:'';
    chatSys(b.name+'（'+botPers(b).tag+'・'+botMoodWord(b)+'）: K'+L.kills+'/D'+L.deaths+' 命中'+acc+'% 得意:'+BOT_MODE_JP[best]+' '+style+_fr+_rv+' チャット'+L.chat+'回')}
   chatSys('リセットは /botlearn reset');return}
- if(cmd==='bot'){if(isHost){const n=clamp(parseInt(a1,10),0,7);$('botn').value=String(n);if($('lbotn'))$('lbotn').value=String(n);spawnBots();chatSys('CPU人数を '+n+' 人に変更しました')}else chatSys('ホストのみ使用できます');return}
+ if(cmd==='bot'){if(isHost){const n=clamp(parseInt(a1,10),0,7);$('botn').value=String(n);if($('lbotn'))$('lbotn').value=String(n);spawnBots();if(started)shuffleBotTeams();chatSys('CPU人数を '+n+' 人に変更しました')}else chatSys('ホストのみ使用できます');return}
  if(cmd==='map'){if(isHost){const ks=['cyber','colosseum','citadel','ring','bridge'],n=parseInt(a1,10);const id=ks[n]||(MAPS[a1]?a1:'');if(id){if(FFA_ONLY_MAPS.has(id)&&G.m!=='ffa'){chatSys('「'+MAPS[id]+'」は個人戦専用マップです。ルールを個人戦にしてから選択してください');return}loadMap(id);toAll({t:'map',m:id});chatSys('ステージを「'+MAPS[id]+'」に変更しました')}else chatSys('使い方: /map 0(サイバー) / 1(コロシアム) / 2(シティ) / 3(ネオンリング・個人戦専用) / 4(スカイブリッジ)')}else chatSys('ホストのみ使用できます');return}
  if(cmd==='lv'){if(isHost){const n=clamp(parseInt(a1,10),0,2);$('botlv').value=String(n);if($('lbotlv'))$('lbotlv').value=String(n);chatSys('CPUの強さを '+['弱い','普通','強い'][n]+' に変更しました')}else chatSys('ホストのみ使用できます');return}
  chatSys('不明なコマンド: /'+cmd+' （/help で一覧）')}
@@ -3588,7 +3624,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.88 起動！ サポートの胸十字エンブレムとエスパーの浮遊オーブを大きくして、正面からクラスがより分かりやすくなりました。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.89 起動！ クイックチャットを廃止し、チーム戦では試合開始ごとにCPUのチームがランダムに振り分けられるようになりました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
@@ -4748,7 +4784,6 @@ addEventListener('pointerdown',e=>{if(menu.style.display==='none')return;wake();
  const r=document.createElement('div');r.className='cyrip';r.style.left=e.clientX+'px';r.style.top=e.clientY+'px';document.body.appendChild(r);setTimeout(()=>r.remove(),500)},true);
 })();
 </script>
-<script>(()=>{document.querySelectorAll('.qbtn').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const txt=b.dataset.qc;if(typeof sendChat==='function'){sendChat(txt)}else{const nm=typeof name==='function'?name():'PLAYER',tm=(typeof players!=='undefined'&&typeof myId!=='undefined'&&players[myId])?(players[myId].tm|0):0;if(typeof addChat==='function')addChat(nm,txt,(typeof G!=='undefined'&&G.m==='team')?'ally':'');if((typeof isLab==='undefined'||!isLab)&&typeof net==='function')net({t:'chat',n:nm,tm,x:txt});if(typeof isHost!=='undefined'&&isHost&&typeof botChatReact==='function'&&typeof players!=='undefined')botChatReact(players[0],txt)}}));})();</script>
 <style id="ac-complete-style">
   #ac-settings-bar {
     position: fixed; right: 16px; top: 10px; z-index: 9500;
