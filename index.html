@@ -508,14 +508,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.92</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.93</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.92</span></div>
- <h1>CYBER ARENA <small>— v4.92 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.93</span></div>
+ <h1>CYBER ARENA <small>— v4.93 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -830,15 +830,18 @@ function applyChStyle(){const ch=$('ch');if(!ch)return;ch.classList.remove('ch-d
 function showHsStreak(n){const el=$('hsbadge');if(!el)return;el.textContent='HEADSHOT ×'+n;el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
 function clearOrb(){if(OD_ORB.mesh){scene.remove(OD_ORB.mesh);disp(OD_ORB.mesh);OD_ORB.mesh=null}OD_ORB.active=false;OD_ORB.ring=null;OD_ORB.beam=null}
 function spawnOrb(px,py,pz){
- if(!scene)return;clearOrb();
+ if(!scene)return false;clearOrb(); // v4.93: scene未生成時は失敗を返し、呼び出し側が再試行できるように
  const g=new THREE.Group();
  const core=new THREE.Mesh(new THREE.OctahedronGeometry(.62,0),new THREE.MeshStandardMaterial({color:0xfde047,emissive:0xf59e0b,emissiveIntensity:1.15,metalness:.7,roughness:.15}));
  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.07,8,28),new THREE.MeshBasicMaterial({color:0xe879f9,transparent:true,opacity:.9}));
  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.12,.38,24,10,1,true),new THREE.MeshBasicMaterial({color:0xfde047,transparent:true,opacity:.26,side:THREE.DoubleSide,depthWrite:false}));
- beam.position.y=12;g.add(core,ring,beam);g.position.set(px,py,pz);scene.add(g);
+ beam.position.y=10;g.add(core,ring,beam);g.position.set(px,py,pz);scene.add(g); // v4.93: 光柱中心を下げ、地上出現でも柱が地面から立つ見た目に
  OD_ORB.mesh=g;OD_ORB.ring=ring;OD_ORB.beam=beam;OD_ORB.x=px;OD_ORB.y=py;OD_ORB.z=pz;OD_ORB.active=true;OD_ORB.spawned=true;
  sfxTone(440,980,.28,'triangle',.12);setTimeout(()=>sfxTone(660,1320,.32,'sine',.1),120);
+ return true; // v4.93: 出現成功を返す
 }
+// v4.93: ホスト側の出現経路を一本化。OWはモニュメント南側(0,4.5)の地上（天面4.9を拾わないよう探索上限3）、対戦は従来の中央
+function spawnOrbHost(){if(!canOrbSpawn())return false;const roam=isRoam(),px=0,pz=roam?4.5:0,py=groundAt(px,pz,roam?3:10)+1.6;if(!spawnOrb(px,py,pz))return false;toAll({t:'orb_sp',x:px,y:f2(py),z:pz});return true}
 function claimOrb(pid){
  if(!OD_ORB.active)return;
  const p=players[pid];if(!p||p.hp<=0||p.bot)return;
@@ -1484,7 +1487,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.92';
+const VER='4.93'; // v4.93: オーバーコア出現位置の地上化
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -1638,13 +1641,13 @@ function guestMsg(m){
  else if(m.t==='end'){clearRockets();cancelReload();cancelBurst();if(MECH.on)onMechLocal(false,0,true);over=true;ban(m.w+' の勝利！');pstMatchEnd(G.m==='team'?m.w===(((players[myId]||{}).tm|0)===0?'TEAM A':'TEAM B'):m.w===name())}
  else if(m.t==='chat'){if(m.team&&G.m==='team'&&(m.tm|0)!==(players[myId]||{}).tm)return;addChat(String(m.n||'PLAYER').replace(/[\x00-\x1f\x7f]/g,'').slice(0,12),String(m.x||'').replace(/[\x00-\x1f\x7f]/g,'').slice(0,100),G.m==='team'?((m.tm|0)===(players[myId]||{}).tm?'ally':'foe'):'')}
  else if(m.t==='rmvp'){showRoundMvp(m);achGuestRound(m)}
- else if(m.t==='reset'){clearRockets();cancelReload();cancelBurst();if(MECH.on)onMechLocal(false,0,true);over=false;ban('');me.killer='';me.killerId=-1;G.qs=null;hideRoundMvp()}
+ else if(m.t==='reset'){clearOrb();/* v4.93: ゲスト側もリセットで古いオーバーコア表示を消す */clearRockets();cancelReload();cancelBurst();if(MECH.on)onMechLocal(false,0,true);over=false;ban('');me.killer='';me.killerId=-1;G.qs=null;hideRoundMvp()}
  else if(m.t==='kb')knock(+m.x||0,+m.z||0);
  else if(m.t==='blk')showBlk(m);
  else if(m.t==='dmg'&&m.s===myId)dmgPop(m.v,m.hd,m.x,m.y,m.z);
  else if(m.t==='hurt')showDmgDir(m.ax,m.az);
  else if(m.t==='ping'&&Array.isArray(m.p)&&m.p.length===3)spawnPing(m.p,m.c||0x22d3ee,String(m.n||'').replace(/[\x00-\x1f\x7f]/g,'').slice(0,12));
- else if(m.t==='orb_sp'){spawnOrb(+m.x||0,+m.y||2.5,+m.z||0);feed('🤖 中央にオーバーコア出現！ 獲得で大型ロボ搭乗（装甲'+MECH_ARMOR+'・'+(MECH_TIME/1000)+'秒）')}
+ else if(m.t==='orb_sp'){spawnOrb(+m.x||0,+m.y||2.5,+m.z||0);feed('🤖 '+((+m.z)?'中央プラザ（モニュメント南側）':'中央')+'にオーバーコア出現！ 獲得で大型ロボ搭乗（装甲'+MECH_ARMOR+'・'+(MECH_TIME/1000)+'秒）')} // v4.93: z座標でOW出現場所を案内
  else if(m.t==='orb_take'){const _p=players[m.id],_mg=m.mg|0;if(_p&&m.mg!==undefined&&_mg<(_p._mechGen|0))return;clearOrb();if(_p&&m.mg!==undefined&&_mg===(_p._mechDeadGen|0))return;if(_p&&_p.mech&&_mg<=(_p._mechGen|0)){if(m.id===myId&&!MECH.on)onMechLocal(true,m.mx||30);return}spawnRingFx([+m.x||0,+m.y||2.5,+m.z||0],0xf59e0b,.6,7.5,.5,true,0);feed('🤖 '+(m.n||'PLAYER')+' が大型ロボに搭乗！（装甲'+MECH_ARMOR+'・'+(m.mx||30)+'秒）');if(_p){_p._mechGen=_mg;_p.mech=1;_p.ar=MECH_ARMOR;_p.wp=0;_p.gd=false;_p.dv=false;_p.sl=0;_p.cr=0;_p.sh=false;applyMechVisual(_p)}if(m.id!==myId)mechBootSfx([+m.x||0,+m.y||2.5,+m.z||0],false);else if(!MECH.on)onMechLocal(true,m.mx||30)}
  else if(m.t==='mech_end'){const _p=players[m.id];if(!_p)return;const _mg=m.mg|0;if(m.mg!==undefined&&_mg<(_p._mechGen|0))return;if(m.mg!==undefined&&_mg>(_p._mechGen|0)){if(_p.mech)ejectMech(m.id,m.rs);_p._mechGen=_mg;_p._mechDeadGen=_mg;if(m.id===myId&&MECH.on)onMechLocal(false,0,!(m.rs==='manual'||m.rs==='time'||m.rs==='break'));return}if(_p.mech)ejectMech(m.id,m.rs);else{if(m.mg!==undefined)_p._mechDeadGen=_mg;if(m.id===myId&&MECH.on)onMechLocal(false,0,!(m.rs==='manual'||m.rs==='time'||m.rs==='break'))}}
 }
@@ -1801,7 +1804,7 @@ const QUEST_DEFS=[
  {k:'market',txt:'市場通りまで行ってきて',x:0,z:38,r:10,lim:120},
  {k:'kill',txt:'CPUを1体倒してきて',lim:120},
  {k:'chest',txt:'チェストを1個開けてきて',lim:120},
- {k:'orb',txt:'中央のオーバーコアを確保して大型ロボに搭乗してきて',lim:120},
+ {k:'orb',txt:'中央プラザ（モニュメント南側）のオーバーコアを確保して大型ロボに搭乗してきて',lim:120}, // v4.93: 出現場所を明示
  {k:'home',txt:'私の家まで行って様子を見てきて',r:6,lim:120},
  {k:'escort',txt:'30秒、私のそばにいて',need:30,lim:90},
  {k:'survive',txt:'60秒、倒れずに生き延びて',need:60,lim:75},
@@ -1851,7 +1854,7 @@ function roamQuestStart(bot,pid,stage,prevK){
   until:Date.now()+d.lim*1000,limTxt:d.lim>=120?(d.lim/60)+'分以内':d.lim+'秒以内',
   prog:0,half:false,startK:tp.k|0,startD:tp.d|0,startChest:tp._chestN|0,startOrb:tp._orbN|0};
  if(d.k==='home'){const h=botHome(bot);q.x=h[0];q.z=h[1]}
- if(d.k==='orb'&&canOrbSpawn()){const oy=groundAt(0,0,10)+1.6;spawnOrb(0,oy,0);toAll({t:'orb_sp',x:0,y:f2(oy),z:0})}
+ if(d.k==='orb')spawnOrbHost(); // v4.93: クエスト出現も地上位置へ
  if(d.k==='escort'&&bot){const t=performance.now()/1000+100;bot.followId=pid;bot.followUntil=t;bot.peaceId=pid;bot.peaceUntil=t;bot.intent='support';bot.intentT=t;bot._qFollow=pid;bot._qFollowUntil=t}
  G.quest=q;return q}
 
@@ -1886,14 +1889,14 @@ function roamTick(){G.t+=.2;const now=Date.now();
    else if(now>q.until){G.quest=null;roamAnnounce('クエスト時間切れ');if(qb&&qb.hp>0)botSay(qb,null,{prob:1,cd:0,reply:true,text:'時間切れか また今度ね'})}}}
  if(isHost){if(!G.evAt)G.evAt=now+40000;
   if(now>=G.evAt){G.evAt=now+75000+Math.random()*45000;const bots=Object.values(players).filter(q=>q.bot&&q.hp>0);const ev=Math.random();
-   if(ev<.3&&canOrbSpawn()){const oy=groundAt(0,0,10)+1.6;spawnOrb(0,oy,0);toAll({t:'orb_sp',x:0,y:f2(oy),z:0});roamAnnounce('イベント: 中央プラザにオーバーコア出現！大型ロボ争奪戦スタート');bots.forEach(b=>{if(Math.random()<.7){b.intent='train';b.intentT=performance.now()/1000+18}})}
+   if(ev<.3&&spawnOrbHost()){roamAnnounce('イベント: 中央プラザ（モニュメント南側）にオーバーコア出現！大型ロボ争奪戦スタート');bots.forEach(b=>{if(Math.random()<.7){b.intent='train';b.intentT=performance.now()/1000+18}})} // v4.93: 出現失敗時は下のイベントへフォールスルー
    else if(ev<.55){roamAnnounce('イベント: 中央プラザで的当て大会！CPUが練習に集まります');bots.forEach(b=>{if(Math.random()<.75){b.intent='train';b.intentT=performance.now()/1000+22}})}
    else if(ev<.8&&bots.length>=2){const a=bots[Math.random()*bots.length|0];let b=bots[Math.random()*bots.length|0];if(b===a)b=bots[(bots.indexOf(a)+1)%bots.length];roamAnnounce('イベント: ライバル対決 '+a.name+' vs '+b.name+'！');[a,b].forEach((q,i)=>{const o=i? a:b;q.intent='hunt';q.intentT=performance.now()/1000+20;q.investigate=[o.x,o.z];q.lastSeen=[o.x,o.z];q.lastSeenT=performance.now()/1000});botSay(a,null,{prob:1,cd:6000,text:b.name+' 勝負だw',delay:800});botSay(b,null,{prob:1,cd:0,reply:true,text:'受けて立つw '+a.name,delay:2400})}
    else{roamAnnounce('イベント: 補給タイム！展望タワーと市場通りのチェストが狙い目');bots.forEach(b=>{if(Math.random()<.6){b.intent='loot';b.intentT=performance.now()/1000+18}})}}}
  for(const p of Object.values(players))if(p.hp<=0&&p.respawnAt&&now>=p.respawnAt)respawnPlayer(p);
  for(const c of chests)if(c.o&&Math.random()<.004){c.o=0;c.m.visible=true}
  if(!_orbDueAt)_orbDueAt=now+45000;
- if(now>=_orbDueAt&&canOrbSpawn()){_orbDueAt=now+45000;const oy=groundAt(0,0,10)+1.6;spawnOrb(0,oy,0);toAll({t:'orb_sp',x:0,y:f2(oy),z:0});feed('🤖 中央トレーニングプラザにオーバーコア出現！獲得で大型ロボ搭乗')}
+ if(now>=_orbDueAt&&spawnOrbHost()){_orbDueAt=now+45000;feed('🤖 中央プラザ（モニュメント南側）にオーバーコア出現！ 獲得で大型ロボ搭乗')} // v4.93: 出現成功時のみ次回時刻を進める
  if(OD_ORB.active&&!anyMech()){for(const q of Object.values(players)){if(q.hp<=0||q.bot||q.dv||(q.id===0&&SK.dive>0))continue;if(Math.hypot(q.x-OD_ORB.x,q.z-OD_ORB.z)<2.1&&Math.abs((q.y||0)+1-OD_ORB.y)<2.8){claimOrb(q.id);break}}}
  for(const p of Object.values(players)){if(!p.bot||p.hp<=0)continue;
   if(p.intent==='rest'){const _h=botHome(p);if(Math.hypot(p.x-_h[0],p.z-_h[1])<4.5){p.hp=Math.min(p.mhp||100,p.hp+.5);const _L=botLearnOf(p);_L.mood=clamp(_L.mood+.012,-1,1)}}
@@ -1951,7 +1954,7 @@ function roundEnd(w){clearRockets();cancelReload();cancelBurst();for(const p of 
  if(top!==undefined&&G.sc[top]>=G.win){G.ph='over';over=true;G.msg=T(top)+' の勝利！';toAll({t:'end',w:T(top)});ban(T(top)+' の勝利！');pstMatchEnd(G.m==='team'?+top===((players[0]||{}).tm|0):+top===0);clearTimeout(window._matchResetT);window._matchResetT=setTimeout(resetAll,8000)}}
 function roundTick(){if(!isHost||!started||isLab||G.ph==='over'||G.ph==='wait')return;if(isRoam()){roamTick();return}G.t=Math.max(0,(G.until-Date.now())/1000);
  if(G.ph==='buy'){if(G.t<=0){G.ph='live';G.until=Date.now()+100000;G.t=100}}
- else if(G.ph==='live'){if(!OD_ORB.spawned&&canOrbSpawn()&&G.t<=80&&G.t>12){const _oy=groundAt(0,0,10)+1.6;spawnOrb(0,_oy,0);toAll({t:'orb_sp',x:0,y:f2(_oy),z:0});feed('🤖 中央にオーバーコア出現！ 獲得で大型ロボ搭乗（装甲'+MECH_ARMOR+'・'+(MECH_TIME/1000)+'秒）')}
+ else if(G.ph==='live'){if(!OD_ORB.spawned&&G.t<=80&&G.t>12&&spawnOrbHost())feed('🤖 中央にオーバーコア出現！ 獲得で大型ロボ搭乗（装甲'+MECH_ARMOR+'・'+(MECH_TIME/1000)+'秒）'); // v4.93: ラウンド出現も共通経路（1ラウンド1回制限はspawnedで維持）
   if(OD_ORB.active&&!anyMech()){for(const q of Object.values(players)){if(q.hp<=0||q.bot||q.dv||(q.id===0&&SK.dive>0))continue;if(Math.hypot(q.x-OD_ORB.x,q.z-OD_ORB.z)<2.1&&Math.abs((q.y||0)+1-OD_ORB.y)<2.8){claimOrb(q.id);break}}}
   const all=Object.values(players),al=all.filter(p=>p.hp>0),ts=new Set(al.map(p=>p.tm));
   if(new Set(all.map(p=>p.tm)).size<2){G.until=Date.now()+100000;return}
@@ -2805,6 +2808,7 @@ function buildSaber(){
   const g=!LOW_Q&&rc.createConicGradient?rc.createConicGradient(sw,c,c):null;if(g){g.addColorStop(0,'rgba(34,211,238,.35)');g.addColorStop(.12,'rgba(34,211,238,0)');g.addColorStop(1,'rgba(34,211,238,0)');rc.fillStyle=g;rc.beginPath();rc.arc(c,c,c,0,6.283);rc.fill()}
   const dot=(x,z,col)=>{const dx=x-me.x,dz=z-me.z;let rx=dx*cy_-dz*sy,f=-dx*sy-dz*cy_;const m=c-8;let px=rx*s,py=-f*s;const q=Math.hypot(px,py);if(q>m){px*=m/q;py*=m/q}rc.fillStyle=col;rc.beginPath();rc.arc(c+px,c+py,q>m?4:6,0,6.283);rc.fill()};
   for(const i in players){const p=players[i];if(+i===myId||!p.hp||p.hp<=0||p.x===undefined)continue;const _revealEnd=!isLab&&G.ph==='live'&&G.t<=20&&G.t>0;if(foe(p)&&(p.dv||(!_revealEnd&&Math.hypot(p.x-me.x,p.z-me.z)>22)))continue;dot(p.x,p.z,G.m==='team'?(p.tm===(players[myId]||{}).tm?'#4ade80':'#f43f5e'):'#'+COL[p.id%8].toString(16).padStart(6,'0'))}
+  if(OD_ORB.active)dot(OD_ORB.x,OD_ORB.z,'#f59e0b'); // v4.93: オーバーコアをミニマップに琥珀色で表示
   rc.fillStyle='#fff';rc.beginPath();rc.moveTo(c,c-11);rc.lineTo(c+7,c+7);rc.lineTo(c,c+3);rc.lineTo(c-7,c+7);rc.closePath();rc.fill()},100);
 }
 
@@ -3817,7 +3821,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.92 起動！ 大型ロボのキャノンが二進数ホログラム弾になり、搭乗中の重量感と音を強化しました。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.93 起動！ オープンワールドのオーバーコアが中央プラザ（モニュメント南側）の地上に出現するようになりました。光柱とミニマップの琥珀色の点が目印です。全員再読み込みして揃えてください'),1200); // v4.93: 起動通知
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
