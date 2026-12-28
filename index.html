@@ -504,14 +504,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.87</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v4.88</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.87</span></div>
- <h1>CYBER ARENA <small>— v4.87 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.88</span></div>
+ <h1>CYBER ARENA <small>— v4.88 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -1006,14 +1006,14 @@ function buildLook(ch,pid){ch=chFix(ch);const col=CH_COL[ch.c],cc=new THREE.Colo
  P(tor,vg,vest,0,0,0,1.09*wide,1,.79).material.side=THREE.DoubleSide;
  P(tor,B(.014,.42,.012),metal,0,.41,-.174);
  [-1,1].forEach(s=>{P(tor,B(.1,.09,.045),vest,s*.11*wide,.29,-.15);P(tor,B(.035,.2,.02),boot,s*.12*wide,.6,-.185).rotation.x=.3});
- if(cls!=='tank')P(tor,B(.05,.03,.01),gw,.12*wide,.53,-.205); // v4.87: tankは胸プレートと競合するためバッジなし
+ if(cls!=='tank'&&cls!=='support')P(tor,B(.05,.03,.01),gw,.12*wide,.53,-.205); // v4.88: tankは胸プレート、supportは胸十字エンブレムと競合するためバッジなし
  let espRing=null,espRing2=null,espOrbs=null,tail=null,pony=null,halo=null,haloY=.5;
  const MOF=ch.h===5,flM=std(0xfff6e8,.95,0,.3),pkM=std(0xffb7c9,.7,0,.4),crmM=std(0xffe9c9,.95,0,.3);
  const gwF=ch.c===7?new THREE.MeshStandardMaterial({color:0x334155,emissive:0x7d8ea8,emissiveIntensity:fin===2?1.3:1.05,roughness:.4,envMapIntensity:.25}):gw; // v4.87: 白系(c=7)は正面発光を青灰に寄せて白飛び防止
  if(cls==='support'){P(tor,B(.32,.38,.15),vest,0,.45,.215);P(tor,B(.11,.035,.01),gw,0,.47,.295);P(tor,B(.035,.11,.01),gw,0,.47,.295)}
  else if(cls==='tank'){P(tor,B(.38,.24,.05),vest,0,.48,.17)}
  else if(cls==='assassin'){const k=P(tor,B(.04,.52,.035),metal,.04,.45,.19);k.rotation.z=.7}
- else{espRing=P(tor,new THREE.TorusGeometry(.42,.008,8,40),gw,0,.52,.18);espRing.rotation.x=.5}
+ else{espRing=P(tor,new THREE.TorusGeometry(.42,.008,8,40),gwF,0,.52,.18);espRing.rotation.x=.5}
  // v4.87: クラス別・正面シルエット装備（正面=-z、全てtor付け。薄物はnoCastで影を落とさない）
  const NC=o=>{o.userData.noCast=1;return o};
  if(cls==='tank'){const pg=B(.20,.11,.24);[-1,1].forEach(s=>{P(tor,pg,m,s*.24*wide,.66,0).rotation.z=-s*.08});
@@ -1021,10 +1021,11 @@ function buildLook(ch,pid){ch=chFix(ch);const col=CH_COL[ch.c],cc=new THREE.Colo
   NC(P(tor,B(.24,.04,.012),gwF,0,.50,MOF?-.249:-.224))}
  else if(cls==='assassin'){const sg=B(.07,.13,.015),zs=MOF?[-.213,-.202,-.175]:[-.153,-.196,-.197];
   [[.062,.379,-.35],[0,.47,0],[-.062,.561,.35]].forEach((p,i)=>{const o=NC(P(tor,sg,gwF,p[0],p[1],zs[i]));o.rotation.z=.6;o.rotation.x=p[2]})}
- else if(cls==='support'){const cy=MOF ? .465 : .48,cz=-.205,crx=MOF?.18:-.18;
-  NC(P(tor,B(.07,MOF ? .19 : .22,.015),gwF,0,cy,cz)).rotation.x=crx;
-  NC(P(tor,B(.16,.07,.015),gwF,0,cy,cz)).rotation.x=crx}
- else{const og=new THREE.SphereGeometry(.05,12,8);espOrbs=[-1,1].map(s=>NC(P(tor,og,gw,s*.37,.70,-.05)))}
+ else if(cls==='support'){const cy=MOF?.465:.48,dz=MOF?-.205:-.20,cz=MOF?-.223:-.218,crx=MOF?.18:-.18;
+  NC(P(tor,C(.13,.13,.03,20),vest,0,cy,dz)).rotation.x=Math.PI/2+crx;
+  NC(P(tor,B(.085,MOF?.22:.25,.015),gwF,0,cy,cz)).rotation.x=crx;
+  NC(P(tor,B(.19,.085,.015),gwF,0,cy,cz)).rotation.x=crx}
+ else{const og=new THREE.SphereGeometry(.065,12,8);espOrbs=[-1,1].map(s=>NC(P(tor,og,gwF,s*.365,.70,-.11)))}
  // 首と顔
  P(tor,C(.062,.072,.13),skin,0,.73,0);
  P(tor,new THREE.TorusGeometry(.085,.028,10,24),m,0,.71,0).rotation.x=Math.PI/2;
@@ -1088,7 +1089,7 @@ function buildLook(ch,pid){ch=chFix(ch);const col=CH_COL[ch.c],cc=new THREE.Colo
  const hb=rigPart(g,B(.7,1.3,.45),HITM,0,.65,0),hh=rigPart(g,S(.24),HITM,0,1.6,0);
  hb.userData.pid=hh.userData.pid=pid;hh.userData.head=1;
  // v4.77: 主要パーツ(半径>=.14・不透明・発光gw以外)は影も受ける。hb/hh(HITM)・透明物(csh/顔)は対象外
- g.traverse(o=>{if(o.isMesh&&o.material!==HITM){o.userData.cosm=1;const bs=o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere),r=bs.radius*Math.max(Math.abs(o.scale.x),Math.abs(o.scale.y),Math.abs(o.scale.z));o.castShadow=!o.material.transparent&&r>=.04&&!o.userData.noCast;o.receiveShadow=!o.material.transparent&&o.material!==gw&&r>=.14}});
+ g.traverse(o=>{if(o.isMesh&&o.material!==HITM){o.userData.cosm=1;const bs=o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere),r=bs.radius*Math.max(Math.abs(o.scale.x),Math.abs(o.scale.y),Math.abs(o.scale.z));o.castShadow=!o.material.transparent&&r>=.04&&!o.userData.noCast;o.receiveShadow=!o.material.transparent&&o.material!==gw&&o.material!==gwF&&r>=.14}});
  g.userData.rig={hip,tor,hd,la,ra,ll,rl,gun,thr:[],m,csh,baseEm,espRing,espRing2,espOrbs,tail,pony,halo,haloY,cls,wide,sway:cls==='tank'?.8:cls==='assassin'?1.15:1,ph:Math.random()*6,sp:0,t:0,fl:0,col,runW:0,idleW:0,bank:0,pyaw:null,py:null,wasAir:false,airT:0,minVy:0,landT:9,wasCrSl:false};
  return{g,parts:[hb,hh]}}
 
@@ -1166,7 +1167,7 @@ function animRig(g,s,dt){const R=g&&g.userData.rig;if(!R)return;R.t+=dt;const t=
  if(R.hd.userData.eye)R.hd.userData.eye.position.x=Math.sin(t*.9)*.05;
  if(R.espRing){R.espRing.rotation.z=t*.9;R.espRing.rotation.x=.5+Math.sin(t*1.6)*.18}
  if(R.espRing2){R.espRing2.rotation.x=t*1.2;R.espRing2.rotation.y=-t*.8}
- if(R.espOrbs){if(!LOW_Q||pv){const oy=Math.sin(t*2.4+R.ph)*.015;R.espOrbs[0].position.y=.70+oy;R.espOrbs[1].position.y=.70-oy} // v4.87: 左右逆位相で浮遊
+ if(R.espOrbs){if(!LOW_Q||pv){const oy=Math.sin(t*2.4+R.ph)*.025;R.espOrbs[0].position.y=.70+oy;R.espOrbs[1].position.y=.70-oy} // v4.88: 左右逆位相で浮遊（振幅.025）
   else{R.espOrbs[0].position.y=_animLerp(R.espOrbs[0].position.y,.70,8,dt);R.espOrbs[1].position.y=_animLerp(R.espOrbs[1].position.y,.70,8,dt)}}
  if(R.csh){const cs=s.air?.75:(s.sl?1.15:1),base=s.pv?.45:((renderer&&renderer.shadowMap.enabled)?.45:.78)*(.65+.35*(_dnSun==null?.5:_dnSun)),op=s.air?.10:base,ns=_animLerp(R.csh.scale.x,cs,10,dt);
   R.csh.scale.set(ns,ns,1);R.csh.material.opacity=_animLerp(R.csh.material.opacity,op,10,dt)} // v4.84: 実影有無・昼夜で基準濃度を変え空中は薄く小さく。dt補間で着地時の点滅を防ぐ
@@ -1442,7 +1443,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.87';
+const VER='4.88';
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -3587,7 +3588,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.87 起動！ クラスごとに正面の肩と胸の装備シルエットを変え、正面からでもクラスが分かるようにしました。全員再読み込みして揃えてください'),1200);
+setTimeout(()=>chatSys('v4.88 起動！ サポートの胸十字エンブレムとエスパーの浮遊オーブを大きくして、正面からクラスがより分かりやすくなりました。全員再読み込みして揃えてください'),1200);
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
