@@ -508,14 +508,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v4.99</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v5.00</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v4.99</span></div>
- <h1>CYBER ARENA <small>— v4.99 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v5.00</span></div>
+ <h1>CYBER ARENA <small>— v5.00 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -1455,15 +1455,21 @@ function buildLookGLB(ch,pid){
   la={sh:J[3],el:J[4],hn:J[5]},ra={sh:J[6],el:J[7],hn:J[8]},gun=J[8],
   ll={hj:J[9],kn:J[10],bj:J[11]},rl={hj:J[12],kn:J[13],bj:J[14]};
  buildGunMeshes(gun,gwP,fin);
- let halo=null,haloY=.5;
+ let halo=null,haloY=.5,espOrbs=null;
  if(ch.a===3){halo=rigPart(hd,new THREE.TorusGeometry(.17,.012,8,32),gwP,0,haloY,0);halo.rotation.x=Math.PI/2;
   halo.userData.cosm=1;halo.castShadow=false;halo.receiveShadow=false}
+ // v5.00: クラス専用モデルにクラス判別目印（横バー／斜めバー／十字／浮遊オーブ）。判定parts・animRigは不変、espOrbsのみ既存浮遊アニメへ接続
+ const MK=(geo,x,y,z)=>{const o=rigPart(tor,geo,gwP,x,y,z);o.userData.cosm=1;o.castShadow=false;o.receiveShadow=false;return o},B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+ if(cls==='tank'){MK(B(.38,.075,.03),0,.48,-.285);MK(B(.38,.075,.03),0,.48,.395)}
+ else if(cls==='assassin'){const f=MK(B(.44,.075,.03),0,.45,-.25);f.rotation.set(.08,0,.6);const b=MK(B(.44,.075,.03),0,.45,.395);b.rotation.set(-.08,0,.6)}
+ else if(cls==='support'){MK(B(.07,.28,.025),0,.46,-.25);MK(B(.22,.07,.025),0,.46,-.252);MK(B(.07,.28,.025),0,.46,.40);MK(B(.22,.07,.025),0,.46,.402)}
+ else if(cls==='esper'){espOrbs=[-1,1].map(s=>MK(new THREE.SphereGeometry(.07,12,8),s*.40,.70,-.05))}
  const hb=rigPart(g,new THREE.BoxGeometry(.7,1.3,.45),HITM,0,.65,0),
        hh=rigPart(g,new THREE.SphereGeometry(.24,20,16),HITM,0,1.6,0);
  hb.userData.pid=hh.userData.pid=pid;hh.userData.head=1;
  const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,0));
  q.premultiply(gun.quaternion);const se=new THREE.Euler().setFromQuaternion(q);
- g.userData.rig={hip,tor,hd,la,ra,ll,rl,gun,thr:[],m,csh,baseEm,espRing:null,espRing2:null,espOrbs:null,
+ g.userData.rig={hip,tor,hd,la,ra,ll,rl,gun,thr:[],m,csh,baseEm,espRing:null,espRing2:null,espOrbs,
   tail:null,pony:null,halo,haloY,cls,wide,sway:cls==='tank'?.8:cls==='assassin'?1.15:1,ph:Math.random()*6,
   sp:0,t:0,fl:0,col,runW:0,idleW:0,bank:0,pyaw:null,py:null,wasAir:false,airT:0,minVy:0,landT:9,wasCrSl:false,
   glb:1,amp:{laSh:.45,laEl:.5,raSh:.8,raEl:.75},
@@ -1945,7 +1951,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='4.99'; // v4.99: メックパンチの演出強化（衝撃波リング・方向粒子・吹っ飛びトレイル/ロール/FOV・着地/壁衝撃・音響多層化。判定・数値・同期は不変）
+const VER='5.00'; // v5.00: クラス専用モデルにクラス判別目印を追加（タンク横バー／アサシン斜めバー／サポート十字／エスパー浮遊オーブ。判定・数値・同期は不変）
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -4380,7 +4386,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v4.99 起動！ メックパンチの演出を強化（衝撃波・吹っ飛びトレイル・着地衝撃）。全員再読み込みして揃えてください'),1200); // v4.99: 起動通知
+setTimeout(()=>chatSys('v5.00 起動！ クラス専用モデルにクラス判別目印を追加（横バー／斜めバー／十字／浮遊オーブ）。全員再読み込みして揃えてください'),1200); // v5.00: 起動通知
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
