@@ -453,6 +453,70 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 #hsbadge{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);font:900 18px var(--hf,sans-serif);color:#fde047;text-shadow:0 0 14px #f59e0b;letter-spacing:.12em;pointer-events:none;z-index:7;opacity:0}
 #hsbadge.on{animation:hsPop 1.1s ease-out forwards}
 @keyframes hsPop{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.18)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(.95)}}
+</style>
+<style id="home-readability">
+/* v5.01: ホーム画面の見やすさ小改善（既存レイアウト・色テーマ不変）。
+   F(UI拡大): カードはflex:0 0 480px(<=1000pxで440px,shrink不可)の固定幅のため
+   zoomだと特大(1.4)で672/616pxとなり中間幅で横はみ出しする。文字のみcalc拡大に切替。 */
+/* A. 文字底上げ */
+#menu .sub,#menu label,#menu #stat{font-size:calc(14px*var(--uis,1));line-height:1.7}
+#menu .hero-copy{font-size:calc(16px*var(--uis,1));line-height:1.85}
+#menu h1{font-size:calc(24px*var(--uis,1))}
+#menu h1 small{font-size:calc(11px*var(--uis,1));letter-spacing:.14em}
+#menu .eyebrow{font-size:calc(11px*var(--uis,1))}
+#menu .settings-row label,#menu .cx-opts label,#menu .cx-sk span,#menu .cx-seg button,#menu .cx-stat,#menu .lb-cfg label,#menu .lb-cfg-title,#menu .lobby-list b,#menu #bests span,#menu #bgmb,#menu #st0 .mode-tag{font-size:calc(12px*var(--uis,1))}
+#menu #st0 .mode-tag{opacity:.85}
+#menu .lobby-list,#menu #ach,#menu .keys,#menu .session-note,#menu #pst,#menu .p2p-note{font-size:calc(13px*var(--uis,1))}
+#menu .p2p-note{opacity:.9}
+#menu .keys{line-height:1.8!important}
+#menu .kd summary{font-size:calc(13px*var(--uis,1))}
+#menu .briefing-footer{font-size:calc(11px*var(--uis,1));color:#8fa8ae}
+@media(max-width:1000px){#menu .briefing-footer{font-size:calc(10px*var(--uis,1))}}
+#menu .arena-map>span{font-size:calc(10px*var(--uis,1))}
+#menu .room-code-card small{font-size:calc(11px*var(--uis,1))}
+#menu .sens-hint{font-size:calc(12px*var(--uis,1));color:#9db4ba}
+#menu #ach .ach-row{color:#94a8b8}
+#menu #ach .ach-row.on{color:#fde047}
+/* C. ボタン主従 */
+#menu #st0 #qm{background:linear-gradient(100deg,#0e7490,#6d28d9)!important}
+#menu #st0 #qm::after{font-size:calc(13px*var(--uis,1));opacity:.92}
+#menu #st0 #bh,#menu #st0 #bg{font-size:calc(16px*var(--uis,1))}
+#menu #st0 #bgd{min-height:48px}
+#menu #st0 button{border-color:rgba(145,229,220,.28)!important}
+#menu #st0 button:hover{border-color:rgba(145,229,220,.55)!important}
+/* D. タップ領域 */
+#menu #ach summary{padding:8px 0}
+#menu .kd summary{padding:8px 0}
+@media(pointer:coarse){
+ #menu .lb-bot-btns button{min-height:44px!important}
+ #menu .share-row button{min-height:44px!important}
+ #menu .cx-seg button{min-height:40px}
+ #menu .cx-sw button{flex-basis:28px;width:28px;height:28px;min-height:28px}
+ #menu #bgmb{min-height:40px;padding:8px 4px}
+ #menu #tipt{width:20px!important;height:20px!important;min-height:20px!important}
+}
+/* E. スマホ幅 */
+@media(max-width:420px){#menu{padding:12px}#menu .card{padding:18px}}
+/* F. UI拡大をホーム文字へ（zoom代替・分離可能） */
+#menu button{font-size:calc(14px*var(--uis,1))}
+#menu #st0 button{font-size:calc(15px*var(--uis,1))}
+#menu #st0 #qm{font-size:calc(22px*var(--uis,1))}
+#menu #go{font-size:calc(18px*var(--uis,1))}
+#menu .share-row button{font-size:calc(12px*var(--uis,1))!important}
+#menu .lb-bot-btns button{font-size:calc(12px*var(--uis,1))}
+#menu .cx-sk b{font-size:calc(13px*var(--uis,1))}
+#menu .gd-body{font-size:calc(15px*var(--uis,1))}
+#menu input,#menu textarea{font-size:calc(14px*var(--uis,1))}
+#menu select{font-size:calc(13px*var(--uis,1))}
+@media(max-width:420px){#menu #st0 button{font-size:calc(13px*var(--uis,1))}#menu #st0 #qm{font-size:calc(19px*var(--uis,1))}#menu #st0 #bh,#menu #st0 #bg{font-size:calc(16px*var(--uis,1))}}
+/* B. 入力/select（coarseの16pxを最後に置き詳細度競合を回避） */
+#menu select,#menu input:not([type=range]){min-height:44px;border-color:#4a6a8a}
+#menu select{max-width:100%;min-width:0}#menu .lb-cfg label{min-width:0}
+#menu .lb-cfg select{min-height:44px;border-color:#4a6a8a;font-size:calc(13px*var(--uis,1))}
+#menu ::placeholder{color:#8fa3ad;opacity:1}
+#menu input:focus,#menu select:focus,#menu textarea:focus{box-shadow:0 0 0 3px rgba(145,229,220,.28)}
+#menu input:focus-visible,#menu select:focus-visible{outline:2px solid #f0c49c!important;outline-offset:2px!important}
+@media(pointer:coarse){#menu input:not([type=range]):not([type=checkbox]):not([type=file]),#menu select,#menu .lb-cfg select{font-size:calc(16px*var(--uis,1))}}
 </style></head>
 <body>
 <svg id="ca-icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none">
@@ -508,15 +572,15 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v5.00</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v5.01</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v5.00</span></div>
- <h1>CYBER ARENA <small>— v5.00 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="font-size:12px;color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
- <p class="sub" style="font-size:13px;line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v5.01</span></div>
+ <h1>CYBER ARENA <small>— v5.01 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <p class="sub" style="line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
  <div id="st0" class="row" style="flex-wrap:wrap"><button id="bgd" style="flex-basis:100%;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-help"/></svg> 遊び方ガイド（はじめての方はここから）</button><button id="bcx" style="flex-basis:100%"><span class="mode-no">00</span> キャラクター作成・スキン共有 <span class="mode-tag" id="cxsum"></span></button><button id="bh" style="flex-basis:100%;background:#059669"><span class="mode-no">01</span> 部屋を作る・友だちと対戦 <span class="mode-tag">ONLINE · 2–8P</span></button><button id="qm" style="flex-basis:100%;background:#d97706"><svg class="ca-ic" aria-hidden="true"><use href="#ic-bolt"/></svg> ランダムマッチ（コード入力なし）</button><button id="bg" style="flex-basis:100%">友だちの部屋に参加（コード／リンク）</button><button id="bl" style="flex-basis:100%;background:#7c3aed"><span class="mode-no">02</span> エイムラボ・1人で練習 <span class="mode-tag">SOLO · 60 SEC</span></button><div class="settings-row" style="flex-basis:100%"><label for="gm">ルール</label><select id="gm"><option value="team">チーム戦</option><option value="ffa">個人戦</option><option value="roam">🌍 オープンワールド（自由・復活）</option></select><label for="rw">先取ラウンド（勝利に必要な数）</label><select id="rw"><option value="5">5</option><option value="7" selected>7</option><option value="13">13</option></select><label for="botn">CPUの人数</label><select id="botn"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select><label for="botlv">CPUの強さ</label><select id="botlv"><option value="0">弱い</option><option value="1" selected>普通</option><option value="2">強い</option></select><label for="mp">ステージ</label><select id="mp"><option value="cyber">サイバーアリーナ</option><option value="colosseum">ネオンコロシアム</option><option value="citadel">ネオンシティ</option><option value="bridge">スカイブリッジ</option><option value="roamworld">ネオンフロンティア（OW）</option><option value="ring" data-ffa="1" hidden>ネオンリング（個人戦専用）</option></select></div><div class="settings-row" style="flex-basis:100%"><label for="uis">UIの大きさ</label><select id="uis"><option value="1">標準</option><option value="1.2">大きい</option><option value="1.4">特大</option></select><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="tipt" checked style="min-height:0;width:auto"> 初回ヒントを表示</label></div></div>
@@ -571,14 +635,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
    </div>
   </div>
   <p class="sub">リンクを開いて「参加」を押すだけで入れます（最大8人）。チーム戦では、ホストはメンバー名を押すとチームを移動できます。</p>
-  <p class="sub" style="opacity:.78;font-size:11px;margin-top:4px">※ P2P通信（PeerJS）の仕様上、直接接続時は相手とIPアドレスを共有する場合があります。公開マッチではご注意ください。</p>
+  <p class="sub p2p-note" style="margin-top:4px">※ P2P通信（PeerJS）の仕様上、直接接続時は相手とIPアドレスを共有する場合があります。公開マッチではご注意ください。</p>
   <button type="button" id="lbback">← トップへ戻る</button>
  </div>
  <div id="pg" hidden>
   <label>ルームコード（5文字 または 招待URL貼り付けOK）</label>
   <div class="row"><input id="c1" maxlength="80" placeholder="abc12" autocomplete="off"><button type="button" id="pgpaste"><svg class="ca-ic" aria-hidden="true"><use href="#ic-clip"/></svg> 貼付</button></div>
   <button id="mk" style="width:100%">参加する</button>
-  <p class="sub" style="opacity:.78;font-size:11px;margin:4px 0 6px">※ P2P通信（PeerJS）の仕様上、直接接続時は相手とIPアドレスを共有する場合があります。</p>
+  <p class="sub p2p-note" style="margin:4px 0 6px">※ P2P通信（PeerJS）の仕様上、直接接続時は相手とIPアドレスを共有する場合があります。</p>
   <button type="button" id="pgback">← トップへ戻る</button>
  </div>
  <div class="settings-row"><label for="quality">描画品質</label><select id="quality"><option value="high">高画質</option><option value="low">軽量</option></select><label for="sens" class="sens-label">感度 <output id="sensv" for="sens">1.0</output></label><input id="sens" type="range" min="0.4" max="2" step="0.1" value="1" aria-describedby="sens-hint"><small id="sens-hint" class="sens-hint">プレイ中は 1・2・3 キーでも切替</small><label for="fov">視野角 <output id="fovv" for="fov">75</output></label><input id="fov" type="range" min="70" max="100" step="1" value="75" style="width:92px"></div>
@@ -1951,7 +2015,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0};
-const VER='5.00'; // v5.00: クラス専用モデルにクラス判別目印を追加（タンク横バー／アサシン斜めバー／サポート十字／エスパー浮遊オーブ。判定・数値・同期は不変）
+const VER='5.01'; // v5.01: ホーム画面の見やすさ小改善（文字底上げ・入力44px/16px・コントラスト・タップ領域・UI拡大をホーム文字へ。レイアウト/色テーマ/判定/同期は不変）
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -4386,7 +4450,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v5.00 起動！ クラス専用モデルにクラス判別目印を追加（横バー／斜めバー／十字／浮遊オーブ）。全員再読み込みして揃えてください'),1200); // v5.00: 起動通知
+setTimeout(()=>chatSys('v5.01 起動！ ホーム画面を見やすくしました（文字拡大・ボタン/入力の押しやすさ・UIの大きさがホームにも反映）。全員再読み込みして揃えてください'),1200); // v5.01: 起動通知
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
