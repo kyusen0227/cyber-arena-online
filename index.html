@@ -572,14 +572,14 @@ body.v47-od::after{content:"";position:fixed;inset:0;pointer-events:none;z-index
 </div>
 <div id="menu">
 <aside class="briefing" aria-label="ゲーム紹介">
- <div class="eyebrow"><i></i> ARENA SYSTEM / v5.03</div>
+ <div class="eyebrow"><i></i> ARENA SYSTEM / v5.04</div>
  <div class="hero-title">ENTER<br>THE <span>ARENA.</span></div>
  <p class="hero-copy">狙いを研ぎ澄ませ。戦場を駆け抜けろ。<br>ジャストパリィ・スライディング搭載。最大8人の立体アリーナ対戦。</p>
  <div class="arena-map" aria-hidden="true"><div class="map-ring"></div><div class="map-axis"></div><i class="cover c1"></i><i class="cover c2"></i><i class="cover c3"></i><i class="cover c4"></i><b class="map-player"></b><span>SECTOR 07 / TRAINING COMPLEX</span></div>
  <div class="briefing-footer"><span>BY KYUSEN / 01 MULTIPLAYER</span><span>02 / AIM LAB</span></div>
 </aside><div class="card">
- <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v5.03</span></div>
- <h1>CYBER ARENA <small>— v5.03 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
+ <div class="eyebrow">COMBAT TERMINAL <span class="terminal-id">CA—07 v5.04</span></div>
+ <h1>CYBER ARENA <small>— v5.04 —</small></h1><div id="bests"></div><p id="pst" class="sub" style="color:#fde047"></p><details id="ach"><summary>実績コレクション・称号選択</summary><label for="achtitle">表示する称号</label><select id="achtitle"><option value="">自動</option></select><div id="achlist"></div></details>
  <p class="sub" style="line-height:1.7;color:#cfe0e3">はじめての方へ：①「遊び方ガイド」を読む → ②「エイムラボ」で操作を練習 → ③「部屋を作る」で友だちを招待（リンクを送るだけ）。</p><label for="nm">CALLSIGN / プレイヤー名</label>
  <input id="nm" placeholder="プレイヤー名" maxlength="10" value="PLAYER"><button id="bgmb" style="flex:none;background:#334155"><svg class="ca-ic" aria-hidden="true"><use href="#ic-vol"/></svg> BGM: ON（Mキー）</button>
  <section id="results" class="result-panel" hidden aria-label="プレイ結果"></section><p id="session-note" class="session-note" hidden></p><div id="pause-actions" class="pause-actions" hidden><button id="retry-session">最初から再挑戦</button><button id="leave-session">モード選択へ</button></div>
@@ -1259,7 +1259,7 @@ const _DN_NIGHT_SKY=new THREE.Color(0x1b2450),_DN_NIGHT_GND=new THREE.Color(0x12
 const _DN_BLD_NIGHT=new THREE.Color(0x070d1d),_DN_BLD_DAY=new THREE.Color(0x33465e); // v4.78: 遠景ビルの夜/昼色
 function updateDayNight(){const now=Date.now();if(now-_dnAt<1000||!_themeBase||!scene)return;_dnAt=now;
  const ph=(now/1000%360)/360,sun=.5+.5*Math.sin(ph*Math.PI*2-Math.PI/2); // 6分周期
- _dnSun=sun;_dnDecor(sun); // v4.78: 遠景・装飾材の昼夜連動
+ _dnSun=sun;_dnDecor(sun);_edgeStyle(sun); // v4.78: 遠景・装飾材の昼夜連動 / v5.04: 輪郭ライン色も同じ1秒周期で連動（新規確保なし）
  const f=.55+sun*.65,t=_themeBase;
  if(hemiLight)hemiLight.intensity=t.hi*f;
  if(hemiLight){const nk=(1-sun)*.55;hemiLight.color.setHex(t.sky).lerp(_DN_NIGHT_SKY,nk);hemiLight.groundColor.setHex(t.gnd).lerp(_DN_NIGHT_GND,nk)}
@@ -2025,7 +2025,7 @@ if($('lbadd'))$('lbadd').onclick=()=>{const n=Math.min(7,(+$('botn').value||0)+1
 if($('lbrem'))$('lbrem').onclick=()=>{const n=Math.max(0,(+$('botn').value||0)-1);$('botn').value=String(n);$('lbotn').value=String(n);applyLobbyCfg()};
 // ---- v3 ネットワーク基盤: 状態同期は低遅延チャンネル(ud)を優先し、無ければ従来の信頼性チャンネルへフォールバック ----
 const NET={wSeq:0,sSeq:0,wRx:0,rtt:0,jit:0,interp:90,lastW:0,slow:{},slowDirty:true,slowT:0,_gsJ:'',_cs:[]}; // v5.03: _gsJ/_cs=ホスト側slow前回値（GS文字列/宝箱）
-const VER='5.03'; // v5.03: 同期fast/slow分離（w=位置系のみ20Hz非信頼、W=slow delta/1秒全量を信頼chでwより先に送信。判定/ダメージ/UI/ゲスト→ホストs/補間は不変）
+const VER='5.04'; // v5.04: 軽量モードでもステージ輪郭ラインを表示（基準色を昼夜・画質で微調整、単一LineSegmentsの1ドローコールのまま）。判定/バランス/同期/UI不変
 let guestUD=null;
 // ==RELAY-SHIM-START==
 // ---- v3.1 中継サーバー対応: RELAY_URL が設定されていれば PeerJS の代わりに WebSocket 中継を使う ----
@@ -3093,6 +3093,9 @@ function buildCitadel(bx){
 }
 
 let mapEdgeObj=null;
+const _EDGE_BASE=new THREE.Color(0x0ea5e9); // v5.04: ステージ輪郭ラインの基準色（loadMapでマップ別に設定）
+// v5.04: 軽量モードでも輪郭ラインを残す（visible常時true・transparent化なし）。色=基準×(.78+.30*sun)×(LOW_Q ? .88 : 1)、copy+multiplyScalarのみで新規確保なし
+function _edgeStyle(sun){if(!mapEdgeObj)return;mapEdgeObj.visible=true;const s=sun==null?(_dnSun==null ? .5 : _dnSun):sun;mapEdgeObj.material.color.copy(_EDGE_BASE).multiplyScalar((.78+.30*s)*(LOW_Q ? .88 : 1))}
 const _BOX_FACES=[
  [1,0,0,  1,-1, 1,  1,-1,-1,  1, 1,-1,  1, 1, 1],
  [-1,0,0,-1,-1,-1, -1,-1, 1, -1, 1, 1, -1, 1,-1],
@@ -3268,7 +3271,7 @@ function loadMap(id){
  const eg=new THREE.BufferGeometry();
  eg.setAttribute('position',new THREE.Float32BufferAttribute(edgePos,3));
  mapEdgeObj=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:edgeCol}));
- mapEdgeObj.visible=!LOW_Q;
+ _EDGE_BASE.setHex(edgeCol);_edgeStyle(); // v5.04: 基準色を保持し軽量モードでも表示
  mapGroup.add(mapEdgeObj);
  applyMapTheme(id);
  if($('mp'))$('mp').value=id;
@@ -3616,7 +3619,7 @@ $('quality').onchange=()=>{
  document.body.classList.toggle('low-q',LOW_Q);
  if(renderer)renderer.setPixelRatio(LOW_Q?1:Math.min(devicePixelRatio,1.5));
  if(scene)scene.environment=LOW_Q?null:CYBER_ENV;
- if(mapEdgeObj)mapEdgeObj.visible=!LOW_Q;
+ _edgeStyle(); // v5.04: 画質切替でもラインは残し色だけ微調整
  if(window.__cyberDecor)window.__cyberDecor.dust.visible=!LOW_Q;
  if(!LOW_Q)ensureModels();mdlRefresh();
 };
@@ -4484,7 +4487,7 @@ addEventListener('keydown',e=>{
  if(!started||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
  if(!e.repeat&&(e.code==='KeyT'||e.code==='Enter')){
   const ci=$('chatin');if(ci){e.preventDefault();ci.focus()}}});
-setTimeout(()=>chatSys('v5.03 起動！ オンライン同期を軽くしました（位置のなめらかさはそのまま、HPやスコアなどは変化したときだけ送ります）。全員再読み込みして揃えてください'),1200); // v5.03: 起動通知
+setTimeout(()=>chatSys('v5.04 起動！ 軽量モードでもステージの輪郭ラインが見えるようになりました（昼夜で色もなじみます）。全員再読み込みして揃えてください'),1200); // v5.04: 起動通知
 syncMapOptions($('gm')?$('gm').value:'team');try{init();loop()}catch(e){st('3D画面を起動できませんでした。WebGL対応ブラウザと通信状態を確認して、ページを再読み込みしてください。');document.querySelectorAll('#st0 button').forEach(b=>b.disabled=true)}
 
 // 残弾が少ないときは赤く表示
