@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"
 export class Hud {
   constructor() { this.last = {}; this.dirs = []; this.hmT = 0; this.pops = []; this.radar = new Radar($('radar')); }
   set(id, v) { if (this.last[id] !== v) { this.last[id] = v; $(id).textContent = v; } }
-  show(on) { $('hud').hidden = !on; }
+  show(on) { $('hud').hidden = !on; } range(on) { for (const i of ['hud', 'touch', 'pause', 'result']) $(i).classList.toggle('range', on); }
   reset() { this.zoned = false; this.radar.reset(); $('dmg').innerHTML = ''; this.pops = []; $('feed').innerHTML = ''; $('dirs').innerHTML = ''; this.dirs = []; $('banner').className = ''; this.last = {}; $('tips').classList.remove('gone'); clearTimeout(this.tipT); this.tipT = setTimeout(() => $('tips').classList.add('gone'), 12000); }
   kit(me) { const W = WEAPONS[me.weapon]; this.W = W; $('mag').textContent = '/ ' + W.mag; $('wname').textContent = W.label; $('skname').textContent = CLASSES[me.cls].skill; $('skveil').className = ''; }
   // エリア制圧の様子と、次に移るまでの時間
@@ -30,7 +30,7 @@ export class Hud {
     const v = !me.alive ? '' : me.cloak > 0 ? 'cloak' : me.sk?.phase === 'dash' ? 'dash' : ''; if (this.last.veil !== v) { this.last.veil = v; $('skveil').className = v; }
   }
   update(sim, me, dt, spreadPx, ads) {
-    this.set('s0', Math.floor(sim.score[0])); this.set('s1', Math.floor(sim.score[1])); this.area(sim, me); const t = Math.ceil(sim.time); this.set('time', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`); $('b0').style.transform = `scaleX(${sim.score[0] / sim.target})`; $('b1').style.transform = `scaleX(${sim.score[1] / sim.target})`;
+    this.set('s0', Math.floor(sim.score[0])); this.set('s1', Math.floor(sim.mode === 'range' ? Math.max(sim.record, sim.score[0]) : sim.score[1])); this.area(sim, me); const t = Math.ceil(sim.time); this.set('time', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`); $('b0').style.transform = `scaleX(${sim.score[0] / sim.target})`; $('b1').style.transform = `scaleX(${sim.score[1] / sim.target})`;
     const big = this.ride(me); if (!big) { this.set('hp', Math.ceil(me.hp)); $('hpbar').style.transform = `scaleX(${me.hp / me.maxHp})`; $('vital').classList.toggle('low', me.hp <= me.maxHp * 0.35 && me.alive); this.skill(me); this.set('ammo', me.ammo); $('gunbox').classList.toggle('low', me.ammo <= this.W.mag * 0.27 && !me.reload); $('gunbox').classList.toggle('rl', me.reload > 0); $('rlbar').style.transform = `scaleX(${me.reload > 0 ? 1 - me.reload / this.W.reload : 0})`; }
     const x = $('cross'); x.style.setProperty('--g', spreadPx.toFixed(1) + 'px'); x.style.opacity = !me.alive || me.boot > 0 ? 0 : big ? me.fireT > 0 ? 0.35 : 1 : Math.max(0, 1 - ads * 2.2); this.hmT = Math.max(0, this.hmT - dt); $('hm').style.opacity = Math.min(1, this.hmT * 7); $('hm').style.setProperty('--s', (1 + this.hmT * 1.6).toFixed(2));
     for (const d of this.dirs) { d.t -= dt; const a = Math.atan2(-(d.x - me.x), -(d.z - me.z)) - me.yaw; d.el.style.transform = `rotate(${-a}rad)`; d.el.style.opacity = Math.max(0, d.t); if (d.t <= 0) d.el.remove(); } this.dirs = this.dirs.filter(d => d.t > 0);

@@ -1,5 +1,5 @@
 // ゲームの数値はすべてここに集約する
-export const VERSION = 'next-0.11';
+export const VERSION = 'next-0.12';
 
 export const MOVE = {
   walk: 7.2, sprint: 10, adsMul: 0.55, crouchMul: 0.5,
@@ -44,9 +44,15 @@ export const MECH = {
 
 // 試合のルール。target=勝ちに必要な得点
 export const MODES = {
-  team: { label: 'チーム戦', target: 20, goal: '先に20人倒したチームの勝ち' },
-  zone: { label: 'エリア制圧', target: 100, goal: '光るエリアを守り、先に100点で勝ち' },
+  team: { label: 'チーム戦', short: 'チーム', target: 20, goal: '先に20人倒したチームの勝ち' },
+  zone: { label: 'エリア制圧', short: 'エリア', target: 100, goal: '光るエリアを守り、先に100点で勝ち' },
 };
+// 射撃練習。levels は「相手の強さ」で選ぶ（move=横に動く割合 duck=しゃがむ割合 speed=横に動く速さ）
+export const RANGE = {
+  label: '射撃練習', short: '練習', goal: '60秒間、的を撃つ。頭と速さで加点', time: 60, targets: 3, hp: 100, far: 30, again: 0.9, kill: 100, head: 50, quick: 50, slow: 3,
+  levels: { easy: { move: 0.2, duck: 0.2, speed: 0.45 }, normal: { move: 0.55, duck: 0.2, speed: 0.75 }, hard: { move: 0.85, duck: 0.15, speed: 1, jump: true } },
+};
+export const RULES = { ...MODES, range: RANGE };
 export const cleanMode = m => typeof m === 'string' && Object.hasOwn(MODES, m) ? m : 'team';
 // エリア制圧。エリアに片方のチームだけがいる間、1秒ごとに得点が入る
 export const ZONE = { stay: 45, first: 10, warn: 8, perSec: 1, up: 1.7 };

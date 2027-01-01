@@ -162,11 +162,12 @@ export class Sim {
       this.emit('jump', { a });
     }
     const h = big ? MECH.height : a.low ? MOVE.crouchHeight : MOVE.height;
-    const nx = a.x + a.vx * dt, nz = a.z + a.vz * dt;
-    if (!P.blocked(nx, a.z, a.y, h, R)) a.x = nx; else { a.vx = 0; if (Math.abs(a.sx) > 0.7) a.slide = 0; }
-    if (!P.blocked(a.x, nz, a.y, h, R)) a.z = nz; else { a.vz = 0; if (Math.abs(a.sz) > 0.7) a.slide = 0; }
+    const nx = a.x + a.vx * dt, nz = a.z + a.vz * dt, foot = big ? R - 0.02 : 0.3; // 大きな体は縁に深く引っかかるので、足元も体の幅で見る
+    const w = P.blocked(a.x, a.z, a.y, h, R) ? foot : R; // 台の縁をかすめて落ちると、足は乗らないのに体だけ重なる。その間は細い体で調べ、動けなくなるのを防ぐ
+    if (!P.blocked(nx, a.z, a.y, h, w)) a.x = nx; else { a.vx = 0; if (Math.abs(a.sx) > 0.7) a.slide = 0; }
+    if (!P.blocked(a.x, nz, a.y, h, w)) a.z = nz; else { a.vz = 0; if (Math.abs(a.sz) > 0.7) a.slide = 0; }
 
-    const foot = big ? R - 0.02 : undefined, g = P.ground(a.x, a.z, a.y, foot); // 大きな体は縁に深く引っかかるので、足元も体の幅で見る
+    const g = P.ground(a.x, a.z, a.y, foot);
     a.vy -= MOVE.gravity * dt;
     let ny = a.y + a.vy * dt;
     if (a.vy > 0) { const top = P.ceiling(a.x, a.z, a.y, h, foot); if (ny + h > top) { ny = top - h; a.vy = 0; } }

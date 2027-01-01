@@ -151,3 +151,6 @@ for (const stage of Object.keys(STAGES)) for (const difficulty of ['easy', 'norm
       if (process.env.VERBOSE) console.log(difficulty, seed, 'skills', casts, JSON.stringify(kinds), s.score.join('-'), 'time', (MATCH.time - s.time).toFixed(0), 'still', still + '/' + samples, 'acc', (s.actors.reduce((v, a) => v + a.hits, 0) / s.actors.reduce((v, a) => v + a.shots, 0)).toFixed(2));
     }
   });
+test('台の縁をかすめて着地しても、どの向きへも歩いて抜けられる', () => {
+  for (const [f, r] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const sim = new Sim({ seed: 1, stage: 'sea' }), a = sim.actors[0]; for (const o of sim.actors) o.brain = null; sim.phase = 'live'; Object.assign(a, { x: -1.456, y: 1, z: -5.6, yaw: 0, vx: 0, vz: 0, vy: 0, air: false }); assert.ok(sim.phys.blocked(a.x, a.z, a.y)); Object.assign(a.cmd, { f, r }); for (let i = 0; i < 60; i++) sim.step(1 / 60); const d = Math.hypot(a.x + 1.456, a.z + 5.6); if (r < 0) assert.ok(d < 0.15, `台の中へは入れない ${d}`); else assert.ok(d > 2, `${f},${r} ${d}`); }
+});

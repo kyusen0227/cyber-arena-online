@@ -1,0 +1,53 @@
+// 通算の戦績と称号。この端末だけに保存する。計算だけを持ち、画面と保存は呼ぶ側が行う
+import { WEAPONS, CLASSES, RANGE } from './config.js';
+const KEY = 'ca-next-rec', int = (v, max = 1e9) => Number.isFinite(v) && v > 0 ? Math.min(max, Math.floor(v)) : 0;
+const SUM = ['matches', 'wins', 'kills', 'deaths', 'shots', 'hits', 'heads', 'cap', 'time', 'online', 'zoneWins', 'rides', 'breaks', 'mechKills', 'skillKills'], TOP = ['best', 'most', 'run'];
+// run=いま続いている連勝。most=1試合の最多撃破。best=倒されずに続けた最多撃破
+export const empty = () => ({ v: 1, ...Object.fromEntries([...SUM, ...TOP, 'streakWins'].map(k => [k, 0])), weapon: Object.fromEntries(Object.keys(WEAPONS).map(k => [k, 0])), cls: Object.fromEntries(Object.keys(CLASSES).map(k => [k, 0])), stage: {}, range: {}, got: {}, title: '' });
+// 壊れた保存や古い形でも、読める分だけを使う
+export function cleanRec(o) {
+  const r = empty(); if (!o || typeof o !== 'object') return r; for (const k of [...SUM, ...TOP, 'streakWins']) r[k] = int(o[k]); for (const k in r.weapon) r.weapon[k] = int(o.weapon?.[k]); for (const k in r.cls) r.cls[k] = int(o.cls?.[k]); for (const k of ['station', 'sea']) r.stage[k] = int(o.stage?.[k]);
+  for (const w in WEAPONS) for (const l in RANGE.levels) { const v = int(o.range?.[`${w}-${l}`]); if (v) r.range[`${w}-${l}`] = v; } for (const k in TITLES) if (o.got?.[k]) r.got[k] = 1; r.title = cleanTitle(o.title) && r.got[o.title] ? o.title : ''; return r;
+}
+const top = r => Math.max(0, ...Object.values(r.range)), N = (n, get, unit = '') => ({ n, get, unit });
+// 称号。how=条件の説明、n と get で進み具合を出す
+export const TITLES = {
+  rookie: { label: '新入り', how: '試合を1回終える', ...N(1, r => r.matches) },
+  winner: { label: '初白星', how: '試合に1回勝つ', ...N(1, r => r.wins) },
+  hunter: { label: '狩人', how: '通算100人を倒す', ...N(100, r => r.kills) },
+  reaper: { label: '百戦錬磨', how: '通算1000人を倒す', ...N(1000, r => r.kills) },
+  streak: { label: '止まらない', how: '倒されずに5人を続けて倒す', ...N(5, r => r.best) },
+  storm: { label: '嵐', how: '倒されずに8人を続けて倒す', ...N(8, r => r.best) },
+  ace: { label: 'エース', how: '1試合で12人を倒す', ...N(12, r => r.most) },
+  head: { label: '精密射手', how: 'ヘッドショットを100回当てる', ...N(100, r => r.heads) },
+  rush: { label: '連勝中', how: '3試合続けて勝つ', ...N(3, r => r.streakWins) },
+  guard: { label: '番人', how: 'エリアを合計300秒守る', ...N(300, r => r.cap, '秒') },
+  ruler: { label: '制圧者', how: 'エリア制圧で10回勝つ', ...N(10, r => r.zoneWins) },
+  pilot: { label: 'メック乗り', how: 'メックに10回乗る', ...N(10, r => r.rides) },
+  breaker: { label: '鉄くず屋', how: '敵のメックを5機壊す', ...N(5, r => r.breaks) },
+  caster: { label: '技の使い手', how: 'スキルで30人を倒す', ...N(30, r => r.skillKills) },
+  arms: { label: '武器庫', how: '4つの武器すべてで50人ずつ倒す', ...N(4, r => Object.values(r.weapon).filter(v => v >= 50).length) },
+  allrole: { label: '何でも屋', how: '4つのクラスすべてで試合を終える', ...N(4, r => Object.values(r.cls).filter(v => v > 0).length) },
+  online: { label: '顔なじみ', how: 'オンラインで10試合を終える', ...N(10, r => r.online) },
+  range: { label: '的の天敵', how: '射撃練習で4000点を取る', ...N(4000, top, '点') },
+};
+export const cleanTitle = t => typeof t === 'string' && Object.hasOwn(TITLES, t) ? t : '';
+export const progress = (r, k) => Math.min(TITLES[k].n, Math.floor(TITLES[k].get(r)));
+// 条件を満たした称号を付けて、新しく取ったものを返す
+export function award(r) { const fresh = Object.keys(TITLES).filter(k => !r.got[k] && TITLES[k].get(r) >= TITLES[k].n); for (const k of fresh) r.got[k] = 1; return fresh; }
+// 試合中の出来事から、最後の集計だけでは分からないものを数える
+export const tally = () => ({ rides: 0, breaks: 0, mechKills: 0, skillKills: 0, gun: 0 });
+export function count(t, k, e, me) {
+  if (k === 'board' && e.a === me) t.rides++; else if (k === 'mechEnd' && e.why === 'break' && e.by === me) t.breaks++;
+  else if (k === 'kill' && e.a === me) { if (['beam', 'meteor'].includes(e.kind)) t.skillKills++; else if (['shell', 'punch'].includes(e.kind)) t.mechKills++; else t.gun++; }
+}
+// 1試合ぶんを足す
+export function addMatch(r, me, { win, mode, stage, online, time }, t) {
+  r.matches++; if (win) { r.wins++; r.run++; if (mode === 'zone') r.zoneWins++; } else r.run = 0; r.streakWins = Math.max(r.streakWins, r.run); if (online) r.online++;
+  for (const k of ['kills', 'deaths', 'shots', 'hits', 'heads']) r[k] += int(me[k]); r.cap += int(me.cap); r.time += int(time); for (const k of ['rides', 'breaks', 'mechKills', 'skillKills']) r[k] += t[k];
+  r.best = Math.max(r.best, int(me.best)); r.most = Math.max(r.most, int(me.kills)); r.cls[me.cls]++; r.weapon[me.weapon] += t.gun; if (stage) r.stage[stage] = (r.stage[stage] || 0) + 1; return award(r);
+}
+// 射撃練習の結果。自己ベストを更新したかどうかを返す
+export function addRange(r, key, pts) { const old = r.range[key] || 0, up = pts > old; if (up) r.range[key] = int(pts); return { old, up, fresh: award(r) }; }
+export const loadRec = () => { try { return cleanRec(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { return empty(); } };
+export const saveRec = r => { try { localStorage.setItem(KEY, JSON.stringify(r)); } catch { /* 保存できなくても遊べる */ } };

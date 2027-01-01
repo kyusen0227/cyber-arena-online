@@ -17,7 +17,7 @@
 <div id="hud" hidden>
   <div id="skveil"></div><div id="tags"></div><div id="dmg"></div><canvas id="radar"></canvas><div id="mark" hidden><b></b><span></span></div><div id="zmark" hidden><b></b><span></span></div><div id="dirs"></div>
   <div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="hm"><i></i><i></i><i></i><i></i></div>
-  <div id="score"><div class="t0"><span id="s0">0</span><u><i id="b0"></i></u></div><time id="time">5:00</time><div class="t1"><span id="s1">0</span><u><i id="b1"></i></u></div></div>
+  <div id="score"><div class="t0"><small>点</small><span id="s0">0</span><u><i id="b0"></i></u></div><time id="time">5:00</time><div class="t1"><small>自己ベスト</small><span id="s1">0</span><u><i id="b1"></i></u></div></div>
   <p id="area" hidden><b id="areas"></b><span id="areat"></span></p>
   <div id="feed"></div><div id="banner"></div>
   <div id="vital"><span id="hp">100</span><u><i id="hpbar"></i></u></div>
@@ -41,15 +41,15 @@
     <fieldset><legend>ステージ</legend><div class="seg" id="stage"></div></fieldset>
     <fieldset><legend>相手の強さ</legend><div class="seg" id="diff"></div></fieldset>
     <div class="row"><button id="play" class="primary">出撃する</button><button id="friends">オンライン</button></div>
-    <nav><button data-open="opts">設定</button><button data-open="how">操作方法</button><a href="../">現行版で遊ぶ</a></nav>
+    <nav><button id="recbtn">戦績</button><button data-open="opts">設定</button><button data-open="how">操作方法</button><a href="../">現行版</a></nav>
   </section>
   <footer>開発中の新版です。<span id="ver"></span></footer>
 </main>
 
-<div id="pause" class="veil" hidden><div class="panel"><h2>一時停止</h2><p class="netnote">オンラインでは、ここを開いている間も試合が進みます。</p><button id="resume" class="primary">試合に戻る</button><button data-open="kit">装備を変える</button><button data-open="opts">設定</button><button data-open="how">操作方法</button><button id="quit">試合をやめる</button></div></div>
+<div id="pause" class="veil" hidden><div class="panel"><h2>一時停止</h2><p class="netnote">オンラインでは、ここを開いている間も試合が進みます。</p><button id="resume" class="primary">試合に戻る</button><button id="retry">最初からやり直す</button><button data-open="kit">装備を変える</button><button data-open="opts">設定</button><button data-open="how">操作方法</button><button id="quit">試合をやめる</button></div></div>
 <div id="result" class="veil" hidden>
   <div class="verdict"><h2 id="rtitle"></h2><div id="rscore"></div><div id="rstand" class="stand"></div><div id="rmvp" class="tag"></div></div>
-  <div class="panel wide"><p id="rnext" hidden></p><section><h3>あなたの記録</h3><dl id="rstats"></dl></section><div id="rtable" class="tables"></div><div class="row"><button id="again" class="primary">もう一度</button><button id="home">タイトルへ</button></div></div></div>
+  <div class="panel wide"><p id="rnext" hidden></p><p id="rnew" hidden></p><section><h3>あなたの記録</h3><dl id="rstats"></dl></section><div id="rtable" class="tables"></div><div class="row"><button id="again" class="primary">もう一度</button><button id="rkit" data-open="kit" hidden>装備を変える</button><button id="home">タイトルへ</button></div></div></div>
 
 <dialog id="opts"><h2>設定</h2>
   <div class="cols"><section><h3>操作</h3>
@@ -86,10 +86,12 @@
     <div class="row"><button id="swap">チームを移る</button><button data-open="kit">装備を変える</button></div>
     <button id="netstart" class="primary">試合を始める</button><p id="netwait"></p></div>
   <p id="netmsg" role="status"></p><button id="netclose">閉じる</button></dialog>
+<dialog id="rec"><h2 tabindex="-1" autofocus>戦績</h2><div id="recbody"></div><button data-close class="primary">閉じる</button></dialog>
 <dialog id="how"><h2>操作方法</h2>
   <dl class="keys"><dt>移動</dt><dd>W A S D</dd><dt>視点</dt><dd>マウス（矢印キーでも可）</dd><dt>撃つ</dt><dd>左クリック / F</dd><dt>狙う</dt><dd>右クリック / V</dd><dt>走る</dt><dd>Shift</dd><dt>しゃがむ</dt><dd>C</dd><dt>スライディング</dt><dd>走りながら C</dd><dt>ジャンプ</dt><dd>Space</dd><dt>リロード</dt><dd>R</dd><dt>スキル</dt><dd>Q（ゲームパッドは RB）</dd><dt>戦績</dt><dd>Tab</dd><dt>BGM の入り切り</dt><dd>M</dd><dt>一時停止</dt><dd>Esc</dd></dl>
   <p>スキルは時間でたまり、銃を当てると早くたまります。体力は、しばらく撃たれなければ回復します。スマホでは左側をなぞって移動、右側をなぞって視点を動かします。ゲームパッドも使えます。</p>
   <p>エリア制圧では、光る範囲に味方だけがいる間、1秒ごとに1点入ります。敵もいる間は止まります。エリアは45秒ごとに移ります。</p>
+  <p>射撃練習では、60秒間に出る的を一人で撃ちます。1体100点で、頭に当てると50点、早く倒すと最大50点が加わります。</p>
   <p>試合の途中で、ステージの中央にオーバーコアが出ます。光の輪に入った人が、大型機のメックに乗れます。メックは撃つとキャノン、狙うかスキルでパンチ。リロードを長押しすると降ります。</p>
   <button data-close class="primary">閉じる</button></dialog>
 
