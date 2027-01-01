@@ -154,3 +154,8 @@ for (const stage of Object.keys(STAGES)) for (const difficulty of ['easy', 'norm
 test('台の縁をかすめて着地しても、どの向きへも歩いて抜けられる', () => {
   for (const [f, r] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const sim = new Sim({ seed: 1, stage: 'sea' }), a = sim.actors[0]; for (const o of sim.actors) o.brain = null; sim.phase = 'live'; Object.assign(a, { x: -1.456, y: 1, z: -5.6, yaw: 0, vx: 0, vz: 0, vy: 0, air: false }); assert.ok(sim.phys.blocked(a.x, a.z, a.y)); Object.assign(a.cmd, { f, r }); for (let i = 0; i < 60; i++) sim.step(1 / 60); const d = Math.hypot(a.x + 1.456, a.z + 5.6); if (r < 0) assert.ok(d < 0.15, `台の中へは入れない ${d}`); else assert.ok(d > 2, `${f},${r} ${d}`); }
 });
+
+for (const stage of Object.keys(STAGES)) test('復帰した瞬間に敵から見えることは、ほとんどない: ' + stage, () => {
+  let n = 0, seen = 0; for (let seed = 1; seed <= 3; seed++) { let s = null; s = new Sim({ stage, seed, human: false, difficulty: 'normal', emit: (k, e) => { if (k !== 'spawn' || !s) return; const a = e.a; n++; if (s.actors.some(o => o.alive && o.team !== a.team && s.phys.clear(s.eye(o), { x: a.x, y: a.y + 1.3, z: a.z }))) seen++; } }); run(s, 200); }
+  assert.ok(n > 30 && seen / n < 0.12, `${seen} / ${n}`);
+});

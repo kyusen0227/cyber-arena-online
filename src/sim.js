@@ -53,6 +53,7 @@ export class Sim {
       for (const o of this.actors) if (o !== a && o.alive) {
         const d = Math.hypot(o.x - s.x, o.z - s.z);
         score += o.team === a.team ? (d < 1.5 ? -50 : 0) : Math.min(d, 40) * 0.2;
+        if (o.team !== a.team && (d < 7 || this.phys.clear(this.eye(o), { x: s.x, y: s.y + 1.3, z: s.z }))) score -= 8 + Math.max(0, 30 - d) * 0.3; // 見えている所には、ほかがある限り復帰させない
       }
       if (score > bs) { bs = score; best = s; }
     }
