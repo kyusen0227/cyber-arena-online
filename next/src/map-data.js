@@ -19,12 +19,12 @@ export function buildMap(id) {
   sym('bound', 2, 40, bounds.z * 2 + 4, bounds.x + 1, 0, 0);
   sym('bound', bounds.x * 2 + 4, 40, 2, 0, 0, bounds.z + 1);
 
-  const { spawnZ, points } = build(add, sym, solids), spawns = [[], []];
+  const { spawnZ, points, mech } = build(add, sym, solids), spawns = [[], []];
   for (const x of [-9, -5.5, -2, 2, 5.5, 9]) {
     spawns[0].push({ x, y: 0, z: spawnZ, yaw: 0 });
     spawns[1].push({ x: -x, y: 0, z: -spawnZ, yaw: Math.PI });
   }
-  return { stage, bounds, solids, spawns, points: points.map(([x, y, z]) => ({ x, y, z })) };
+  return { stage, bounds, solids, spawns, mech, points: points.map(([x, y, z]) => ({ x, y, z })) };
 }
 
 // 長い通りと、中央の高台、左右の歩道橋
@@ -64,7 +64,8 @@ function station(add, sym) {
   sym('wall', 0.6, 2.8, 4, 17, 0, 30);
 
   // points は CPU が見回る地点
-  return { spawnZ: 35, points: [[0, 3, 3], [0, 3, -3], [22, 3, 0], [-22, 3, 0], [22, 3, 12], [-22, 3, -12],
+  // mech: オーバーコアの場所。y=床 r=届く距離 top=浮かぶ高さ
+  return { spawnZ: 35, mech: { x: 0, y: 3, z: 0, r: 2.1, top: 6.1 }, points: [[0, 3, 3], [0, 3, -3], [22, 3, 0], [-22, 3, 0], [22, 3, 12], [-22, 3, -12],
     [12, 3, 0], [-12, 3, 0], [0, 0, 0], [8, 0, 9], [-8, 0, -9], [-8, 0, 14], [8, 0, -14],
     [17, 0, 17], [-17, 0, -17], [0, 0, 19], [0, 0, -19], [22, 0, 3], [-22, 0, -3]] };
 }
@@ -119,7 +120,7 @@ function sea(add, sym, solids) {
   sym('wall', 0.6, 2.7, 4, -14, 0, 26);
   sym('wall', 0.6, 2.7, 4, 15, 0, 26);
 
-  return { spawnZ: 30.5, points: [[0, 1, 4], [0, 1, -4], [4, 1, 0], [-4, 1, 0], [-23.5, 0, 4], [23.5, 0, -4], [-19, 0, 8], [19, 0, -8],
+  return { spawnZ: 30.5, mech: { x: 0, y: 1, z: 0, r: 3, top: 6.3 }, points: [[0, 1, 4], [0, 1, -4], [4, 1, 0], [-4, 1, 0], [-23.5, 0, 4], [23.5, 0, -4], [-19, 0, 8], [19, 0, -8],
     [-19, 3.4, 5], [19, 3.4, -5], [-25, 3.4, 11], [25, 3.4, -11], [-10, 3.4, 6.5], [10, 3.4, -6.5], [17, 0, 15], [-17, 0, -15], [10.5, 0, 4], [-10.5, 0, -4],
     [22, 0, 8.6], [-22, 0, -8.6], [0, 0, 18], [0, 0, -18], [-22.5, 0, 17], [22.5, 0, -17], [26.5, 0, 2], [-26.5, 0, -2]] };
 }

@@ -22,7 +22,7 @@ const EAR = eul(Q(), Math.PI - 0.25, 0, 0.25), HIP = eul(Q(), 0.5, 0.9, 0.9);
 export function makeBones(list, root) { const J = []; for (const b of list) { const o = new THREE.Bone(); o.position.fromArray(b.pos); (b.parent < 0 ? root : J[b.parent]).add(o); J.push(o); } return J; }
 
 // 付け根 r から t まで、pole の側へ曲げて2本の骨を届かせる。fwd=1 はひざ、-1 はひじ
-function reach(r, t, pole, la, lb, fwd, qu, ql) {
+export function reach(r, t, pole, la, lb, fwd, qu, ql) {
   a0.subVectors(t, r); const L = clamp(a0.length(), 0.06, (la + lb) * 0.9995); a0.normalize(); a1.copy(pole).addScaledVector(a0, -pole.dot(a0)); if (a1.lengthSq() < 1e-6) a1.set(0, 0, -1).addScaledVector(a0, a0.z); a1.normalize();
   const c = clamp((la * la + L * L - lb * lb) / (2 * la * L), -1, 1), s = Math.sqrt(1 - c * c); a2.copy(a0).multiplyScalar(c).addScaledVector(a1, s); // 上の骨の向き
   a3.copy(a0).multiplyScalar(L).addScaledVector(a2, -la).normalize(); z0.copy(a1).multiplyScalar(-fwd); y0.copy(a2).negate(); x0.crossVectors(y0, z0).normalize(); z0.crossVectors(x0, y0); qu.setFromRotationMatrix(M4.makeBasis(x0, y0, z0));

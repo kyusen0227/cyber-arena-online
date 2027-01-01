@@ -35,6 +35,7 @@ export class Input {
     const s = 0.0022 * this.opt.sens * (c.ads ? 0.62 : 1), look = { dx: this.dx, dy: this.dy }; a.yaw -= this.dx * s; a.pitch = clamp(a.pitch - this.dy * s * (this.opt.invert ? -1 : 1), -1.5, 1.5); this.dx = this.dy = 0;
     c.f = clamp((k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) + S.f + P.f, -1, 1); c.r = clamp((k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) + S.r + P.r, -1, 1);
     c.fire = !!(this.mouse[0] || k.KeyF || T.fire || P.fire); c.ads = !!(this.mouse[2] || k.KeyV || this.adsT || P.ads) && a.reload <= 0; c.jump = !!(k.Space || T.jump || P.jump); c.reload = !!(k.KeyR || T.reload || P.reload); c.skill = !!(this.skillQ || k.KeyQ || T.skill || P.skill); this.skillQ = false;
+    if (a.mech > 0) { if (this.adsT) { this.adsT = false; document.querySelector('#touch [data-b=ads]').classList.remove('on'); } c.skill ||= c.ads; c.ads = false; } // メックでは「狙う」もパンチになる
     c.sprint = !!(k.ShiftLeft || P.sprint || this.opt.autoSprint || S.f > 0.85); const mv = Math.hypot(a.vx, a.vz); c.slide = this.slideQ && mv > 5.5; c.crouch = !!(k.KeyC || k.ControlLeft || P.crouch || T.slide); this.slideQ = false; return look;
   }
 }

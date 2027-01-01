@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Sim } from '../src/sim.js';
 import { HostSession, GuestSession } from '../src/session.js';
 import { packInputs, readInputs, packSnap, readSnap, quantInput, cleanName, cleanKit, packEvent } from '../src/protocol.js';
-import { WEAPONS } from '../src/config.js';
+import { WEAPONS, MECH } from '../src/config.js';
 
 const T = 1 / 60;
 function world({ guests = 1, lag = 0.05, jitter = 0.015, loss = 0.03, seed = 7 } = {}) {
@@ -25,7 +25,7 @@ const still = s => { for (const a of s.actors) a.brain = null; return s; };
 test('入力と状態の詰め替えで値が変わらない', () => {
   const s = new Sim({ seed: 3 }), a = s.actors[0]; Object.assign(a.cmd, { f: 0.5, r: -1, fire: true, skill: true }); a.yaw = 1.234; a.pitch = -0.4;
   const i = quantInput(a, 77, 12.5, 3), [o] = readInputs(packInputs([i])); assert.deepEqual(o, i);
-  a.sk = { k: 'beam', phase: 'fire', t: 0.5, tick: 0 }; a.ack = 9; const q = readSnap(packSnap(s, a)); assert.equal(q.actors.length, 6); assert.equal(q.own.ack, 9); assert.equal(q.own.st.sk.k, 'beam'); assert.ok(Math.abs(q.actors[3].x - s.actors[3].x) < 0.01); assert.ok(packSnap(s, a).byteLength < 480);
+  a.sk = { k: 'beam', phase: 'fire', t: 0.5, tick: 0 }; a.ack = 9; const q = readSnap(packSnap(s, a)); assert.equal(q.actors.length, 6); assert.equal(q.own.ack, 9); assert.equal(q.own.st.sk.k, 'beam'); assert.ok(Math.abs(q.actors[3].x - s.actors[3].x) < 0.01); assert.ok(packSnap(s, a).byteLength < 520);
 });
 test('壊れた通信や不正な値を受け付けない', () => {
   for (const b of [new ArrayBuffer(0), new ArrayBuffer(3), new Uint8Array([1, 200, 0]).buffer, 'x', null]) { assert.deepEqual(readInputs(b), []); assert.equal(readSnap(b), null); }
@@ -86,3 +86,16 @@ test('人とCPUが混ざった試合が最後まで進み、全員の得点が�
   w.run(310, () => { if (s.phase !== 'end' && ++n % 30 === 0) for (const g of w.G) { const me = g.sim.me; me.yaw += Math.sin(n) * 0.8; me.cmd.fire = n % 60 === 0; me.cmd.skill = n % 90 === 0; } });
   assert.equal(s.phase, 'end'); for (const g of w.G) { assert.equal(g.sim.phase, 'end'); assert.deepEqual(g.sim.score, s.score); const a = g.err.filter(e => e > 0.3).length / g.err.length; assert.ok(a < 0.03, '大きな修正 ' + a); } assert.ok(Object.keys(WEAPONS).length === 4);
 });
+test('メック: 参加者の手元の動きと発射がホストと一致し、乗り降りが全員に見える', () => {
+  for (const [lag, loss] of [[0.03, 0], [0.1, 0.05]]) {
+    const w = world({ guests: 2, lag, loss }), s = still(w.start()), g = w.G[0], o = w.G[1]; w.run(3.6); const me = g.sim.me, ha = s.actors[me.id], foe = s.actors.find(a => a.team !== ha.team && a.id !== o.sim.id && a.id !== 0) || s.actors[0];
+    for (const a of s.actors) if (a !== ha && a !== foe) Object.assign(a, { x: -18 + a.id, y: 0, z: -34 }); Object.assign(ha, { x: 8, y: 0, z: 34 }); s.core.on = true; s.core.t = 0; w.run(0.4); assert.equal(g.sim.core.on, true); s.board(ha); w.run(0.4);
+    assert.ok(me.mech > 0 && me.armor === MECH.armor); assert.equal(g.sim.core.rider, me.id); assert.ok(o.sim.actors[me.id].mech > 0); assert.ok(g.ev.some(e => e[0] === 'board') && o.ev.some(e => e[0] === 'board')); w.run(MECH.boot); g.err.length = 0; let far = 0;
+    w.run(5, i => { const c = me.cmd; c.f = Math.sin(i / 50) > -0.2 ? 1 : -1; c.r = Math.sin(i / 31); c.sprint = i % 200 < 100; c.jump = i % 90 === 0; me.yaw += Math.sin(i / 40) * 0.03; far = Math.max(far, Math.hypot(me.x - 8, me.z - 34)); }); assert.ok(far > 4); const bad = g.err.filter(e => e > 0.02).length / g.err.length; assert.ok(bad < (loss ? 0.08 : 0.02), 'ずれ ' + bad);
+    Object.assign(me.cmd, { f: 0, r: 0, jump: false, sprint: false }); w.run(1); assert.ok(Math.hypot(me.x - ha.x, me.y - ha.y, me.z - ha.z) < 0.02);
+    // 撃つ: 手元で1回だけ鳴り、当たりはホストが決める
+    Object.assign(ha, { x: 8, y: 0, z: 34, vx: 0, vz: 0 }); Object.assign(foe, { x: 8, y: 0, z: 26, hp: 100, protect: 0 }); w.run(0.6); g.ev.length = o.ev.length = 0; me.yaw = 0; me.pitch = Math.atan2(1 - MECH.eye, 8); me.cmd.fire = true; w.run(0.2); me.cmd.fire = false; w.run(0.7); assert.equal(foe.hp, 100 - MECH.gun.dmg); assert.equal(g.ev.filter(e => e[0] === 'shell').length, 1); const sh = o.ev.filter(e => e[0] === 'shell'); assert.equal(sh.length, 1); assert.ok(Math.hypot(sh[0][1].to.x - foe.x, sh[0][1].to.z - foe.z) < 1);
+    me.cmd.reload = true; w.run(MECH.eject + 0.6); assert.ok(!(ha.mech > 0) && !(me.mech > 0) && !(o.sim.actors[me.id].mech > 0)); assert.equal(g.ev.filter(e => e[0] === 'mechEnd').length, 1); me.cmd.reload = false; w.run(1); assert.ok(Math.hypot(me.x - ha.x, me.y - ha.y, me.z - ha.z) < 0.02);
+  }
+});
+test('メックに乗った人が抜けても、メックが残らない', () => { const w = world(), s = w.start(); w.run(4); const g = w.G[0], a = s.actors[g.sim.id]; s.board(a); w.run(0.3); g.s.close(); w.run(0.6); assert.equal(s.core.rider, -1); assert.ok(!(a.mech > 0)); assert.ok(a.brain); });

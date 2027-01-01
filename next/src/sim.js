@@ -1,5 +1,5 @@
 // 試合そのもの。画面・音・通信に依存せず、起きたことは emit() で知らせる。
-import { MOVE, WEAPONS, CLASSES, SKILL, MATCH, DIFFICULTY, BOT_NAMES } from './config.js';
+import { MOVE, WEAPONS, CLASSES, SKILL, MECH, MATCH, DIFFICULTY, BOT_NAMES } from './config.js';
 import { buildMap } from './map-data.js';
 import { Physics } from './physics.js';
 import { Nav } from './nav.js';
@@ -7,6 +7,7 @@ import { BotBrain } from './bots.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const TICK = 1 / 60;
+const STILL = Object.freeze({ f: 0, r: 0 });
 export const newCmd = () => ({ f: 0, r: 0, jump: false, sprint: false, crouch: false, slide: false, fire: false, ads: false, reload: false, skill: false });
 
 export class Sim {
@@ -24,7 +25,7 @@ export class Sim {
     this.count = MATCH.countdown;
     this.actors = [];
     const cls = ['esper', 'support', 'assassin', 'tank', 'assassin', 'esper'], wpn = ['rifle', 'rifle', 'smg', 'scatter', 'smg', 'burst'];
-    this.domes = [];
+    this.domes = []; this.core = { on: false, t: MECH.first, age: 0, rider: -1, go: [true, true] }; // オーバーコアと、いま乗っている人
     for (let i = 0; i < MATCH.perTeam * 2; i++) {
       const P = roster ? roster[i] : human && i === 0 ? { name: playerName, cls: pCls, weapon: pWpn } : null, me = !!P;
       const a = { id: i, team: i < MATCH.perTeam ? 0 : 1, human: me, cls: me && Object.hasOwn(CLASSES, P.cls) ? P.cls : cls[i], weapon: me && Object.hasOwn(WEAPONS, P.weapon) ? P.weapon : wpn[i], charge: 0,
@@ -41,6 +42,7 @@ export class Sim {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
   spawn(a) {
+    if (a.mech > 0) this.mechEnd(a, 'gone');
     const list = this.map.spawns[a.team];
     let best = list[0], bs = -Infinity;
     for (const s of list) {
@@ -55,7 +57,7 @@ export class Sim {
     a.maxHp = CLASSES[a.cls].hp;
     Object.assign(a, { x: best.x, y: best.y, z: best.z, yaw: best.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, air: false,
       hp: a.maxHp, alive: true, ammo: WEAPONS[a.weapon].mag, sk: null, cloak: 0, skHeld: true, burstN: 0, reload: 0, fireT: 0, bloom: 0, slide: 0, slideCd: 0, sx: 0, sz: 0,
-      low: false, eyeH: MOVE.eye, hurtT: 99, protect: MATCH.protect, respawn: 0, stepD: 0, coyote: 0, jumpBuf: 0, recoil: 0 });
+      mech: 0, armor: 0, boot: 0, ejT: 0, pnT: 0, pnW: 0, kb: 0, low: false, eyeH: MOVE.eye, hurtT: 99, protect: MATCH.protect, respawn: 0, stepD: 0, coyote: 0, jumpBuf: 0, recoil: 0 });
     a.brain?.reset(); a.hist = []; if (a.inq) a.spawnHold = a.gen = ((a.gen || 0) % 250) + 1;
     this.emit('spawn', { a });
   }
@@ -88,7 +90,7 @@ export class Sim {
     for (let i = H.length - 1; i >= 0; i--) if (H[i].t <= t) {
       const p = H[i], n = H[i + 1] || { t: this.clock, x: e.x, y: e.y, z: e.z }, k = Math.min(1, (t - p.t) / (n.t - p.t || 1));
       if (Math.hypot(n.x - p.x, n.z - p.z) > 3) return p;
-      return { x: p.x + (n.x - p.x) * k, y: p.y + (n.y - p.y) * k, z: p.z + (n.z - p.z) * k, low: p.low };
+      return { x: p.x + (n.x - p.x) * k, y: p.y + (n.y - p.y) * k, z: p.z + (n.z - p.z) * k, low: p.low, mech: p.mech };
     }
     return H[0];
   }
@@ -111,10 +113,11 @@ export class Sim {
       if (a.inq) this.remoteTicks(a, dt); else { a.brain?.update(dt); this.tick(a, dt); }
       if (this.phase === 'end') return;
     }
-    if (this.keepPast) for (const a of this.actors) { const H = a.hist ||= []; H.push({ t: this.clock, x: a.x, y: a.y, z: a.z, low: a.low }); while (H[0].t < this.clock - 0.5) H.shift(); }
-    if (this.time <= 0) this.finish();
+    if (this.keepPast) for (const a of this.actors) { const H = a.hist ||= []; H.push({ t: this.clock, x: a.x, y: a.y, z: a.z, low: a.low, mech: a.mech }); while (H[0].t < this.clock - 0.5) H.shift(); }
+    this.coreStep(dt); if (this.time <= 0) this.finish();
   }
   tick(a, dt) {
+    if (a.mech > 0) return this.mechTick(a, dt);
     this.skills(a, dt);
     if (this.phase === 'end') return;
     if (a.sk?.k === 'meteor') this.meteor(a, dt); else this.move(a, dt);
@@ -126,51 +129,51 @@ export class Sim {
   }
 
   move(a, dt) {
-    const c = a.cmd, P = this.phys;
+    const big = a.mech > 0, c = a.boot > 0 ? STILL : a.cmd, P = this.phys, R = big ? MECH.radius : MOVE.radius;
     a.slideCd = Math.max(0, a.slideCd - dt); a.slide = Math.max(0, a.slide - dt);
     const len = Math.hypot(c.f, c.r), sn = Math.sin(a.yaw), cs = Math.cos(a.yaw);
     const dx = len > 0.05 ? (-sn * c.f + cs * c.r) / Math.max(1, len) : 0;
     const dz = len > 0.05 ? (-cs * c.f - sn * c.r) / Math.max(1, len) : 0;
     const beam = a.sk?.k === 'beam';
-    if (c.slide && !beam && a.slide <= 0 && a.slideCd <= 0 && !a.air && len > 0.2) {
+    if (c.slide && !big && !beam && a.slide <= 0 && a.slideCd <= 0 && !a.air && len > 0.2) {
       a.slide = MOVE.slideTime; a.slideCd = MOVE.slideCd + MOVE.slideTime;
       a.sx = dx / (Math.hypot(dx, dz) || 1); a.sz = dz / (Math.hypot(dx, dz) || 1);
       this.emit('slide', { a });
     }
     // 頭上がふさがっている間は立ち上がらない
-    a.low = a.slide > 0 || (c.crouch && !a.air) || (a.low && P.blocked(a.x, a.z, a.y));
-    a.sprinting = c.sprint && c.f > 0.3 && !c.ads && !a.low && !c.fire;
+    a.low = !big && (a.slide > 0 || (c.crouch && !a.air) || (a.low && P.blocked(a.x, a.z, a.y)));
+    a.sprinting = c.sprint && c.f > 0.3 && !a.low && (big || !c.ads && !c.fire);
     if (a.slide > 0) {
       const s = MOVE.slideSpeed * (0.55 + 0.45 * a.slide / MOVE.slideTime);
       a.vx = a.sx * s; a.vz = a.sz * s;
     } else {
-      const s = (a.sprinting ? MOVE.sprint : MOVE.walk) * (c.ads ? MOVE.adsMul : 1) * (a.low ? MOVE.crouchMul : 1) *
+      const s = big ? a.sprinting ? MECH.run : MECH.walk : (a.sprinting ? MOVE.sprint : MOVE.walk) * (c.ads ? MOVE.adsMul : 1) * (a.low ? MOVE.crouchMul : 1) *
         CLASSES[a.cls].speed * (a.cloak > 0 ? SKILL.cloak.speed : 1) * (beam ? SKILL.beam.slow : 1);
-      const k = Math.min(1, (a.air ? 3 : len > 0.05 ? 13 : 11) * dt);
+      const k = Math.min(1, (a.kb > 0 ? 0.9 : a.air ? 3 : big ? 7 : len > 0.05 ? 13 : 11) * dt); a.kb = Math.max(0, a.kb - dt); // 殴り飛ばされている間は踏ん張れない
       a.vx += (dx * s - a.vx) * k; a.vz += (dz * s - a.vz) * k;
     }
     a.coyote = a.air ? Math.max(0, a.coyote - dt) : 0.12;
     a.jumpBuf = c.jump && !beam ? 0.12 : Math.max(0, a.jumpBuf - dt);
     if (a.jumpBuf > 0 && a.coyote > 0) {
-      a.vy = MOVE.jump; a.air = true; a.slide = 0; a.coyote = a.jumpBuf = 0;
+      a.vy = big ? MECH.jump : MOVE.jump; a.air = true; a.slide = 0; a.coyote = a.jumpBuf = 0;
       this.emit('jump', { a });
     }
-    const h = a.low ? MOVE.crouchHeight : MOVE.height;
+    const h = big ? MECH.height : a.low ? MOVE.crouchHeight : MOVE.height;
     const nx = a.x + a.vx * dt, nz = a.z + a.vz * dt;
-    if (!P.blocked(nx, a.z, a.y, h)) a.x = nx; else { a.vx = 0; if (Math.abs(a.sx) > 0.7) a.slide = 0; }
-    if (!P.blocked(a.x, nz, a.y, h)) a.z = nz; else { a.vz = 0; if (Math.abs(a.sz) > 0.7) a.slide = 0; }
+    if (!P.blocked(nx, a.z, a.y, h, R)) a.x = nx; else { a.vx = 0; if (Math.abs(a.sx) > 0.7) a.slide = 0; }
+    if (!P.blocked(a.x, nz, a.y, h, R)) a.z = nz; else { a.vz = 0; if (Math.abs(a.sz) > 0.7) a.slide = 0; }
 
-    const g = P.ground(a.x, a.z, a.y);
+    const foot = big ? R - 0.02 : undefined, g = P.ground(a.x, a.z, a.y, foot); // 大きな体は縁に深く引っかかるので、足元も体の幅で見る
     a.vy -= MOVE.gravity * dt;
     let ny = a.y + a.vy * dt;
-    if (a.vy > 0) { const top = P.ceiling(a.x, a.z, a.y, h); if (ny + h > top) { ny = top - h; a.vy = 0; } }
+    if (a.vy > 0) { const top = P.ceiling(a.x, a.z, a.y, h, foot); if (ny + h > top) { ny = top - h; a.vy = 0; } }
     if (ny <= g || (!a.air && a.vy <= 0 && a.y - g <= MOVE.step)) { // 階段では浮かずに吸い付く
       if (a.air && a.vy < -5) this.emit('land', { a, v: -a.vy });
       ny = g; a.vy = 0; a.air = false;
     } else a.air = true;
     a.y = ny;
-    const eye = a.slide > 0 ? MOVE.slideEye : a.low ? MOVE.crouchEye : MOVE.eye;
-    a.eyeH += (eye - a.eyeH) * Math.min(1, dt * 14);
+    const eye = big ? MECH.eye : a.slide > 0 ? MOVE.slideEye : a.low ? MOVE.crouchEye : MOVE.eye;
+    a.eyeH += (eye - a.eyeH) * Math.min(1, dt * (big ? 4 : 14));
 
     const sp = Math.hypot(a.vx, a.vz);
     if (!a.air && a.slide <= 0) { a.stepD += sp * dt; if (a.stepD > (a.sprinting ? 2.6 : 2.1)) { a.stepD = 0; if (!a.low) this.emit('step', { a }); } }
@@ -247,6 +250,7 @@ export class Sim {
   }
   // 頭は球、胴体は縦の円柱として判定する
   rayActor(o, d, e) {
+    if (e.mech > 0) return this.rayMech(o, d, e);
     const top = e.low ? 0.95 : 1.42, hy = e.y + (e.low ? 1.08 : 1.62);
     let best = null;
     const hx = o.x - e.x, hyy = o.y - hy, hz = o.z - e.z;
@@ -266,6 +270,12 @@ export class Sim {
     if (!e.alive || this.phase === 'end') return;
     at ||= { x: e.x, y: e.y + 1, z: e.z };
     if (e.protect > 0) { this.emit('guard', { a, e, at }); return; }
+    if (e.mech > 0) { // 装甲が体力の代わりに受ける
+      if (kind === a.weapon) a.charge = Math.min(100, a.charge + Math.min(v, e.armor) * SKILL.perDamage * 0.5);
+      e.armor -= v; e.hurtT = 0; e.brain?.hurtBy(a); this.emit('hit', { a, e, v, head: false, at, dead: false });
+      if (e.armor <= 0) { a.charge = Math.min(100, a.charge + MECH.reward); this.mechEnd(e, 'break', a); }
+      return;
+    }
     if (head) a.heads++;
     if (kind === a.weapon) a.charge = Math.min(100, a.charge + Math.min(v, e.hp) * SKILL.perDamage);
     e.hp -= v; e.hurtT = 0;
@@ -306,7 +316,7 @@ export class Sim {
     const o = this.eye(a), d = this.aim(a.yaw, a.pitch), stop = this.domeHit(o, d, a.team).t;
     for (const e of this.actors) {
       if (!e.alive || e.team === a.team) continue;
-      const p = this.past(e, a.vt), x = p.x - o.x, y = p.y + (p.low ? 0.6 : 0.95) - o.y, z = p.z - o.z, t = x * d.x + y * d.y + z * d.z;
+      const p = this.past(e, a.vt), x = p.x - o.x, y = p.y + (p.mech > 0 ? 1.35 : p.low ? 0.6 : 0.95) - o.y, z = p.z - o.z, t = x * d.x + y * d.y + z * d.z;
       if (t < 0 || t > B.range || t > stop) continue;
       if (Math.hypot(x - d.x * t, (y - d.y * t) * 0.7, z - d.z * t) < B.radius) this.damage(e, a, B.dmg, { kind: 'beam' });
     }
@@ -333,9 +343,84 @@ export class Sim {
     a.sk = null; a.vx = a.vy = a.vz = 0; this.emit('boom', { a, at: c, r: M.radius });
     for (const e of this.actors) {
       if (!e.alive || e.team === a.team) continue;
-      const t = { x: e.x, y: e.y + 0.9, z: e.z }, d = Math.hypot(t.x - c.x, t.y - c.y, t.z - c.z); if (d > M.radius || !this.phys.clear(c, t)) continue;
+      const t = { x: e.x, y: e.y + (e.mech > 0 ? 1.3 : 0.9), z: e.z }, d = Math.hypot(t.x - c.x, t.y - c.y, t.z - c.z); if (d > M.radius || !this.phys.clear(c, t)) continue;
       const u = { x: (t.x - c.x) / (d || 1), y: (t.y - c.y) / (d || 1), z: (t.z - c.z) / (d || 1) }; if (this.domeHit(c, u, a.team).t < d) continue;
       this.damage(e, a, Math.round(M.dmg - (M.dmg - M.min) * d / M.radius), { kind: 'meteor' });
     }
+  }
+
+  // ---- メック ----
+  coreStep(dt) {
+    const C = this.core, M = this.map.mech; if (C.rider >= 0) return;
+    if (!C.on) {
+      const was = C.t; C.t -= dt; if (this.time < MECH.last) return; // 終わりぎわには出さない
+      if (was > MECH.warn && C.t <= MECH.warn) this.emit('coreWarn', {});
+      if (C.t <= 0) { Object.assign(C, { on: true, t: 0, age: 0, go: [0, 1].map(() => this.rand() < this.diff.core) }); this.emit('core', {}); for (const a of this.actors) a.brain?.coreOn(); }
+      return;
+    }
+    C.age += dt; let best = null, bd = M.r;
+    for (const a of this.actors) if (a.alive && !a.sk && Math.abs(a.y - M.y) < 1.3) { const d = Math.hypot(a.x - M.x, a.z - M.z); if (d < bd) { bd = d; best = a; } }
+    if (best) this.board(best);
+  }
+  // そのチームで取りに行くCPU。人がいるチームは、しばらく人にゆずる
+  coreFor(a) {
+    const C = this.core, M = this.map.mech; if (!C.on || !C.go[a.team] || (C.age < MECH.yield && this.actors.some(o => o.team === a.team && o.human))) return false;
+    let best = null, bd = Infinity; for (const o of this.actors) if (o.brain && o.alive && o.team === a.team) { const d = Math.hypot(o.x - M.x, o.z - M.z); if (d < bd) { bd = d; best = o; } } return best === a;
+  }
+  board(a) {
+    if (a.cloak > 0) this.uncloak(a); const C = this.core; C.on = false; C.rider = a.id;
+    Object.assign(a, { mech: MECH.time, armor: MECH.armor, boot: MECH.boot, protect: MECH.boot, reload: 0, burstN: 0, slide: 0, kb: 0, ejT: 0, pnT: 0, pnW: 0, fireT: 0, vx: 0, vz: 0, low: false, skHeld: true });
+    this.fit(a); a.brain?.reset(); this.emit('board', { a });
+  }
+  fit(a) { // 大きくなった体が壁にめり込まない、一番近い場所へずらす
+    a.y = this.phys.ground(a.x, a.z, a.y); a.vy = 0; a.air = false; // 跳んで触れたときは床に下ろす
+    const free = (x, z) => !this.phys.blocked(x, z, a.y, MECH.height, MECH.radius) && Math.abs(this.phys.ground(x, z, a.y, MECH.radius) - a.y) < 0.05; if (free(a.x, a.z)) return;
+    for (let r = 0.15; r < 3; r += 0.15) for (let i = 0; i < 16; i++) { const t = i / 16 * Math.PI * 2, x = a.x + Math.cos(t) * r, z = a.z + Math.sin(t) * r; if (free(x, z)) { a.x = x; a.z = z; return; } }
+  }
+  // why: time=時間切れ break=壊された eject=自分で降りた gone=席が替わった
+  mechEnd(a, why, by = null) {
+    const at = { x: a.x, y: a.y, z: a.z }; Object.assign(a, { mech: 0, armor: 0, boot: 0, pnW: 0, skHeld: true, fireT: 0.35 }); Object.assign(this.core, { rider: -1, on: false, t: MECH.again });
+    if (why !== 'gone') { a.vy = 6.5; a.air = true; a.protect = MECH.safe; } this.emit('mechEnd', { a, why, by, at, yaw: a.yaw });
+  }
+  mechTick(a, dt) {
+    const c = a.cmd, F = MECH.fist; for (const k of ['fireT', 'pnT', 'protect']) a[k] = Math.max(0, a[k] - dt); a.hurtT += dt; if (a.hurtT > MATCH.regenDelay && a.hp < a.maxHp) a.hp = Math.min(a.maxHp, a.hp + MATCH.regenRate * dt);
+    if (a.boot > 0) { this.move(a, dt); a.boot = Math.max(0, a.boot - dt); a.skHeld = true; return; }
+    if ((a.mech -= dt) <= 0) { this.mechEnd(a, 'time'); if (!(a.mech > 0)) return; }
+    this.move(a, dt);
+    a.ejT = c.reload ? a.ejT + dt : 0; if (a.ejT >= MECH.eject) { a.ejT = 0; this.mechEnd(a, 'eject'); if (!(a.mech > 0)) return; }
+    const press = (c.skill || c.ads) && !a.skHeld; a.skHeld = c.skill || c.ads;
+    if (press && a.pnT <= 0 && a.fireT < MECH.gun.cd - 0.35) { a.pnT = F.cd; a.pnW = F.wind; a.fireT = Math.max(a.fireT, 0.4); a.protect = 0; this.emit('swing', { a }); }
+    if (a.pnW > 0 && (a.pnW -= dt) <= 0) { a.pnW = 0; this.punch(a); if (this.phase === 'end') return; }
+    if (c.fire && a.fireT <= 0) this.cannon(a);
+  }
+  rayMech(o, d, e) {
+    const x = o.x - e.x, z = o.z - e.z, A = d.x * d.x + d.z * d.z, B = x * d.x + z * d.z, Q = B * B - A * (x * x + z * z - MECH.hitR ** 2); if (A > 1e-9 && Q <= 0) return null;
+    const t = A > 1e-9 ? (-B - Math.sqrt(Q)) / A : -1, y = o.y + d.y * t; if (t > 0 && y > e.y && y < e.y + MECH.height) return { t, head: false };
+    const u = d.y < 0 ? (e.y + MECH.height - o.y) / d.y : -1; return u > 0 && Math.hypot(x + d.x * u, z + d.z * u) < MECH.hitR ? { t: u, head: false } : null; // 真上から
+  }
+  cannon(a) {
+    const G = MECH.gun, o = this.eye(a), d = this.aim(a.yaw, a.pitch), wall = this.phys.ray(o, d, G.range), q = this.domeHit(o, d, a.team); a.fireT = G.cd; a.protect = 0; a.shots++;
+    let dist = wall ? wall.t : G.range, n = wall && !wall.solid?.air ? wall.n : null, hit = null, dome = null; if (q.t < dist) { dist = q.t; n = null; dome = q.dome; }
+    for (const e of this.actors) if (e.alive && e.team !== a.team) { const h = this.rayActor(o, d, this.past(e, a.vt)); if (h && h.t < dist) { dist = h.t; hit = e; n = null; dome = null; } }
+    const k = Math.max(0, dist - 0.15), to = { x: o.x + d.x * dist, y: o.y + d.y * dist, z: o.z + d.z * dist }, c = { x: o.x + d.x * k, y: o.y + d.y * k, z: o.z + d.z * k };
+    this.emit('shell', { a, o, d, to, n, hit, dome, air: !wall || !!wall.solid?.air && !hit && !dome }); a.brain?.fired();
+    for (const b of this.actors) if (b.brain && b.alive && b.team !== a.team) b.brain.hear({ x: a.x, y: a.y, z: a.z });
+    let any = false;
+    for (const e of this.actors) {
+      if (!e.alive || e.team === a.team) continue; let r = 0;
+      if (e !== hit) { const p = this.past(e, a.vt), t = { x: p.x, y: p.y + (p.mech > 0 ? 1.3 : p.low ? 0.6 : 0.9), z: p.z }; r = Math.hypot(t.x - c.x, t.y - c.y, t.z - c.z); if (r > G.radius || !this.phys.clear(c, t)) continue; if (r > 0.01 && this.domeHit(c, { x: (t.x - c.x) / r, y: (t.y - c.y) / r, z: (t.z - c.z) / r }, a.team).t < r) continue; }
+      any = true; this.damage(e, a, Math.round(G.dmg - (G.dmg - G.min) * r / G.radius), { kind: 'shell', at: e === hit ? to : undefined }); if (this.phase === 'end') break;
+    }
+    if (any) a.hits++;
+  }
+  punch(a) {
+    const F = MECH.fist, fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw), o = { x: a.x, y: a.y + 1.4, z: a.z }, at = { x: a.x + fx * 1.9, y: a.y + 1.3, z: a.z + fz * 1.9 }; let n = 0;
+    for (const e of this.actors) {
+      if (!e.alive || e.team === a.team) continue; const p = this.past(e, a.vt), x = p.x - a.x, z = p.z - a.z, l = Math.hypot(x, z);
+      if (l > F.range || Math.abs(p.y - a.y) > F.dy || (l > 0.3 && (x * fx + z * fz) / l < F.cos) || !this.phys.clear(o, { x: p.x, y: p.y + 1, z: p.z })) continue;
+      n++; const safe = e.protect > 0; this.damage(e, a, F.dmg, { kind: 'punch' }); if (this.phase === 'end') break; if (safe || !e.alive) continue;
+      const k = e.mech > 0 ? 0.25 : 1, ux = x + fx * l, uz = z + fz * l, u = Math.hypot(ux, uz) || 1; e.vx = (u > 0.01 ? ux / u : fx) * F.push * k; e.vz = (u > 0.01 ? uz / u : fz) * F.push * k; if (k === 1) { e.vy = F.up; e.air = true; e.kb = F.stun; e.slide = 0; if (e.sk) e.sk = null; }
+    }
+    if (n) this.emit('punch', { a, at, n });
   }
 }

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Bag } from './world.js';
 import { canvas, tex, flashTex, panel } from './textures.js';
+import { MechView } from './mech.js';
 import { WEAPONS } from './config.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -127,6 +128,7 @@ export class ViewModel {
     this.flash = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: flashTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(3, 2.4, 1.7) })); 
     this.flash2 = this.flash.clone(); this.flash2.scale.set(0.55, 1, 1); this.flash2.rotation.y = Math.PI / 2; 
     this.light = new THREE.PointLight(0xffb060, 0, 3, 2); this.parts = [scr, this.reticle, this.flash, this.flash2, this.light];
+    this.mech = new MechView(this.scene);
     this.shells = []; const sg = new THREE.CylinderGeometry(0.0055, 0.0055, 0.026, 8), sm = new THREE.MeshStandardMaterial({ color: 0xe0a848, metalness: 1, roughness: 0.25 }); for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(sg, sm); m.visible = false; this.scene.add(m); this.shells.push({ m, v: new THREE.Vector3(), t: 0 }); } this.si = 0;
     Object.assign(this, { ads: 0, fl: 0, kz: 0, kv: 0, kr: 0, krv: 0, kx: 0, sx: 0, sy: 0, bob: 0, spr: 0, land: 0, low: 0, boltT: 0, draw: 0, side: 0, skl: 0, palm: 0 }); this.setGun('rifle');
   }
@@ -139,6 +141,8 @@ export class ViewModel {
     const s = this.shells[this.si++ % this.shells.length], q = this.root.quaternion; s.t = 0.7; s.m.visible = true; this.r.group.updateWorldMatrix(true, false); s.m.position.copy(this.r.group.localToWorld(this.r.eject.clone())); s.v.set(1.5 + Math.random(), 1.2 + Math.random() * 0.8, 0.25).applyQuaternion(q); s.m.rotation.set(Math.random() * 6, Math.random() * 6, 0); }
   spawn(type) { this.setGun(type); this.draw = 1; this.ads = 0; }
   update(dt, a, look, cam, aspect) {
+    const big = this.big = a.mech > 0; this.mech.g.visible = big; this.root.visible = !big;
+    if (big) { this.cam.aspect = aspect; this.cam.fov = 54; this.cam.updateProjectionMatrix(); this.cam.position.copy(cam.position); this.cam.quaternion.copy(cam.quaternion); this.ads = 0; this.draw = 1; this.land = Math.max(0, this.land - dt * 3); this.mech.update(dt, a, look, cam, 54, aspect); this.bob = this.mech.bob; for (const s of this.shells) s.m.visible = false; return; }
     this.setGun(a.weapon);
     this.cam.aspect = aspect; this.cam.fov = lerp(54, this.type === 'burst' ? 36 : 42, this.ads); this.cam.updateProjectionMatrix(); this.cam.position.copy(cam.position); this.cam.quaternion.copy(cam.quaternion); this.root.position.copy(cam.position); this.root.quaternion.copy(cam.quaternion);
     const rl = a.reload > 0 ? 1 - a.reload / this.W.reload : -1, sp = Math.hypot(a.vx, a.vz), ex = (r) => Math.min(1, dt * r);
@@ -171,7 +175,7 @@ export class ViewModel {
     for (const s of this.shells) if (s.t > 0) { s.t -= dt; s.v.y -= 9 * dt; s.m.position.addScaledVector(s.v, dt); s.m.rotation.x += dt * 22; s.m.rotation.z += dt * 15; if (s.t <= 0) s.m.visible = false; }
     const am = rl >= 0 ? -2 : a.ammo; if (am !== this.ammoShown) { this.ammoShown = am; const g = this.dc.getContext('2d'); g.fillStyle = '#04080c'; g.fillRect(0, 0, 128, 64); g.fillStyle = am < 0 ? '#ffb04a' : am <= this.W.mag * 0.27 ? '#ff5a3a' : '#7fe9ff'; g.font = '800 46px Rajdhani,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(am < 0 ? '···' : String(am).padStart(2, '0'), 64, 34); this.dt.needsUpdate = true; }
   }
-  muzzleWorld(cam, out) { // 画角の違いを補正して、画面上の銃口と弾道の始点を合わせる
+  muzzleWorld(cam, out) { if (this.big) return this.mech.muzzleWorld(this.cam, cam, out); // 画角の違いを補正して、画面上の銃口と弾道の始点を合わせる
     this.r.group.updateWorldMatrix(true, false); this.cam.updateMatrixWorld(); const p = this.r.group.localToWorld(this.r.muzzle.clone()).project(this.cam); p.z = 0.5; p.unproject(cam).sub(cam.position).normalize(); return out.copy(cam.position).addScaledVector(p, 0.9);
   }
 }

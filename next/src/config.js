@@ -1,5 +1,5 @@
 // ゲームの数値はすべてここに集約する
-export const VERSION = 'next-0.9';
+export const VERSION = 'next-0.10';
 
 export const MOVE = {
   walk: 7.2, sprint: 10, adsMul: 0.55, crouchMul: 0.5,
@@ -34,16 +34,24 @@ export const SKILL = {
   beam: { charge: 0.45, time: 1.1, tick: 0.18, dmg: 21, radius: 1, range: 70, slow: 0.35 },
 };
 
+// 中央のオーバーコアを取ると乗れる大型機。1試合に同時に1機だけ
+export const MECH = {
+  first: 40, again: 40, warn: 10, last: 15, boot: 1.4, time: 30, armor: 600, safe: 0.8, eject: 0.7, reward: 40, yield: 8,
+  walk: 6.2, run: 8.2, jump: 6.2, radius: 0.62, height: 2.7, eye: 2.35, hitR: 0.72, pref: [4, 15],
+  gun: { label: 'メックキャノン', cd: 1.15, dmg: 60, min: 21, radius: 4.5, range: 120 },
+  fist: { label: 'パンチ', cd: 2.4, wind: 0.12, range: 3.9, cos: 0.574, dy: 2.3, dmg: 50, push: 23, up: 8.5, stun: 0.45 },
+};
+
 export const MATCH = {
   target: 20, time: 300, countdown: 3, respawn: 3, protect: 1.5,
   regenDelay: 4, regenRate: 28, perTeam: 3,
 };
 
-// react=発見から撃つまで(秒) err=照準の誤差(rad) turn=振り向き速度(rad/s) burst=連射数
+// react=発見から撃つまで(秒) err=照準の誤差(rad) turn=振り向き速度(rad/s) burst=連射数 core=オーバーコアを取りに行く割合
 export const DIFFICULTY = {
-  easy: { label: 'やさしい', react: 0.65, err: 0.085, turn: 4.0, burst: [2, 4], rest: [0.5, 1.0] },
-  normal: { label: 'ふつう', react: 0.38, err: 0.05, turn: 6.5, burst: [3, 6], rest: [0.3, 0.65] },
-  hard: { label: 'つよい', react: 0.2, err: 0.026, turn: 10, burst: [5, 9], rest: [0.15, 0.35] },
+  easy: { label: 'やさしい', react: 0.65, err: 0.085, turn: 4.0, burst: [2, 4], rest: [0.5, 1.0], core: 0.4 },
+  normal: { label: 'ふつう', react: 0.38, err: 0.05, turn: 6.5, burst: [3, 6], rest: [0.3, 0.65], core: 0.75 },
+  hard: { label: 'つよい', react: 0.2, err: 0.026, turn: 10, burst: [5, 9], rest: [0.15, 0.35], core: 1 },
 };
 
 export const TEAM = [

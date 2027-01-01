@@ -12,7 +12,7 @@ const V = (...a) => new THREE.Vector3(...a), D2R = Math.PI / 180;
 const MAT = { rubber: [0.78, 0.05, 0, 0], armor: [0.46, 0.3, 0, 0], gloss: [0.3, 0.12, 0, 0], steel: [0.32, 0.9, 0, 0], cloth: [0.95, 0, 0, 0], team: [0.5, 0.15, 0, 1], teamCloth: [0.92, 0, 0.1, 1], visor: [0.1, 0.85, 0, 0], glow: [0.5, 0, 1, 1] };
 
 // 断面の列 [y, 中心x, 中心z, 横半径, 前半径, 後半径, 角ばり] から、なめらかな筒を作る
-function profile(rings) {
+export function profile(rings) {
   const R = rings.slice().sort((a, b) => a[0] - b[0]).map(r => [...r, ...(r.length < 7 ? [2] : [])]), N = R.length, out = [0, 0, 0, 0, 0, 0, 0];
   const at = y => {
     y = clamp(y, R[0][0], R[N - 1][0]); let i = 0; while (i < N - 2 && y > R[i + 1][0]) i++;
@@ -24,7 +24,7 @@ function profile(rings) {
   P.y0 = R[0][0]; P.y1 = R[N - 1][0]; return P;
 }
 
-class Forge {
+export class Forge {
   constructor(d) { this.d = d; this.parts = []; this.sym = false; this.T = null; }
   n(hi, min = 3) { return Math.max(min, Math.round(hi * (this.d ? 1 : 0.56))); }
   // f(u,v) の格子。閉じた筒は継ぎ目の法線をそろえる
@@ -65,7 +65,7 @@ class Forge {
   ball(r, x, y, z, o, s = 18) { this.at(new THREE.SphereGeometry(r, this.n(s, 8), this.n(s * 0.7, 6)), x, y, z, o); }
   ring(r, t, x, y, z, o, rx, ry, rz, arc = Math.PI * 2) { this.at(new THREE.TorusGeometry(r, t, this.d ? 8 : 5, this.n(28, 12), arc), x, y, z, o, rx, ry, rz); }
 
-  build(bones) {
+  build(bones, cell) {
     let nv = 0, ni = 0; for (const { g } of this.parts) { nv += g.attributes.position.count; ni += g.index.count; }
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), mat = new Float32Array(nv * 4), si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4), idx = new Uint32Array(ni), grp = new Uint8Array(nv), c = new THREE.Color(), p = V(); let v = 0, k = 0;
     for (const { g, o, mir } of this.parts) {
@@ -78,15 +78,15 @@ class Forge {
         grp[v] = [3, 4, 5, 6, 7, 8].includes(si[v * 4]) ? 1 : 0;
       }
     }
-    shade(pos, nor, col, mat, grp, idx);
+    shade(pos, nor, col, mat, grp, idx, cell);
     const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['aMat', mat, 4], ['skinIndex', si, 4], ['skinWeight', sw, 4]]) g.setAttribute(n, new THREE.BufferAttribute(a, s)); g.setIndex(new THREE.BufferAttribute(nv < 65536 ? new Uint16Array(idx) : idx, 1)); g.computeBoundingSphere(); return g;
   }
 }
 const EDGE = new THREE.Color(0xcfd3d8);
 
 // 部品の重なった奥を暗くする。3.2cm のます目に形を写し、面の外側がどれだけふさがれているかを数える
-function shade(pos, nor, col, mat, grp, idx) {
-  const C = 0.032, O = 1.2, S = 76, H = 66, occ = [new Uint8Array(S * S * H), new Uint8Array(S * S * H)], at = (x, y, z) => { const i = Math.floor((x + O) / C), j = Math.floor((y + 0.06) / C), k = Math.floor((z + O) / C); return i < 0 || j < 0 || k < 0 || i >= S || k >= S || j >= H ? -1 : (j * S + k) * S + i; };
+function shade(pos, nor, col, mat, grp, idx, C = 0.032) {
+  const O = C * 37.5, S = 76, H = 66, occ = [new Uint8Array(S * S * H), new Uint8Array(S * S * H)], at = (x, y, z) => { const i = Math.floor((x + O) / C), j = Math.floor((y + 0.06) / C), k = Math.floor((z + O) / C); return i < 0 || j < 0 || k < 0 || i >= S || k >= S || j >= H ? -1 : (j * S + k) * S + i; };
   for (let t = 0; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3, g = occ[grp[idx[t]]]; if (mat[idx[t] * 4 + 2] > 0.5) continue; for (const [u, v] of [[0.33, 0.33], [0, 0], [1, 0], [0, 1], [0.5, 0], [0, 0.5], [0.5, 0.5]]) { const w = 1 - u - v, q = at(pos[a] * w + pos[b] * u + pos[c] * v, pos[a + 1] * w + pos[b + 1] * u + pos[c + 1] * v, pos[a + 2] * w + pos[b + 2] * u + pos[c + 2] * v); if (q >= 0) g[q] = 1; } }
   const dirs = []; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) if (x || y || z) { const l = Math.hypot(x, y, z); dirs.push([x / l, y / l, z / l]); }
   for (let i = 0; i < grp.length; i++) {

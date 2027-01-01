@@ -2,7 +2,7 @@
 import { WEAPONS, CLASSES } from './config.js';
 import { newCmd } from './sim.js';
 
-export const PROTO = 2, SEND_HZ = 30, MAX_HUMANS = 6;
+export const PROTO = 3, SEND_HZ = 30, MAX_HUMANS = 6;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), num = v => Number.isFinite(v) ? v : 0;
 const BITS = ['jump', 'sprint', 'crouch', 'slide', 'fire', 'ads', 'reload', 'skill'];
 const PHASES = ['countdown', 'live', 'end'], SK = [null, ['meteor', 'rise'], ['meteor', 'dash'], ['beam', 'charge'], ['beam', 'fire']];
@@ -42,11 +42,12 @@ export function readInputs(buf) { // 相手から届く値なので、範囲を�
 }
 
 const skCode = s => s ? SK.findIndex(q => q && q[0] === s.k && q[1] === s.phase) : 0;
-const SELF = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'slide', 'slideCd', 'sx', 'sz', 'coyote', 'jumpBuf', 'eyeH', 'reload', 'fireT', 'bloom', 'charge', 'respawn', 'cloak', 'protect', 'hp', 'hurtT'];
-const HEAD = 18, ACT = 34, OWN = SELF.length * 8 + 24;
+const SELF = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'slide', 'slideCd', 'sx', 'sz', 'coyote', 'jumpBuf', 'eyeH', 'reload', 'fireT', 'bloom', 'charge', 'respawn', 'cloak', 'protect', 'hp', 'hurtT', 'mech', 'armor', 'boot', 'ejT', 'pnT', 'pnW', 'kb'];
+const HEAD = 36, ACT = 34, OWN = SELF.length * 8 + 24;
 export function packSnap(sim, me) {
   const n = sim.actors.length, v = new DataView(new ArrayBuffer(HEAD + n * ACT + (me ? OWN : 0)));
   v.setUint8(0, 2); v.setUint8(1, n); v.setFloat32(2, sim.clock); v.setFloat32(6, sim.time); v.setUint8(10, PHASES.indexOf(sim.phase)); v.setFloat32(11, sim.count); v.setUint8(15, Math.min(255, sim.score[0])); v.setUint8(16, Math.min(255, sim.score[1])); v.setUint8(17, me ? me.id : 255);
+  const C = sim.core, R = sim.actors[C.rider]; v.setUint8(18, R ? R.id : 255); v.setUint8(19, C.on ? 1 : 0); v.setFloat32(20, C.t); v.setFloat32(24, R?.mech || 0); v.setFloat32(28, R?.armor || 0); v.setFloat32(32, R?.boot || 0); // メックは同時に1機だけ
   let o = HEAD; const q = (at, x, k) => v.setInt16(at, clamp(Math.round(num(x) * k), -32767, 32767));
   for (const a of sim.actors) {
     q(o, a.x, 200); q(o + 2, a.y, 200); q(o + 4, a.z, 200); q(o + 6, a.vx, 200); q(o + 8, a.vy, 200); q(o + 10, a.vz, 200); v.setFloat32(o + 12, a.yaw); q(o + 16, a.pitch, 10000);
@@ -56,7 +57,7 @@ export function packSnap(sim, me) {
   }
   if (me) {
     for (const k of SELF) { v.setFloat64(o, num(me[k])); o += 8; } // 端数が違うと滑り終わりなどが1コマずれる
-    v.setUint32(o, me.ack || 0); v.setUint8(o + 4, me.ammo); v.setUint8(o + 5, me.burstN); v.setUint8(o + 6, (me.low ? 1 : 0) | (me.air ? 2 : 0)); v.setUint8(o + 7, me.gen || 0); v.setFloat32(o + 8, me.sk?.t || 0);
+    v.setUint32(o, me.ack || 0); v.setUint8(o + 4, me.ammo); v.setUint8(o + 5, me.burstN); v.setUint8(o + 6, (me.low ? 1 : 0) | (me.air ? 2 : 0) | (me.skHeld ? 4 : 0)); v.setUint8(o + 7, me.gen || 0); v.setFloat32(o + 8, me.sk?.t || 0);
     const d = me.sk?.d; v.setFloat32(o + 12, d?.x || 0); v.setFloat32(o + 16, d?.y || 0); v.setFloat32(o + 20, d?.z || 0);
   }
   return v.buffer;
@@ -66,15 +67,16 @@ export function readSnap(buf) {
   if (!(buf instanceof ArrayBuffer) || buf.byteLength < HEAD) return null;
   const v = new DataView(buf), n = v.getUint8(1), me = v.getUint8(17); if (v.getUint8(0) !== 2 || buf.byteLength !== HEAD + n * ACT + (me < 255 ? OWN : 0)) return null;
   const S = { t: v.getFloat32(2), time: v.getFloat32(6), phase: PHASES[v.getUint8(10)] || 'live', count: v.getFloat32(11), score: [v.getUint8(15), v.getUint8(16)], me, actors: [], own: null };
+  const r = v.getUint8(18); S.core = { on: !!v.getUint8(19), t: v.getFloat32(20), rider: r < n ? r : -1 }; const ride = { mech: v.getFloat32(24), armor: v.getFloat32(28), boot: v.getFloat32(32) }, none = { mech: 0, armor: 0, boot: 0 };
   let o = HEAD;
   for (let i = 0; i < n; i++, o += ACT) {
     const f = v.getUint16(o + 18), b = k => !!(f & 1 << k), g = at => v.getInt16(at) / 200;
     S.actors.push({ x: g(o), y: g(o + 2), z: g(o + 4), vx: g(o + 6), vy: g(o + 8), vz: g(o + 10), yaw: v.getFloat32(o + 12), pitch: v.getInt16(o + 16) / 10000, alive: b(0), low: b(1), air: b(2), sprinting: b(3), ads: b(4), reload: b(5) ? 1 : 0, protect: b(6) ? 1 : 0, slide: b(7) ? 0.3 : 0, cloak: b(8) ? 1 : 0, human: b(9),
-      sk: mkSk(v.getUint8(o + 20), v.getUint8(o + 21) / 100), hp: v.getUint8(o + 22), kills: v.getUint8(o + 23), deaths: v.getUint8(o + 24), heads: v.getUint8(o + 25), best: v.getUint8(o + 26), streak: v.getUint8(o + 27), shots: v.getUint16(o + 28), hits: v.getUint16(o + 30) });
+      sk: mkSk(v.getUint8(o + 20), v.getUint8(o + 21) / 100), hp: v.getUint8(o + 22), kills: v.getUint8(o + 23), deaths: v.getUint8(o + 24), heads: v.getUint8(o + 25), best: v.getUint8(o + 26), streak: v.getUint8(o + 27), shots: v.getUint16(o + 28), hits: v.getUint16(o + 30), ...(i === r ? ride : none) });
   }
   if (me < n) {
     const w = S.own = { st: {} }; for (const k of SELF) { w.st[k] = v.getFloat64(o); o += 8; }
-    w.ack = v.getUint32(o); w.st.ammo = v.getUint8(o + 4); w.st.burstN = v.getUint8(o + 5); w.st.low = !!(v.getUint8(o + 6) & 1); w.st.air = !!(v.getUint8(o + 6) & 2); w.gen = v.getUint8(o + 7);
+    w.ack = v.getUint32(o); w.st.ammo = v.getUint8(o + 4); w.st.burstN = v.getUint8(o + 5); w.st.low = !!(v.getUint8(o + 6) & 1); w.st.air = !!(v.getUint8(o + 6) & 2); w.st.skHeld = !!(v.getUint8(o + 6) & 4); w.gen = v.getUint8(o + 7);
     w.st.sk = mkSk(v.getUint8(HEAD + me * ACT + 20), v.getFloat32(o + 8), { x: v.getFloat32(o + 12), y: v.getFloat32(o + 16), z: v.getFloat32(o + 20) }); w.st.alive = S.actors[me].alive;
   }
   return S;
@@ -96,6 +98,9 @@ export function packEvent(sim, k, e) {
     case 'dome': return E([e.dome.id, pt(e.dome), r2(e.dome.t), e.dome.team]);
     case 'domeEnd': return E(e.dome.id);
     case 'boom': return E([pt(e.at), e.r]);
+    case 'mechEnd': return E([e.why, e.by?.id ?? -1, pt(e.at), r2(e.yaw)]);
+    case 'shell': return E([pt(e.o), pt(e.to), e.n ? pt(e.n) : 0, e.hit ? e.hit.id : -1, e.dome ? e.dome.id : 0, e.air ? 1 : 0]);
+    case 'punch': return E(pt(e.at));
     case 'count': return E(e.n);
     case 'end': return E(e.winner);
     default: return E(0);
@@ -114,6 +119,9 @@ export function readEvent(sim, [, k, id, d]) {
     case 'dome': return { a, dome: { id: d[0], ...xyz(d[1]), t: d[2], team: d[3] } };
     case 'domeEnd': return { dome: dome(d) };
     case 'boom': return { a, at: xyz(d[0]), r: d[1] };
+    case 'mechEnd': return { a, why: d[0], by: A(d[1]) || null, at: xyz(d[2]), yaw: d[3] };
+    case 'shell': { const o = xyz(d[0]), to = xyz(d[1]), l = Math.hypot(to.x - o.x, to.y - o.y, to.z - o.z) || 1; return { a, o, to, d: { x: (to.x - o.x) / l, y: (to.y - o.y) / l, z: (to.z - o.z) / l }, n: d[2] ? xyz(d[2]) : null, hit: A(d[3]) || null, dome: d[4] ? dome(d[4]) : null, air: !!d[5] }; }
+    case 'punch': return { a, at: xyz(d) };
     case 'count': return { n: d };
     case 'end': return { winner: d };
     default: return { a };
