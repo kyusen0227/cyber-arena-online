@@ -46,7 +46,7 @@ export class Sim {
   }
   spawn(a) {
     if (a.mech > 0) this.mechEnd(a, 'gone');
-    const list = this.map.spawns[a.team];
+    const list = (this.phase === 'countdown' ? this.map.line : this.map.spawns)[a.team];
     let best = list[0], bs = -Infinity;
     for (const s of list) {
       let score = this.rand();

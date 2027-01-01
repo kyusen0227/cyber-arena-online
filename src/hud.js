@@ -7,7 +7,12 @@ export class Hud {
   constructor() { this.last = {}; this.dirs = []; this.hmT = 0; this.pops = []; this.radar = new Radar($('radar')); }
   set(id, v) { if (this.last[id] !== v) { this.last[id] = v; $(id).textContent = v; } }
   show(on) { $('hud').hidden = !on; } range(on) { for (const i of ['hud', 'touch', 'pause', 'result']) $(i).classList.toggle('range', on); }
-  reset() { this.zoned = false; this.radar.reset(); $('dmg').innerHTML = ''; this.pops = []; $('feed').innerHTML = ''; $('dirs').innerHTML = ''; this.dirs = []; $('banner').className = ''; this.last = {}; $('tips').classList.remove('gone'); clearTimeout(this.tipT); this.tipT = setTimeout(() => $('tips').classList.add('gone'), 12000); }
+  reset() { this.zoned = false; this.radar.reset(); $('dmg').innerHTML = ''; this.pops = []; $('feed').innerHTML = ''; $('dirs').innerHTML = ''; this.dirs = []; $('banner').className = ''; this.last = {}; this.coach(null); $('touch').classList.remove('dead'); }
+  // 操作の案内。dev は 0=タッチ 1=キーボード 2=ゲームパッド
+  coach(s, me, dev) {
+    const v = s ? s.k + dev : ''; if (this.last.coach === v) return; this.last.coach = v; for (const b of document.querySelectorAll('#touch .hint')) b.classList.remove('hint'); $('coach').classList.toggle('on', !!s); if (!s) return;
+    $('coachk').textContent = s.key[dev]; $('coacht').textContent = s.text(me); if (!dev && s.b) document.querySelector(`#touch [data-b=${s.b}]`).classList.add('hint');
+  }
   kit(me) { const W = WEAPONS[me.weapon]; this.W = W; $('mag').textContent = '/ ' + W.mag; $('wname').textContent = W.label; $('skname').textContent = CLASSES[me.cls].skill; $('skveil').className = ''; }
   // エリア制圧の様子と、次に移るまでの時間
   area(sim, me) {
@@ -34,7 +39,7 @@ export class Hud {
     const big = this.ride(me); if (!big) { this.set('hp', Math.ceil(me.hp)); $('hpbar').style.transform = `scaleX(${me.hp / me.maxHp})`; $('vital').classList.toggle('low', me.hp <= me.maxHp * 0.35 && me.alive); this.skill(me); this.set('ammo', me.ammo); $('gunbox').classList.toggle('low', me.ammo <= this.W.mag * 0.27 && !me.reload); $('gunbox').classList.toggle('rl', me.reload > 0); $('rlbar').style.transform = `scaleX(${me.reload > 0 ? 1 - me.reload / this.W.reload : 0})`; }
     const x = $('cross'); x.style.setProperty('--g', spreadPx.toFixed(1) + 'px'); x.style.opacity = !me.alive || me.boot > 0 ? 0 : big ? me.fireT > 0 ? 0.35 : 1 : Math.max(0, 1 - ads * 2.2); this.hmT = Math.max(0, this.hmT - dt); $('hm').style.opacity = Math.min(1, this.hmT * 7); $('hm').style.setProperty('--s', (1 + this.hmT * 1.6).toFixed(2));
     for (const d of this.dirs) { d.t -= dt; const a = Math.atan2(-(d.x - me.x), -(d.z - me.z)) - me.yaw; d.el.style.transform = `rotate(${-a}rad)`; d.el.style.opacity = Math.max(0, d.t); if (d.t <= 0) d.el.remove(); } this.dirs = this.dirs.filter(d => d.t > 0);
-    $('dead').hidden = me.alive || sim.phase === 'end'; if (!me.alive) this.set('respawn', Math.max(1, Math.ceil(me.respawn)));
+    $('dead').hidden = me.alive || sim.phase === 'end'; if (this.last.dead !== me.alive) { this.last.dead = me.alive; $('touch').classList.toggle('dead', !me.alive); } if (!me.alive) this.set('respawn', Math.max(1, Math.ceil(me.respawn)));
   }
   // 与えたダメージ。続けて当てている間は、同じ数字に足していく
   pop(e, at, v, head, dead) {

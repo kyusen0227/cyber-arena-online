@@ -20,7 +20,7 @@ for (const stage of Object.keys(STAGES)) test('ステージは点対称: ' + sta
 
 for (const stage of Object.keys(STAGES)) test('湧き地点と見回り地点は、どこからでも行き来できる: ' + stage, () => {
   const m = buildMap(stage), p = new Physics(m.solids), nav = new Nav(p, m.bounds);
-  const all = [...m.spawns[0], ...m.spawns[1], ...m.points];
+  const all = [...m.spawns[0], ...m.spawns[1], ...m.line[0], ...m.line[1], ...m.points];
   for (const s of all) {
     assert.ok(!p.blocked(s.x, s.z, s.y), 'ふさがっている ' + JSON.stringify(s));
     const n = nav.nearest(s);
