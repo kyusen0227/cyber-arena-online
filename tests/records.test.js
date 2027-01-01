@@ -17,3 +17,9 @@ test('付けた称号は部屋の名簿に載り、知らない称号は消え�
   const { HostSession } = await import('../src/session.js'); const h = new HostSession({ code: 'A', name: 'a', kit: { cls: 'tank', weapon: 'smg', title: 'ace' } }); assert.equal(h.info().members[0].title, 'ace'); const sent = [], link = { on: {}, send: s => sent.push(JSON.parse(s)), fast() {}, close() {} }, { PROTO } = await import('../src/protocol.js'); h.accept(link);
   link.on.text(JSON.stringify({ t: 'hello', v: PROTO, name: 'b', title: '<b>x' })); assert.equal(h.info().members[1].title, ''); link.on.text(JSON.stringify({ t: 'kit', cls: 'tank', weapon: 'smg', title: 'storm' })); assert.equal(sent.at(-1).members[1].title, 'storm'); h.close();
 });
+test('削った相手を味方が倒すとアシスト。古い傷、浅い傷、復帰したあと、自分で倒したときは数えない', () => {
+  const m = { team: 0 }, mate = { team: 0 }, foe = { team: 1, mech: 0 }, t = tally(), hit = (v, now, e = foe) => count(t, 'hit', { a: m, e, v }, m, now), die = (a, now) => count(t, 'kill', { a, e: foe }, m, now);
+  hit(20, 100); hit(20, 98); assert.equal(die(mate, 96), true); assert.equal(t.assists, 1); assert.equal(die(mate, 95), false);
+  hit(40, 90); assert.equal(die(mate, 80), false); hit(10, 70); assert.equal(die(mate, 69), false); hit(40, 60); count(t, 'spawn', { a: foe }, m, 59); assert.equal(die(mate, 58), false); hit(40, 50); assert.equal(die(m, 49), false); hit(40, 40, { ...foe, mech: 9 }); assert.equal(t.assists, 1);
+  const r = empty(); addMatch(r, me(), info(), t); assert.equal(r.assists, 1);
+});

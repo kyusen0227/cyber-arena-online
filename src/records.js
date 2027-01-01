@@ -1,7 +1,7 @@
 // 通算の戦績と称号。この端末だけに保存する。計算だけを持ち、画面と保存は呼ぶ側が行う
 import { WEAPONS, CLASSES, RANGE } from './config.js';
 const KEY = 'ca-next-rec', int = (v, max = 1e9) => Number.isFinite(v) && v > 0 ? Math.min(max, Math.floor(v)) : 0;
-const SUM = ['matches', 'wins', 'kills', 'deaths', 'shots', 'hits', 'heads', 'cap', 'time', 'online', 'zoneWins', 'rides', 'breaks', 'mechKills', 'skillKills'], TOP = ['best', 'most', 'run'];
+const SUM = ['matches', 'wins', 'kills', 'deaths', 'shots', 'hits', 'heads', 'cap', 'time', 'online', 'zoneWins', 'rides', 'breaks', 'mechKills', 'skillKills', 'assists'], TOP = ['best', 'most', 'run'];
 // run=いま続いている連勝。most=1試合の最多撃破。best=倒されずに続けた最多撃破
 export const empty = () => ({ v: 1, ...Object.fromEntries([...SUM, ...TOP, 'streakWins'].map(k => [k, 0])), weapon: Object.fromEntries(Object.keys(WEAPONS).map(k => [k, 0])), cls: Object.fromEntries(Object.keys(CLASSES).map(k => [k, 0])), stage: {}, range: {}, got: {}, title: '' });
 // 壊れた保存や古い形でも、読める分だけを使う
@@ -26,6 +26,7 @@ export const TITLES = {
   pilot: { label: 'メック乗り', how: 'メックに10回乗る', ...N(10, r => r.rides) },
   breaker: { label: '鉄くず屋', how: '敵のメックを5機壊す', ...N(5, r => r.breaks) },
   caster: { label: '技の使い手', how: 'スキルで30人を倒す', ...N(30, r => r.skillKills) },
+  mate: { label: '名脇役', how: 'アシストを50回する', ...N(50, r => r.assists) },
   arms: { label: '武器庫', how: '4つの武器すべてで50人ずつ倒す', ...N(4, r => Object.values(r.weapon).filter(v => v >= 50).length) },
   allrole: { label: '何でも屋', how: '4つのクラスすべてで試合を終える', ...N(4, r => Object.values(r.cls).filter(v => v > 0).length) },
   online: { label: '顔なじみ', how: 'オンラインで10試合を終える', ...N(10, r => r.online) },
@@ -36,15 +37,20 @@ export const progress = (r, k) => Math.min(TITLES[k].n, Math.floor(TITLES[k].get
 // 条件を満たした称号を付けて、新しく取ったものを返す
 export function award(r) { const fresh = Object.keys(TITLES).filter(k => !r.got[k] && TITLES[k].get(r) >= TITLES[k].n); for (const k of fresh) r.got[k] = 1; return fresh; }
 // 試合中の出来事から、最後の集計だけでは分からないものを数える
-export const tally = () => ({ rides: 0, breaks: 0, mechKills: 0, skillKills: 0, gun: 0 });
-export function count(t, k, e, me) {
+export const tally = () => ({ rides: 0, breaks: 0, mechKills: 0, skillKills: 0, gun: 0, assists: 0, hurt: new Map() });
+export const ASSIST_BY = { min: 30, time: 8 }; // これだけ削った相手を、この秒数のうちに味方が倒したらアシスト
+// now は試合の残り時間。アシストになったときだけ true を返す
+export function count(t, k, e, me, now = 0) {
+  if (k === 'hit' && e.a === me && !(e.e.mech > 0)) { const h = t.hurt.get(e.e), old = h && Math.abs(h.t - now) < ASSIST_BY.time ? h.v : 0; t.hurt.set(e.e, { v: old + e.v, t: now }); return false; } if (k === 'spawn') { t.hurt.delete(e.a); return false; }
+  if (k === 'kill') { const h = t.hurt.get(e.e); t.hurt.delete(e.e); if (h && e.a !== me && e.a.team === me.team && h.v >= ASSIST_BY.min && Math.abs(h.t - now) < ASSIST_BY.time) { t.assists++; return true; } }
   if (k === 'board' && e.a === me) t.rides++; else if (k === 'mechEnd' && e.why === 'break' && e.by === me) t.breaks++;
   else if (k === 'kill' && e.a === me) { if (['beam', 'meteor'].includes(e.kind)) t.skillKills++; else if (['shell', 'punch'].includes(e.kind)) t.mechKills++; else t.gun++; }
+  return false;
 }
 // 1試合ぶんを足す
 export function addMatch(r, me, { win, mode, stage, online, time }, t) {
   r.matches++; if (win) { r.wins++; r.run++; if (mode === 'zone') r.zoneWins++; } else r.run = 0; r.streakWins = Math.max(r.streakWins, r.run); if (online) r.online++;
-  for (const k of ['kills', 'deaths', 'shots', 'hits', 'heads']) r[k] += int(me[k]); r.cap += int(me.cap); r.time += int(time); for (const k of ['rides', 'breaks', 'mechKills', 'skillKills']) r[k] += t[k];
+  for (const k of ['kills', 'deaths', 'shots', 'hits', 'heads']) r[k] += int(me[k]); r.cap += int(me.cap); r.time += int(time); for (const k of ['rides', 'breaks', 'mechKills', 'skillKills', 'assists']) r[k] += t[k];
   r.best = Math.max(r.best, int(me.best)); r.most = Math.max(r.most, int(me.kills)); r.cls[me.cls]++; r.weapon[me.weapon] += t.gun; if (stage) r.stage[stage] = (r.stage[stage] || 0) + 1; return award(r);
 }
 // 射撃練習の結果。自己ベストを更新したかどうかを返す

@@ -4,7 +4,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // 作っておいた音の大きさ。[自分, ほかの人, 残響(自分), 残響(ほかの人), 届く距離]
 export const LV = {
   rifle: [0.5, 0.7, 0.16, 0.4, 80], scatter: [0.66, 0.85, 0.2, 0.45, 85], smg: [0.46, 0.62, 0.13, 0.36, 75], burst: [0.52, 0.7, 0.16, 0.42, 85], rl_rifle: [0.3, 0.3, 0.04, 0.1, 22], rl_scatter: [0.5, 0.4, 0.04, 0.1, 22], rl_smg: [0.3, 0.3, 0.04, 0.1, 22], rl_burst: [0.3, 0.3, 0.04, 0.1, 22],
-  pump: [0.26, 0.26, 0.05, 0.1, 24], dry: [0.3, 0.3, 0, 0, 20], hit: [0.62, 0.62, 0, 0, 0], head: [0.6, 0.6, 0.04, 0, 0], kill: [0.44, 0.44, 0.12, 0, 0], hurt: [0.6, 0.6, 0, 0, 0], die: [0.5, 0.5, 0.3, 0, 0], whiz: [0.4, 0.4, 0, 0.1, 0], stone: [0.5, 0.5, 0, 0.15, 34], metal: [0.42, 0.42, 0, 0.2, 38],
+  pump: [0.26, 0.26, 0.05, 0.1, 24], dry: [0.3, 0.3, 0, 0, 20], hit: [0.62, 0.62, 0, 0, 0], head: [0.6, 0.6, 0.04, 0, 0], kill: [0.44, 0.44, 0.12, 0, 0], assist: [0.36, 0.36, 0.1, 0, 0], hurt: [0.6, 0.6, 0, 0, 0], die: [0.5, 0.5, 0.3, 0, 0], whiz: [0.4, 0.4, 0, 0.1, 0], stone: [0.5, 0.5, 0, 0.15, 34], metal: [0.42, 0.42, 0, 0.2, 38],
   boom: [0.66, 0.85, 0.35, 0.5, 100], cannon: [0.66, 0.9, 0.3, 0.45, 100], punch: [0.75, 0.9, 0.2, 0.35, 75], mstep: [0.3, 0.6, 0.1, 0.25, 55], mland: [0.7, 0.85, 0.3, 0.4, 90], step: [0.12, 0.7, 0, 0.12, 30], land: [0.3, 0.42, 0, 0.12, 26],
 };
 export class Audio3 {
@@ -52,7 +52,7 @@ export class Audio3 {
       case 'shot': if (!S(me ? v : v + 'F')) return false; if (v === 'scatter' && me) S('pump', { delay: 0.3 }); return true;
       case 'reload': return S('rl_' + v); case 'impact': return S(v === 'metal' ? 'metal' : 'stone');
       case 'hit': case 'head': return S(k, { delay: 0.028 }); // 銃声の頭と重ならないよう、少しだけ遅らせる
-      case 'kill': return S(k, { delay: 0.04 });
+      case 'kill': case 'assist': return S(k, { delay: 0.04 });
       case 'hurt': case 'die': case 'whiz': case 'boom': case 'cannon': case 'punch': case 'mstep': case 'mland': case 'step': case 'land': case 'dry': return S(k);
     } return false;
   }
@@ -92,6 +92,7 @@ export class Audio3 {
       case 'whiz': o = this.out(null, 0.2); this.ns(o, 'bandpass', 3600, 1100, 0.09, 0.9, 0, 2); break;
       case 'hit': o = this.out(null, 0.34); this.ns(o, 'bandpass', 3100, 2400, 0.03, 0.8, 0, 2); this.tn(o, 'triangle', 1150, 880, 0.05, 0.5); break;
       case 'head': o = this.out(null, 0.38); this.tn(o, 'triangle', 1750, 1650, 0.11, 0.6); this.tn(o, 'sine', 2620, 2600, 0.14, 0.3); this.ns(o, 'highpass', 5000, 4000, 0.03, 0.5); break;
+      case 'assist': o = this.out(null, 0.3, 0.2); this.tn(o, 'triangle', 587, 587, 0.09, 0.35); this.tn(o, 'triangle', 880, 880, 0.18, 0.35, 0.07); break;
       case 'kill': o = this.out(null, 0.42, 0.2); this.tn(o, 'sine', 110, 42, 0.22, 1); this.tn(o, 'triangle', 660, 660, 0.09, 0.35, 0.03); this.tn(o, 'triangle', 990, 990, 0.2, 0.35, 0.1); break;
       case 'hurt': o = this.out(null, 0.5); this.ns(o, 'lowpass', 900, 200, 0.12, 1); this.tn(o, 'sine', 130, 60, 0.13, 0.9); break;
       case 'die': o = this.out(null, 0.6, 0.5); this.tn(o, 'sawtooth', 220, 32, 0.9, 0.5); this.ns(o, 'lowpass', 1200, 90, 0.8, 0.8); break;
