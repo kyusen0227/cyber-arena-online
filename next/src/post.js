@@ -7,9 +7,9 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 export const QUALITY = {
-  low: { label: '軽い', post: false, shadows: false, reflect: false, rain: false, dpr: 1, msaa: 0 },
-  mid: { label: '標準', post: true, shadows: true, reflect: false, rain: true, dpr: 1.25, msaa: 2 },
-  high: { label: '高い', post: true, shadows: true, reflect: true, rain: true, dpr: 1.5, msaa: 4 },
+  low: { label: '軽い', post: false, shadows: false, reflect: false, dpr: 1, msaa: 0 },
+  mid: { label: '標準', post: true, shadows: true, reflect: false, dpr: 1.25, msaa: 2 },
+  high: { label: '高い', post: true, shadows: true, reflect: true, dpr: 1.5, msaa: 4 },
 };
 const Grade = {
   uniforms: { tDiffuse: { value: null }, t: { value: 0 }, hurt: { value: 0 }, low: { value: 0 }, ads: { value: 0 } },

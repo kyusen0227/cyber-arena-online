@@ -69,20 +69,20 @@ function skyMesh() {
 function floorMaterial(refl) {
   const m = new THREE.MeshStandardMaterial({ ...T.paving(), roughness: 1, metalness: 0, envMapIntensity: 0.7 });
   m.normalScale.set(0.8, 0.8);
-  const U = { tRefl: { value: refl.target.texture }, mRefl: { value: refl.matrix }, uOn: { value: 0 }, uT: { value: 0 } };
+  const U = { tRefl: { value: refl.target.texture }, mRefl: { value: refl.matrix }, uOn: { value: 0 }, uT: { value: 0 }, uRain: { value: 0 } };
   m.userData.U = U;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 mRefl;varying vec4 vRefl;varying vec3 vW;')
       .replace('#include <fog_vertex>', '#include <fog_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;vRefl=mRefl*vec4(vW,1.);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      uniform sampler2D tRefl;uniform float uOn,uT;varying vec4 vRefl;varying vec3 vW;
+      uniform sampler2D tRefl;uniform float uOn,uT,uRain;varying vec4 vRefl;varying vec3 vW;
       float fh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
       float fn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fh(i),fh(i+vec2(1,0)),f.x),mix(fh(i+vec2(0,1)),fh(i+vec2(1,1)),f.x),f.y);}
       float puddle(vec2 p){float v=fn(p*.16)*.55+fn(p*.42+9.)*.3+fn(p*1.3+3.)*.15;return smoothstep(.47,.60,v);}
       vec2 ripple(vec2 p){vec2 r=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(1.1+float(k)*.7)+float(k)*17.;vec2 i=floor(q);float o=fh(i+float(k)*3.);float ph=fract(uT*.55+o);vec2 c=vec2(fh(i+5.),fh(i+11.))*.5+.25;vec2 v=fract(q)-c;float l=length(v);r+=v/max(l,.001)*sin((l-ph*.45)*58.)*smoothstep(.07,.0,abs(l-ph*.45))*(1.-ph);}return r;}
       float gPud;vec2 gRip;`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\ngPud=puddle(vW.xz);gRip=ripple(vW.xz);roughnessFactor=mix(roughnessFactor*.72,.07,gPud);diffuseColor.rgb*=mix(.85,.42,gPud);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\ngPud=puddle(vW.xz);gRip=uRain>.5?ripple(vW.xz):vec2(0.);roughnessFactor=mix(roughnessFactor*.72,.07,gPud);diffuseColor.rgb*=mix(.85,.42,gPud);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec3 flatN=normalize((viewMatrix*vec4(gRip.x*.16,1.,gRip.y*.16,0.)).xyz);normal=normalize(mix(normal,flatN,gPud));')
       .replace('#include <opaque_fragment>', `
       if(uOn>.5){vec3 wn=inverseTransformDirection(normal,viewMatrix);vec2 uv=vRefl.xy/vRefl.w+wn.xz*mix(.045,.05,gPud);
@@ -127,7 +127,7 @@ export class World {
     this.floor.rotation.x = -Math.PI / 2; this.floor.receiveShadow = true;
     const uv = this.floor.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (BOUNDS.x * 2 + 8) / 4, uv.getY(i) * (BOUNDS.z * 2 + 8) / 4);
     this.group.add(this.floor);
-    this.rain(); this.hologram(); this.steam();
+    this.rain(); this.setRain(false); this.hologram(); this.steam();
   }
   materials() {
     const std = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
@@ -330,8 +330,9 @@ export class World {
   }
   update(t, cam) { this.sky.position.copy(cam.position); this.sky.material.uniforms.t.value = t; this.mats.floor.userData.U.uT.value = t; for (const f of this.anim) f(t, cam); }
   reflect(renderer, cam, extra = []) { this.refl.render(renderer, this.scene, cam, [this.floor, this.rainMesh, ...this.steams, ...extra]); }
+  setRain(on) { this.rainMesh.visible = on; this.mats.floor.userData.U.uRain.value = on ? 1 : 0; }
   quality(q) {
-    this.sun.castShadow = q.shadows; this.refl.on = q.reflect; this.mats.floor.userData.U.uOn.value = q.reflect ? 1 : 0; this.rainMesh.visible = q.rain;
+    this.sun.castShadow = q.shadows; this.refl.on = q.reflect; this.mats.floor.userData.U.uOn.value = q.reflect ? 1 : 0;
     if (!q.reflect) this.refl.size(8, 8);
   }
 }

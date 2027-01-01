@@ -1,7 +1,7 @@
 // 効果音と環境音をすべてその場で合成する
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Audio3 {
-  constructor() { this.vol = 0.7; this.ctx = null; this.n = 0; }
+  constructor() { this.vol = 0.7; this.raining = false; this.ctx = null; this.n = 0; }
   start() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.ctx = new C();
@@ -13,9 +13,10 @@ export class Audio3 {
     this.ambient();
   }
   set volume(v) { this.vol = v; if (this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
+  set rain(on) { this.raining = on; if (this.rainGain) this.rainGain.setTargetAtTime(on ? 0.35 : 0, this.ctx.currentTime, 0.3); }
   ambient() {
     const c = this.ctx, g = c.createGain(); g.gain.value = 0.05; g.connect(this.master);
-    const src = (type, f, v) => { const n = c.createBufferSource(); n.buffer = this.noise; n.loop = true; const l = c.createBiquadFilter(); l.type = type; l.frequency.value = f; const q = c.createGain(); q.gain.value = v; n.connect(l); l.connect(q); q.connect(g); n.start(); }; src('highpass', 5200, 0.35); src('lowpass', 170, 2.4);
+    const src = (type, f, v) => { const n = c.createBufferSource(); n.buffer = this.noise; n.loop = true; const l = c.createBiquadFilter(); l.type = type; l.frequency.value = f; const q = c.createGain(); q.gain.value = v; n.connect(l); l.connect(q); q.connect(g); n.start(); return q; }; this.rainGain = src('highpass', 5200, this.raining ? 0.35 : 0).gain; src('lowpass', 170, 2.4);
     for (const [f, v] of [[55, 0.35], [82.4, 0.2], [110.3, 0.12]]) { const o = c.createOscillator(), q = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sawtooth'; o.frequency.value = f; const lp = c.createBiquadFilter(); lp.frequency.value = 260; l.frequency.value = 0.05 + Math.random() * 0.06; lg.gain.value = v * 0.5; q.gain.value = v; l.connect(lg); lg.connect(q.gain); o.connect(lp); lp.connect(q); q.connect(g); o.start(); l.start(); }
   }
   listener(cam, yaw) { this.lp = cam.position; this.ly = yaw; }

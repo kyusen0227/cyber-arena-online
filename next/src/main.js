@@ -13,7 +13,7 @@ import { Post, QUALITY } from './post.js';
 
 const $ = id => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const opt = Object.assign({ sens: 1, fov: 78, vol: 0.7, quality: COARSE ? 'low' : 'high', difficulty: 'normal', autoSprint: false, invert: false, fps: false, name: 'PLAYER' }, load());
+const opt = Object.assign({ sens: 1, fov: 78, vol: 0.7, quality: COARSE ? 'low' : 'high', difficulty: 'normal', autoSprint: false, invert: false, fps: false, rain: false, name: 'PLAYER' }, load());
 if (!QUALITY[opt.quality]) opt.quality = 'mid'; if (!DIFFICULTY[opt.difficulty]) opt.difficulty = 'normal';
 function load() { try { return JSON.parse(localStorage.getItem('ca-next') || '{}'); } catch { return {}; } }
 function save() { try { localStorage.setItem('ca-next', JSON.stringify(opt)); } catch { /* 保存できなくても遊べる */ } }
@@ -30,7 +30,7 @@ async function boot() {
   world = new World(renderer, scene, buildMap().solids); await step('装備を準備しています', 0.5);
   vm = new ViewModel(scene.environment, world.sun.position); fx = new Fx(scene); post = new Post(renderer, scene, cam, vm); await step('キャラクターを読み込んでいます', 0.7); await loadModels(window.CA_MODELS_URL);
   input = new Input($('cv'), opt, { onPause: () => state === 'play' && pause(), onTab: on => { if (state !== 'play') return; $('board').hidden = !on; if (on) $('board').innerHTML = hud.table(sim, me); } });
-  ui(); quality(); addEventListener('resize', size); await step('仕上げています', 0.9); newSim(false); frame(0.016); renderer.compile(vm.scene, vm.cam);
+  const weather = () => { world.setRain(opt.rain); audio.rain = opt.rain; }; ui(weather); weather(); quality(); addEventListener('resize', size); await step('仕上げています', 0.9); newSim(false); frame(0.016); renderer.compile(vm.scene, vm.cam);
   $('load').hidden = true; $('menu').hidden = false; last = performance.now(); requestAnimationFrame(loop);
 }
 function quality() { const q = QUALITY[opt.quality]; world.quality(q); post.quality(q, innerWidth, innerHeight); scene.traverse(o => { if (o.material?.isMeshStandardMaterial) o.material.needsUpdate = true; }); scale = 1; size(); }
@@ -104,11 +104,11 @@ function tags() { // 味方の名前を頭上に出す
   sim.actors.forEach((a, i) => { if (a === me || a.team !== 0) return; const el = tagEls[i] ||= $('tags').appendChild(document.createElement('div')); pv.set(a.x, a.y + 2.15, a.z).project(cam); const on = a.alive && pv.z < 1 && Math.abs(pv.x) < 1.05 && state === 'play'; el.hidden = !on; if (!on) return; if (el.textContent !== a.name) el.textContent = a.name; el.style.transform = `translate(${((pv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - pv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; });
 }
 
-function ui() {
+function ui(weather) {
   const click = (id, f) => $(id).addEventListener('click', () => { audio.start(); audio.play('ui'); f(); }); click('play', startMatch); click('again', startMatch); click('resume', resume); click('quit', toMenu); click('home', toMenu); for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => $(b.dataset.open).showModal()); for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => b.closest('dialog').close());
   const seg = (id, map, key, f) => { $(id).innerHTML = Object.entries(map).map(([k, v]) => `<label><input type="radio" name="${id}" value="${k}"${opt[key] === k ? ' checked' : ''}><span>${v.label}</span></label>`).join(''); $(id).addEventListener('change', e => { opt[key] = e.target.value; save(); f?.(); }); }; seg('diff', DIFFICULTY, 'difficulty'); seg('qual', QUALITY, 'quality', quality);
   const range = (id, key, show, f) => { const i = $(id), o = $(id + 'v'); i.value = opt[key]; o.textContent = show(opt[key]); i.addEventListener('input', () => { opt[key] = +i.value; o.textContent = show(opt[key]); save(); f?.(); }); }; range('sens', 'sens', v => v.toFixed(2)); range('fov', 'fov', v => v + '°'); range('vol', 'vol', v => Math.round(v * 100) + '%', () => { audio.volume = opt.vol; });
-  for (const [id, key] of [['asp', 'autoSprint'], ['inv', 'invert'], ['sfps', 'fps']]) { $(id).checked = opt[key]; $(id).addEventListener('change', () => { opt[key] = $(id).checked; save(); }); } $('name').value = opt.name; $('name').addEventListener('input', () => { opt.name = $('name').value.trim().slice(0, 12); save(); }); $('ver').textContent = VERSION; document.body.classList.toggle('touch', COARSE);
+  for (const [id, key] of [['asp', 'autoSprint'], ['inv', 'invert'], ['sfps', 'fps'], ['wet', 'rain']]) { $(id).checked = opt[key]; $(id).addEventListener('change', () => { opt[key] = $(id).checked; save(); if (key === 'rain') weather(); }); } $('name').value = opt.name; $('name').addEventListener('input', () => { opt.name = $('name').value.trim().slice(0, 12); save(); }); $('ver').textContent = VERSION; document.body.classList.toggle('touch', COARSE);
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 }
 if (new URLSearchParams(location.search).has('debug')) window.__ca = { get sim() { return sim; }, get me() { return me; }, get vm() { return vm; }, get chars() { return chars; }, cam: () => cam, world: () => world, renderer: () => renderer, opt, quality, startMatch, pause, frame, state: () => state };
