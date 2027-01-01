@@ -1,5 +1,5 @@
 // CPU の判断。人間と同じ入力(cmd)を作るだけで、特別な能力は持たせない。
-import { DIFFICULTY, RIFLE } from './config.js';
+import { WEAPONS, SKILL } from './config.js';
 
 const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.PI * 2 : a) - Math.PI; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -15,7 +15,7 @@ export class BotBrain {
   visible(e) {
     const a = this.a, sim = this.sim;
     const dx = e.x - a.x, dz = e.z - a.z, d = Math.hypot(dx, dz);
-    if (d > 70) return false;
+    if (d > 70 || (e.cloak > 0 && d > SKILL.cloak.near)) return false;
     const off = Math.abs(wrap(Math.atan2(-dx, -dz) - a.yaw));
     if (off > 1.15 && !(d < 5) && this.target !== e) return false;
     return sim.phys.clear(sim.eye(a), { x: e.x, y: e.y + (e.low ? 0.7 : 1.35), z: e.z });
@@ -55,7 +55,8 @@ export class BotBrain {
   }
   update(dt) {
     const a = this.a, sim = this.sim, D = sim.diff, c = a.cmd;
-    c.f = c.r = 0; c.fire = c.ads = c.sprint = c.jump = c.crouch = c.slide = c.reload = false;
+    c.f = c.r = 0; c.fire = c.ads = c.sprint = c.jump = c.crouch = c.slide = c.reload = c.skill = false;
+    const W = WEAPONS[a.weapon];
     this.thinkT -= dt; this.repathT -= dt; this.restT -= dt; this.strafeT -= dt; this.lostT += dt;
     if (this.thinkT <= 0) { this.thinkT = 0.12 + sim.rand() * 0.06; this.think(); }
     if (this.target && !this.target.alive) { this.target = null; this.lastSeen = null; this.lostT = 9; }
@@ -75,7 +76,7 @@ export class BotBrain {
     if (this.path && this.pi < this.path.length) {
       while (this.pi < this.path.length - 1) {
         const n = this.path[this.pi];
-        if (Math.hypot(n.x - a.x, n.z - a.z) < 0.5 && Math.abs(n.y - a.y) < 1) this.pi++;
+        if (Math.hypot(n.x - a.x, n.z - a.z) < 0.5 && n.y - a.y < 1) this.pi++; // 下の階の地点は、真上に来たら次へ進んで飛び降りる
         else break;
       }
       let k = this.pi;
@@ -98,34 +99,39 @@ export class BotBrain {
       wantPitch = Math.atan2(ty - eye.y, dist) + this.ey;
       if (this.strafeT <= 0) { this.strafe = sim.rand() < 0.5 ? -1 : 1; this.strafeT = this.rnd(0.4, 1.1); if (sim.rand() < 0.08) c.jump = true; }
       const fx = (t.x - a.x) / (dist || 1), fz = (t.z - a.z) / (dist || 1);
-      const push = a.hp < 35 ? -0.8 : dist > 22 ? 0.7 : dist < 7 ? -0.5 : 0.1;
-      let sx = -fz * this.strafe + fx * push, sz = fx * this.strafe + fz * push;
-      const sl = Math.hypot(sx, sz) || 1; sx /= sl; sz /= sl;
-      // 壁や段差の外へは横移動しない
-      const nx = a.x + sx * 0.9, nz = a.z + sz * 0.9;
-      if (sim.phys.blocked(nx, nz, a.y) || a.y - sim.phys.ground(nx, nz, a.y) > 1) { this.strafe *= -1; sx = sz = 0; }
-      mx = sx; mz = sz;
-      c.ads = dist > 9;
+      const push = a.hp < 35 ? -0.8 : dist > W.pref[1] ? 0.8 : dist < W.pref[0] ? -0.5 : 0.1;
+      // 壁や段差の外へは動かない。だめなら逆向き、真横だけ、の順に試す
+      const far = W.fall && dist > W.fall[1], px = mx, pz = mz; mx = mz = 0;
+      if (far && a.hp >= 35) { mx = px; mz = pz; } // 射程の外なら経路どおりに近づく
+      else for (const [s, p] of [[1, push], [-1, push], [1, 0], [-1, 0]]) {
+        let sx = -fz * this.strafe * s + fx * p, sz = fx * this.strafe * s + fz * p;
+        const sl = Math.hypot(sx, sz) || 1; sx /= sl; sz /= sl;
+        const nx = a.x + sx * 0.9, nz = a.z + sz * 0.9;
+        if (sim.phys.blocked(nx, nz, a.y) || a.y - sim.phys.ground(nx, nz, a.y) > 1) continue;
+        this.strafe *= s; mx = sx; mz = sz; break;
+      }
+      c.ads = dist > 9 && a.weapon !== 'scatter';
     } else if (this.alert) { wantYaw = this.alert.yaw; sprint = false; }
 
     const dy = wrap(wantYaw - a.yaw), dp = wantPitch - a.pitch, tr = D.turn * dt;
     a.yaw = wrap(a.yaw + clamp(dy * Math.min(1, dt * 12), -tr, tr));
     a.pitch = clamp(a.pitch + clamp(dp * Math.min(1, dt * 12), -tr, tr), -1.4, 1.4);
 
-    if (t && this.seenT > D.react && !a.reload && this.restT <= 0) {
+    if (t && this.seenT > D.react && !a.reload && this.restT <= 0 && a.cloak <= 0.5 && dist < (W.fall ? W.fall[1] * 1.5 : 80)) {
       const tol = Math.max(0.035, 0.55 / Math.max(dist, 1));
       if (Math.abs(wrap(wantYaw - a.yaw)) < tol && Math.abs(wantPitch - a.pitch) < tol) {
         if (this.burst <= 0) this.burst = Math.round(this.rnd(D.burst[0], D.burst[1]));
         c.fire = true;
       }
     }
-    if (a.ammo === 0 || (!t && a.ammo < RIFLE.mag * 0.4 && this.lostT > 1.5)) c.reload = true;
+    if (a.ammo === 0 || (!t && a.ammo < W.mag * 0.4 && this.lostT > 1.5)) c.reload = true;
 
     if (mx || mz) { // 世界座標の進行方向を、向いている方向基準の入力へ直す
       const sn = Math.sin(a.yaw), cs = Math.cos(a.yaw);
       c.f = clamp(-sn * mx - cs * mz, -1, 1); c.r = clamp(cs * mx - sn * mz, -1, 1);
     }
     c.sprint = sprint && c.f > 0.6;
+    this.skill(t, dist);
 
     // 引っかかったら跳んで経路を引き直す
     this.stuckT += dt;
@@ -133,6 +139,16 @@ export class BotBrain {
       if ((mx || mz) && !t && Math.hypot(a.x - this.lx, a.z - this.lz) < 0.4) { this.path = null; this.repathT = 0; this.lastSeen = null; c.jump = true; }
       this.stuckT = 0; this.lx = a.x; this.lz = a.z;
     }
+  }
+  skill(t, dist) {
+    const a = this.a, c = a.cmd, sim = this.sim;
+    if (a.sk?.k === 'meteor') { c.fire = a.sk.t > 0.65; return; }
+    if (a.charge < 100 || a.sk || a.cloak > 0) return;
+    const hurt = p => p.alive && p.team === a.team && p.hp < p.maxHp * 0.6 && Math.hypot(p.x - a.x, p.z - a.z) < 5;
+    if (a.cls === 'tank') c.skill = !!t && dist > 5 && dist < 18 && this.seenT > sim.diff.react && sim.phys.ceiling(a.x, a.z, a.y, 1.8) > a.y + 5;
+    else if (a.cls === 'esper') c.skill = !!t && dist < 40 && this.seenT > sim.diff.react;
+    else if (a.cls === 'support') c.skill = (!!t || a.hurtT < 1.5) && sim.actors.some(hurt);
+    else c.skill = (!!t && dist > 12) || (a.hp < 45 && a.hurtT < 1);
   }
   fired() { if (--this.burst <= 0) this.restT = this.rnd(...this.sim.diff.rest); }
 }

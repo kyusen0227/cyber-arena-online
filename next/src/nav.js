@@ -45,7 +45,7 @@ export class Nav {
   nearest(p) {
     let best = null, bd = Infinity;
     const ci = Math.floor(p.x), cj = Math.floor(p.z);
-    for (let r = 0; r < 4 && !best; r++)
+    for (let r = 0; r < 4 && bd > 2; r++) // 真上や真下の別の階を現在地と取り違えない
       for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++)
         for (const n of this.cols.get(i * 1000 + j) || []) {
           const d = Math.hypot(n.x - p.x, n.z - p.z) + Math.abs(n.y - p.y) * 3;

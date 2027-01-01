@@ -4,8 +4,9 @@ import { buildMap } from '../src/map-data.js';
 import { Physics } from '../src/physics.js';
 import { Nav } from '../src/nav.js';
 import { Sim } from '../src/sim.js';
-import { MATCH, RIFLE, MOVE } from '../src/config.js';
+import { MATCH, WEAPONS, CLASSES, SKILL, MOVE } from '../src/config.js';
 
+const RIFLE = WEAPONS.rifle;
 const live = (o = {}) => { const s = new Sim({ seed: 1, ...o }); s.phase = 'live'; return s; };
 const idleBots = s => { for (const a of s.actors) a.brain = null; return s; };
 const run = (s, sec, dt = 1 / 60) => { for (let t = 0; t < sec; t += dt) s.step(dt); };
@@ -47,11 +48,11 @@ test('射撃: 胴体と頭のダメージ、撃破、得点、復活', () => {
   const pose = () => { Object.assign(a, { x: 0, y: 0, z: 30, yaw: 0, pitch: -0.2, vx: 0, vz: 0, bloom: 0 }); Object.assign(e, { x: 0, y: 0, z: 27, protect: 0 }); };
   for (const o of s.actors) if (o !== a && o !== e) Object.assign(o, { x: 20, z: 36 });
   a.cmd.ads = true; pose();
-  s.shoot(a); assert.equal(e.hp, MATCH.hp - RIFLE.body);
-  pose(); a.pitch = 0.006; s.shoot(a); assert.equal(e.hp, MATCH.hp - RIFLE.body - RIFLE.head);
+  s.shoot(a); assert.equal(e.hp, e.maxHp - RIFLE.body);
+  pose(); a.pitch = 0.006; s.shoot(a); assert.equal(e.hp, e.maxHp - RIFLE.body - RIFLE.head);
   while (e.alive) { pose(); s.shoot(a); }
   assert.deepEqual([a.kills, e.deaths, s.score[0]], [1, 1, 1]);
-  run(s, MATCH.respawn + 0.1); assert.ok(e.alive && e.hp === MATCH.hp);
+  run(s, MATCH.respawn + 0.1); assert.ok(e.alive && e.hp === e.maxHp);
 });
 
 test('味方には当たらず、壁越しにも当たらない', () => {
@@ -59,14 +60,14 @@ test('味方には当たらず、壁越しにも当たらない', () => {
   Object.assign(a, { x: 0, y: 0, z: 35, yaw: 0, pitch: 0 }); Object.assign(f, { x: 0, z: 33 });
   Object.assign(e, { x: 0, y: 0, z: 29, protect: 0 }); // 間に壁がある
   a.cmd.ads = true; for (let i = 0; i < 5; i++) s.shoot(a);
-  assert.equal(f.hp, MATCH.hp); assert.equal(e.hp, MATCH.hp);
+  assert.equal(f.hp, f.maxHp); assert.equal(e.hp, e.maxHp);
 });
 
 test('弾切れで自動リロードし、体力は時間で回復する', () => {
   const s = idleBots(live()), a = s.actors[0];
   a.cmd.fire = true; a.pitch = 1; run(s, RIFLE.mag * 0.12 + 0.3); assert.ok(a.reload > 0);
   a.cmd.fire = false; run(s, RIFLE.reload + 0.1); assert.equal(a.ammo, RIFLE.mag);
-  a.hp = 20; a.hurtT = 0; run(s, MATCH.regenDelay + 4); assert.equal(a.hp, MATCH.hp);
+  a.hp = 20; a.hurtT = 0; run(s, MATCH.regenDelay + 4); assert.equal(a.hp, a.maxHp);
 });
 
 test('スライディング中は低くなり、終わると立つ', () => {
@@ -75,11 +76,63 @@ test('スライディング中は低くなり、終わると立つ', () => {
   assert.ok(a.low); run(s, MOVE.slideTime + 0.2); assert.ok(!a.low);
 });
 
+const duel = (o, d) => { // 2人だけを向かい合わせる
+  const s = idleBots(live(o)), a = s.actors[0], e = s.actors[3];
+  for (const q of s.actors) if (q !== a && q !== e) Object.assign(q, { x: 20, z: 36 });
+  Object.assign(a, { x: 8, y: 0, z: 34, yaw: 0, pitch: -0.1, protect: 0 }); Object.assign(e, { x: 8, y: 0, z: 34 - d, protect: 0 }); a.cmd.ads = true;
+  return { s, a, e };
+};
+test('ショットガンとSMGは離れるほど弱くなる', () => {
+  for (const weapon of ['scatter', 'smg']) {
+    const dmg = d => { const { s, a, e } = duel({ weapon }, d); a.pitch = Math.atan2(-0.75, d); let v = 0; for (let i = 0; i < 20; i++) { e.hp = 1000; a.ammo = 9; a.bloom = 0; a.pitch = Math.atan2(-0.75, d); a.yaw = 0; s.shoot(a); v += 1000 - e.hp; } return v; };
+    assert.ok(dmg(4) > dmg(weapon === 'smg' ? 30 : 18) * 1.3, weapon);
+  }
+});
+test('3点バーストは1回の操作で3発', () => {
+  const { s, a } = duel({ weapon: 'burst' }, 5); a.cmd.fire = true; s.step(1 / 60); a.cmd.fire = false; run(s, 1);
+  assert.equal(a.shots, 3);
+});
+test('クラスごとの体力。装備の変更は復帰から', () => {
+  for (const cls in CLASSES) assert.equal(live({ cls }).actors[0].hp, CLASSES[cls].hp);
+  const { s, a, e } = duel({ cls: 'esper' }, 5); a.next = { cls: 'tank', weapon: 'smg' }; run(s, 0.1); assert.equal(a.cls, 'esper');
+  s.damage(a, e, 999); run(s, MATCH.respawn + 0.1); assert.deepEqual([a.cls, a.weapon, a.hp], ['tank', 'smg', 130]);
+});
+const press = (s, a) => { a.charge = 100; a.cmd.skill = false; s.step(1 / 60); a.cmd.skill = true; s.step(1 / 60); a.cmd.skill = false; };
+test('スキルはたまるまで使えない', () => {
+  const { s, a } = duel({ cls: 'esper' }, 5); a.cmd.skill = false; s.step(1 / 60); a.cmd.skill = true; s.step(1 / 60); assert.equal(a.sk, null);
+  a.charge = 99.99; let ready = 0; s.emit = k => { if (k === 'skillReady') ready++; }; run(s, 0.2); assert.equal(ready, 1);
+});
+test('サイコキャノンは壁を貫くが、ドームには止められる', () => {
+  for (const dome of [false, true]) {
+    const { s, a, e } = duel({ cls: 'esper' }, 5); Object.assign(a, { x: 0, z: 35, pitch: 0 }); Object.assign(e, { x: 0, z: 29 }); a.pitch = Math.atan2(-0.6, 6);
+    if (dome) s.domes.push({ x: 0, y: 0, z: 29, r: 4, t: 9, team: 1 });
+    press(s, a); run(s, 0.9); assert.equal(e.hp < e.maxHp, !dome);
+  }
+});
+test('サンクチュアリは外からの弾を防ぎ、中の味方を回復する', () => {
+  const { s, a, e } = duel({ cls: 'support' }, 9); e.yaw = Math.PI; e.pitch = -0.08; e.cmd.ads = true; a.hp = 30; a.hurtT = 0;
+  press(s, a); assert.equal(s.domes.length, 1); s.shoot(e); run(s, 1); assert.ok(a.hp > 40, 'hp ' + a.hp);
+  a.cmd.ads = true; a.pitch = -0.08; a.bloom = 0; s.shoot(a); assert.ok(e.hp < e.maxHp, '中からは撃てる'); run(s, SKILL.dome.time); assert.equal(s.domes.length, 0);
+});
+test('シャドウダイブ中はCPUに見えず、撃つと解ける', () => {
+  const { s, a } = duel({ cls: 'assassin' }, 10), bot = new Sim({ seed: 2 }).actors[3].brain, e = s.actors[3]; bot.sim = s; bot.a = e; e.yaw = Math.PI;
+  assert.ok(bot.visible(a)); press(s, a); assert.ok(!bot.visible(a)); s.shoot(a); assert.equal(a.cloak, 0); assert.ok(bot.visible(a));
+});
+test('メテオロケットは突進して爆発し、壁の中に入らない', () => {
+  const { s, a, e } = duel({ cls: 'tank' }, 9); let boom = 0; s.emit = k => { if (k === 'boom') boom++; };
+  a.cmd.ads = false; press(s, a); run(s, 0.5); a.pitch = Math.atan2(-(a.y + 1), 9); a.cmd.fire = true; run(s, 0.6); a.cmd.fire = false; assert.equal(boom, 1); assert.ok(e.hp < e.maxHp - 25, 'hp ' + e.hp);
+  for (let i = 0; i < 300; i++) { const q = s.map.points[i % s.map.points.length]; Object.assign(a, { x: q.x, y: q.y, z: q.z, vy: 0, yaw: i * 0.7, alive: true, hp: 130 }); press(s, a); a.pitch = ((i * 37) % 28) / 10 - 1.4; run(s, 1.1 + 0.9); assert.ok(!s.phys.blocked(a.x, a.z, a.y), `埋まった ${a.x},${a.y},${a.z}`); s.time = 200; assert.equal(a.sk, null); }
+});
+
+test('高台の縁に立っても、真下の階と取り違えずに道を探す', () => {
+  const s = new Sim({ seed: 1 });
+  for (const [x, z] of [[-19.62, -10.37], [-20.5, -7.5], [19.62, 10.37]]) { const p = s.nav.path({ x, y: 3, z }, { x: 0, y: 0, z: 0 }); assert.ok(p && p[0].y > 2, `${x},${z}`); }
+});
 for (const difficulty of ['easy', 'normal', 'hard'])
   test('CPUだけの試合が最後まで進む: ' + difficulty, () => {
     for (let seed = 1; seed <= 4; seed++) {
-      let end = null; const moved = {};
-      const s = new Sim({ human: false, difficulty, seed, emit: (t, e) => { if (t === 'end') end = e; } });
+      let end = null, casts = 0; const kinds = {};
+      const s = new Sim({ human: false, difficulty, seed, emit: (t, e) => { if (t === 'end') end = e; if (t === 'skill') casts++; if (t === 'kill') kinds[e.kind] = (kinds[e.kind] || 0) + 1; } });
       let still = 0, samples = 0;
       const last = s.actors.map(a => [a.x, a.z]);
       for (let i = 0; i < 60 * (MATCH.time + 5) && !end; i++) {
@@ -88,7 +141,7 @@ for (const difficulty of ['easy', 'normal', 'hard'])
         if (i && i % 180 === 0) s.actors.forEach((a, k) => { samples++; if (a.alive && !a.brain.target && Math.hypot(a.x - last[k][0], a.z - last[k][1]) < 0.5) still++; last[k] = [a.x, a.z]; });
       }
       assert.ok(end, '終わらない'); assert.ok(s.score[0] + s.score[1] >= 10, '撃破が少ない ' + s.score);
-      assert.ok(still / samples < 0.06, '立ち止まりが多い ' + still + '/' + samples);
-      if (process.env.VERBOSE) console.log(difficulty, seed, s.score.join('-'), 'time', (MATCH.time - s.time).toFixed(0), 'still', still + '/' + samples, 'acc', (s.actors.reduce((v, a) => v + a.hits, 0) / s.actors.reduce((v, a) => v + a.shots, 0)).toFixed(2));
+      assert.ok(still / samples < 0.05, '立ち止まりが多い ' + still + '/' + samples);
+      if (process.env.VERBOSE) console.log(difficulty, seed, 'skills', casts, JSON.stringify(kinds), s.score.join('-'), 'time', (MATCH.time - s.time).toFixed(0), 'still', still + '/' + samples, 'acc', (s.actors.reduce((v, a) => v + a.hits, 0) / s.actors.reduce((v, a) => v + a.shots, 0)).toFixed(2));
     }
   });

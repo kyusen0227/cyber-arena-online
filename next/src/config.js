@@ -1,5 +1,5 @@
 // ゲームの数値はすべてここに集約する
-export const VERSION = 'next-0.2';
+export const VERSION = 'next-0.3';
 
 export const MOVE = {
   walk: 7.2, sprint: 10, adsMul: 0.55, crouchMul: 0.5,
@@ -9,17 +9,34 @@ export const MOVE = {
   eye: 1.6, crouchEye: 1.0, slideEye: 0.9,
 };
 
-export const RIFLE = {
-  name: 'CR-7 RIFLE', mag: 30, interval: 0.098, reload: 1.9,
-  body: 17, head: 32, range: 120,
-  spreadHip: 0.018, spreadAds: 0.0022, spreadMove: 0.016, spreadAir: 0.03,
-  bloom: 0.0035, bloomMax: 0.022,
-  kickPitch: 0.0085, kickYaw: 0.0045, adsFov: 50,
+// fall=[威力が落ち始める距離, 落ち切る距離, 落ち切ったときの倍率]  pref=CPUが保とうとする間合い
+const gun = o => ({ pellets: 1, burst: 1, gap: 0, range: 120, fall: null, spreadHip: 0.018, spreadAds: 0.0022, spreadMove: 0.016, spreadAir: 0.03, bloom: 0.0035, bloomMax: 0.022, adsFov: 50, kick: 1, pref: [7, 22], ...o });
+export const WEAPONS = {
+  rifle: gun({ label: 'ライフル', desc: '連射で戦える万能型。中距離から遠距離に強い。', mag: 30, interval: 0.098, reload: 1.9, body: 17, head: 32, kickPitch: 0.0085, kickYaw: 0.0045 }),
+  scatter: gun({ label: 'ショットガン', desc: '8発の散弾。近距離なら2発ほどで倒せるが、離れると弱い。', mag: 6, interval: 0.72, reload: 2, pellets: 8, body: 11, head: 14, range: 50, fall: [9, 21, 0.4], spreadHip: 0.055, spreadAds: 0.04, spreadMove: 0.008, spreadAir: 0.015, bloom: 0, bloomMax: 0, kickPitch: 0.04, kickYaw: 0.012, adsFov: 62, kick: 2.6, pref: [3, 8] }),
+  smg: gun({ label: 'SMG', desc: '一番速い連射。動きながらでも当てやすく、近距離に強い。', mag: 40, interval: 0.066, reload: 1.6, body: 14, head: 21, fall: [15, 32, 0.6], spreadHip: 0.02, spreadAds: 0.006, spreadMove: 0.007, spreadAir: 0.016, bloom: 0.0026, bloomMax: 0.024, kickPitch: 0.0055, kickYaw: 0.006, adsFov: 58, kick: 0.65, pref: [4, 13] }),
+  burst: gun({ label: '3点バースト', desc: '1回で3発。反動が小さく、遠くの頭を狙いやすい。', mag: 24, interval: 0.46, reload: 1.9, burst: 3, gap: 0.062, body: 17, head: 29, spreadHip: 0.02, spreadAds: 0.0012, bloom: 0.002, bloomMax: 0.012, kickPitch: 0.006, kickYaw: 0.0025, adsFov: 40, kick: 0.85, pref: [10, 30] }),
+};
+
+export const CLASSES = {
+  tank: { label: 'タンク', hp: 130, speed: 0.92, skill: 'メテオロケット', desc: '体力130、少し遅い。跳び上がり、狙った場所へ突進して爆発する。' },
+  assassin: { label: 'アサシン', hp: 90, speed: 1.14, skill: 'シャドウダイブ', desc: '体力90、速い。4.5秒間、姿を消して速く動ける。撃つと解ける。' },
+  support: { label: 'サポート', hp: 100, speed: 1, skill: 'サンクチュアリ', desc: '体力100。外からの攻撃を防ぐドームを6.5秒張り、中の味方を回復する。' },
+  esper: { label: 'エスパー', hp: 100, speed: 1, skill: 'サイコキャノン', desc: '体力100。少しためて、壁も貫く太い光線を撃つ。' },
+};
+
+// 爆発と光線は味方に当たらない
+export const SKILL = {
+  perSec: 1.5, perDamage: 0.2,
+  meteor: { rise: 0.45, hover: 1.25, speed: 34, time: 0.7, radius: 5, dmg: 80, min: 30 },
+  cloak: { time: 4.5, speed: 1.3, near: 3.5 },
+  dome: { radius: 4.5, time: 6.5, heal: 18 },
+  beam: { charge: 0.45, time: 1.1, tick: 0.18, dmg: 21, radius: 1, range: 70, slow: 0.35 },
 };
 
 export const MATCH = {
   target: 20, time: 300, countdown: 3, respawn: 3, protect: 1.5,
-  hp: 100, regenDelay: 4, regenRate: 28, perTeam: 3,
+  regenDelay: 4, regenRate: 28, perTeam: 3,
 };
 
 // react=発見から撃つまで(秒) err=照準の誤差(rad) turn=振り向き速度(rad/s) burst=連射数
