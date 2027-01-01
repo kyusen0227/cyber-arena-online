@@ -11,6 +11,7 @@ import { Fx } from './fx.js';
 import { Audio3 } from './audio.js';
 import { Music } from './music.js';
 import { Input } from './input.js';
+import { ASSIST } from './assist.js';
 import { Hud } from './hud.js';
 import { Post, QUALITY } from './post.js';
 import { aoDetail } from './ao.js';
@@ -24,8 +25,8 @@ import { openRoom, joinRoom, scanRooms, normCode, netError, CODE_LEN } from './n
 
 const $ = id => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const opt = Object.assign({ sens: 1, fov: 78, vol: 0.7, bgm: 0.6, bgmOn: 0.6, quality: COARSE ? 'low' : 'high', difficulty: 'normal', autoSprint: false, invert: false, fps: false, rain: false, hideFaces: false, name: 'PLAYER', cls: 'esper', weapon: 'rifle', stage: 'station' }, load()); opt.stage = cleanStage(opt.stage);
-if (!QUALITY[opt.quality]) opt.quality = 'mid'; if (!DIFFICULTY[opt.difficulty]) opt.difficulty = 'normal'; if (!CLASSES[opt.cls]) opt.cls = 'esper'; if (!WEAPONS[opt.weapon]) opt.weapon = 'rifle';
+const opt = Object.assign({ sens: 1, fov: 78, vol: 0.7, bgm: 0.6, bgmOn: 0.6, quality: COARSE ? 'low' : 'high', difficulty: 'normal', autoSprint: false, invert: false, assist: 'mid', buzz: true, radar: true, dmg: true, fps: false, rain: false, hideFaces: false, name: 'PLAYER', cls: 'esper', weapon: 'rifle', stage: 'station' }, load()); opt.stage = cleanStage(opt.stage);
+if (!QUALITY[opt.quality]) opt.quality = 'mid'; if (!DIFFICULTY[opt.difficulty]) opt.difficulty = 'normal'; if (!CLASSES[opt.cls]) opt.cls = 'esper'; if (!WEAPONS[opt.weapon]) opt.weapon = 'rifle'; if (!ASSIST[opt.assist]) opt.assist = 'mid';
 function load() { try { return JSON.parse(localStorage.getItem('ca-next') || '{}'); } catch { return {}; } }
 function save() { try { localStorage.setItem('ca-next', JSON.stringify(opt)); } catch { /* 保存できなくても遊べる */ } }
 
@@ -91,17 +92,18 @@ function onEvent(k, e) {
     const hitMe = e.rays.some(r => r.hit === me);
     if (mine) { vm.fire(); vm.muzzleWorld(cam, tv); shake = Math.min(1, shake + 0.16); } else if (chars[e.a.id]) { chars[e.a.id].fire(); chars[e.a.id].muzzleWorld(tv); }
     for (const r of e.rays) fx.tracer(tv, r.to, TEAM[e.a.team].color); fx.flash(tv, mine ? 0.55 : 1); if (Math.random() < 0.35) fx.smoke(tv, { x: e.d.x, y: 0.4, z: e.d.z }, 0.22, 0.14);
-    if (inPlay) audio.play('shot', mine ? null : e.o, mine, e.a.weapon);
+    if (inPlay) audio.play('shot', mine ? null : e.o, mine, e.a.weapon); hud.radar.ping(e.a);
     e.rays.forEach((r, i) => { if (r.n) { fx.impact(r.to, r.n, i < 2, world.kindAt(r.to)); if (inPlay && !i && Math.random() < 0.6) audio.play('impact', r.to, false, world.kindAt(r.to)); } if (r.dome) { fx.domeHit(r.dome); fx.burst(r.to, null, 4, TEAM[r.dome.team].color, 4); if (inPlay && !i) audio.play('block', r.to); } });
     if (me?.alive && !mine && e.a.team !== me.team && inPlay) { // かすめた弾の音
       tw.set(me.x - e.o.x, me.y + 1.5 - e.o.y, me.z - e.o.z); const t = tw.x * e.d.x + tw.y * e.d.y + tw.z * e.d.z; if (t > 2 && !hitMe) { const d = Math.hypot(tw.x - e.d.x * t, tw.y - e.d.y * t, tw.z - e.d.z * t); if (d < 1.6) audio.play('whiz', { x: me.x - tw.x + e.d.x * t, y: me.y + 1.5, z: me.z - tw.z + e.d.z * t }); }
     }
   } else if (k === 'hit') {
     const big = e.e.mech > 0; chars[e.e.id]?.hurt(); if (big) { fx.burst(e.at, null, 12, 0xffc070, 8, 0.7, 0.4); if (inPlay) audio.play('mhit', e.e === me ? null : e.at); } else fx.burst(e.at, null, e.head ? 16 : 9, TEAM[e.e.team].color, e.head ? 7 : 5, 1, 0.3);
-    if (mine) { hud.hit(e.head, e.dead); if (inPlay) audio.play(e.head ? 'head' : 'hit'); } if (e.e === me) { hurt = Math.min(1, hurt + (big ? 0.18 : 0.45)); shake = Math.min(1.4, shake + 0.35); hud.from(e.a.x, e.a.z); if (!big) audio.play('hurt'); }
+    if (mine && opt.dmg) hud.pop(e.e, e.at, e.v, e.head, e.dead);
+    if (mine) { hud.hit(e.head, e.dead); if (inPlay) audio.play(e.head ? 'head' : 'hit'); } if (e.e === me) { hurt = Math.min(1, hurt + (big ? 0.18 : 0.45)); shake = Math.min(1.4, shake + 0.35); hud.from(e.a.x, e.a.z); if (!big) audio.play('hurt'); input.buzz(big ? 25 : 40, 0.55); }
   } else if (k === 'guard') { if (mine) hud.hit(false, false); fx.burst(e.at, null, 6, 0x88bbff, 4); } else if (k === 'kill') {
     chars[e.e.id]?.kill(e.a); fx.burst({ x: e.e.x, y: e.e.y + 1.1, z: e.e.z }, null, 34, TEAM[e.e.team].color, 8, 1.5, 0.6); if (!me) return; hud.feed(e.a, e.e, e.head, me, e.kind);
-    if (mine) { audio.play('kill'); const s = me.streak; hud.banner(s >= 2 ? `${s}連続撃破` : e.head ? 'ヘッドショット' : '撃破', e.e.name, 'kill', 1100); } if (e.e === me) { killer = e.a; audio.play('die'); $('killer').textContent = e.a.name; $('killer').className = 't' + e.a.team; }
+    if (mine) { audio.play('kill'); input.buzz(30, 0.35); const s = me.streak; hud.banner(s >= 2 ? `${s}連続撃破` : e.head ? 'ヘッドショット' : '撃破', e.e.name, 'kill', 1100); } if (e.e === me) { killer = e.a; audio.play('die'); input.buzz(140, 1); $('kinfo').textContent = e.a.mech > 0 ? `メック、残りの装甲 ${Math.ceil(e.a.armor)}` : `${WEAPONS[e.a.weapon].label}、残り体力 ${Math.max(1, Math.ceil(e.a.hp))}`; $('killer').textContent = e.a.name; $('killer').className = 't' + e.a.team; }
   } else if (k === 'spawn') { if (e.a === me) { killer = null; hurt = 0; vm?.spawn(me.weapon); hud.kit(me); if (input) input.dx = input.dy = 0; } else { const i = e.a.id, c = chars[i]; if (c && c.kit !== kitOf(e.a)) { c.dispose(); chars[i] = body(e.a); } chars[i]?.revive(); } }
   else if (mechEvent(k, e, mine, inPlay)) return;
   else if (k === 'land') { if (mine) { vm.land = vm.mech.land = Math.min(1, e.v / 9); } if (e.a.mech > 0) { stomp(e.a, 1.4); if (inPlay) audio.play('mland', mine ? null : e.a, mine); return; } if (inPlay) audio.play('land', mine ? null : e.a, mine); }
@@ -123,7 +125,7 @@ function onEvent(k, e) {
 }
 // 近いほど強く揺らす
 const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches; // 「動きを減らす」設定の人には、地響きの揺れを出さない
-const quake = (at, k) => { if (me && !CALM) shake = Math.min(1.8, shake + Math.max(0, k * (1 - Math.hypot(me.x - at.x, me.z - at.z) / 16))); };
+const quake = (at, k) => { if (me && state === 'play' && k > 1 && Math.hypot(me.x - at.x, me.z - at.z) < 7) input.buzz(70, 0.8); if (me && !CALM) shake = Math.min(1.8, shake + Math.max(0, k * (1 - Math.hypot(me.x - at.x, me.z - at.z) / 16))); };
 const stomp = (a, k) => { quake(a, k); const n = k > 1 ? 9 : 2; for (let i = 0; i < n; i++) { const t = i / n * 6.283 + Math.random(), c = Math.cos(t), s = Math.sin(t); fx.smoke({ x: a.x + c * 0.5, y: a.y + 0.12, z: a.z + s * 0.5 }, { x: c * (k > 1 ? 2.6 : 0.7), y: 0.35, z: s * (k > 1 ? 2.6 : 0.7) }, k > 1 ? 1.1 : 0.55, 0.22, 0xb4aca2); } };
 function mechEvent(k, e, mine, inPlay) {
   const play = (n, at) => inPlay && audio.play(n, mine ? null : at, mine), c = e.a && chars[e.a.id], mid = e.a && { x: e.a.x, y: e.a.y + 1.4, z: e.a.z };
@@ -172,13 +174,13 @@ function heroFrame(dt, id) {
 function frame(dt) {
   tune(dt); let look = { dx: 0, dy: 0 }; const at = heroAt(); if (!at) hero.close(cam);
   if (state !== 'pause' || net) {
-    time += dt; if (state === 'play' && me.alive) look = input.apply(me, dt); else if (input) input.dx = input.dy = 0;
+    time += dt; if (state === 'play' && me.alive) look = input.apply(me, dt, sim); else if (input) input.dx = input.dy = 0;
     const n = Math.ceil(dt / (1 / 60)); if (sim.remote) sim.step(dt); else for (let i = 0; i < n; i++) sim.step(dt / n); net?.frame(dt);
     for (const c of chars) { if (c) c.near = me?.alive ? Math.hypot(c.a.x - me.x, c.a.y - me.y, c.a.z - me.z) : 99; c?.update(dt); } if (!at) camera(dt); skillFx(); mechFx(dt); fx.update(dt, cam); hurt = Math.max(0, hurt - dt * 1.6); shake = Math.max(0, shake - dt * 5);
   }
   if (at) heroFrame(dt, at); world.update(time, cam); audio.listener(cam, cam.rotation.y);
   const gun = !!me && me.alive && state !== 'menu' && !at; if (gun && (state !== 'pause' || net)) vm.update(dt, me, look, cam, cam.aspect);
-  if (me && state !== 'menu') { const px = me.mech > 0 ? innerHeight * 0.022 : Math.tan(sim.spread(me)) / Math.tan(cam.fov * Math.PI / 360) * innerHeight / 2; hud.update(sim, me, dt, px, gun ? vm.ads : 0); tags(); }
+  if (me && state !== 'menu') { const px = me.mech > 0 ? innerHeight * 0.022 : Math.tan(sim.spread(me)) / Math.tan(cam.fov * Math.PI / 360) * innerHeight / 2; hud.update(sim, me, dt, px, gun ? vm.ads : 0); if (opt.radar) hud.radar.update(dt, sim, me); hud.float(dt, project); tags(); }
   const [hx, , hz] = SPOTS[world.id].at, off = at ? chars.filter(c => c && (c.g.visible || c.mech) && Math.hypot(c.a.x - hx, c.a.z - hz) < 9) : []; for (const c of off) { c.was = c.g.visible; c.g.visible = false; if (c.mech) c.mech.g.visible = false; } // 主役の前を人が横切らないようにする
   cam.updateMatrixWorld(); if (world.refl.on) world.reflect(renderer, cam, [fx.sp]); post.render(gun, { t: time % 100, hurt: at ? 0 : hurt, low: !at && me?.alive && me.hp < 40 && !(me.mech > 0) && state !== 'menu' ? 1 - me.hp / 40 : 0, ads: gun ? vm.ads : 0 }); for (const c of off) { c.g.visible = c.was; if (c.mech) c.mech.g.visible = true; }
 }
@@ -204,7 +206,7 @@ function camera(dt) {
   fov(me.sk?.phase === 'dash' ? opt.fov + 20 : vm.ads > 0.02 || me.cmd.ads ? opt.fov + (WEAPONS[me.weapon].adsFov - opt.fov) * vm.ads : opt.fov + (me.slide > 0 ? 9 : me.sprinting ? 5 : 0), dt * 14);
 }
 let roll = 0, smoothY = 0; function fov(f, k) { const n = cam.fov + (f - cam.fov) * Math.min(1, k); if (Math.abs(n - cam.fov) > 0.01) { cam.fov = n; cam.updateProjectionMatrix(); } }
-const tagEls = []; const pv = V();
+const tagEls = []; const pv = V(), project = (x, y, z) => { pv.set(x, y, z).project(cam); return pv.z < 1 && Math.abs(pv.x) < 1.1 && Math.abs(pv.y) < 1.1 ? { x: (pv.x + 1) / 2 * innerWidth, y: (1 - pv.y) / 2 * innerHeight } : null; };
 function tags() { // 味方の名前を頭上に出す
   sim.actors.forEach((a, i) => { const el = tagEls[i] ||= $('tags').appendChild(document.createElement('div')); if (a === me || a.team !== me.team) { el.hidden = true; return; } el.className = 't' + a.team; pv.set(a.x, a.y + (a.mech > 0 ? 3.05 : 2.15), a.z).project(cam); const on = a.alive && pv.z < 1 && Math.abs(pv.x) < 1.05 && state === 'play'; el.hidden = !on; if (!on) return; if (el.textContent !== a.name) el.textContent = a.name; el.style.transform = `translate(${((pv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - pv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; }); mark();
 }
@@ -229,11 +231,11 @@ function ui() {
     el.addEventListener('keydown', e => { const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (d) { e.preventDefault(); hero.spin(d * 0.12); } });
   }
   const click = (id, f) => $(id).addEventListener('click', () => { sound(); audio.play('ui'); f(); }); click('play', startMatch); click('again', () => net ? lobby() : startMatch()); click('resume', resume); click('quit', toMenu); click('home', toMenu); for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => $(b.dataset.open).showModal()); for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => b.closest('dialog').close());
-  const seg = (id, map, key, f) => { $(id).innerHTML = Object.entries(map).map(([k, v]) => `<label><input type="radio" name="${id}" value="${k}"${opt[key] === k ? ' checked' : ''}><span>${v.label}</span></label>`).join(''); $(id).addEventListener('change', e => { opt[key] = e.target.value; save(); f?.(); }); }; seg('diff', DIFFICULTY, 'difficulty'); seg('stage', STAGES, 'stage', () => { if (state === 'menu') newSim(false); }); seg('qual', QUALITY, 'quality', quality);
+  const seg = (id, map, key, f) => { $(id).innerHTML = Object.entries(map).map(([k, v]) => `<label><input type="radio" name="${id}" value="${k}"${opt[key] === k ? ' checked' : ''}><span>${v.label}</span></label>`).join(''); $(id).addEventListener('change', e => { opt[key] = e.target.value; save(); f?.(); }); }; seg('diff', DIFFICULTY, 'difficulty'); seg('stage', STAGES, 'stage', () => { if (state === 'menu') newSim(false); }); seg('qual', QUALITY, 'quality', quality); seg('aid', ASSIST, 'assist');
   const range = (id, key, show, f) => { const i = $(id), o = $(id + 'v'); i.value = opt[key]; o.textContent = show(opt[key]); i.addEventListener('input', () => { opt[key] = +i.value; o.textContent = show(opt[key]); save(); f?.(); }); }; range('sens', 'sens', v => v.toFixed(2)); range('fov', 'fov', v => v + '°'); range('vol', 'vol', v => Math.round(v * 100) + '%', () => { audio.volume = opt.vol; music.set({ all: opt.vol }); }); range('bgm', 'bgm', v => v ? Math.round(v * 100) + '%' : 'なし', () => { if (opt.bgm) opt.bgmOn = opt.bgm; music.set({ vol: opt.bgm }); });
   addEventListener('keydown', e => { if (e.code !== 'KeyM' || e.repeat || e.ctrlKey || e.metaKey || e.target.matches?.('input:not([type=range]):not([type=radio]):not([type=checkbox]),select')) return; opt.bgm = opt.bgm ? 0 : opt.bgmOn || 0.6; $('bgm').value = opt.bgm; $('bgm').dispatchEvent(new Event('input')); hud.note(opt.bgm ? 'BGM を入れた' : 'BGM を切った'); });
   const TOUCH = ['pointerup', 'keydown', 'click'], wake = () => { sound(); if (audio.ctx?.state === 'running') for (const t of TOUCH) removeEventListener(t, wake); }; for (const t of TOUCH) addEventListener(t, wake); // ブラウザは、触るまで音を出させてくれない
-  for (const [id, key] of [['asp', 'autoSprint'], ['inv', 'invert'], ['sfps', 'fps'], ['wet', 'rain'], ['hidef', 'hideFaces']]) { $(id).checked = opt[key]; $(id).addEventListener('change', () => { opt[key] = $(id).checked; save(); if (key === 'rain') weather(); if (key === 'hideFaces') refaces(); }); } $('name').value = opt.name; $('name').addEventListener('input', () => { opt.name = $('name').value.trim().slice(0, 12); save(); }); $('ver').textContent = VERSION; document.body.classList.toggle('touch', COARSE);
+  for (const [id, key] of [['asp', 'autoSprint'], ['inv', 'invert'], ['sfps', 'fps'], ['wet', 'rain'], ['hidef', 'hideFaces'], ['bz', 'buzz'], ['srad', 'radar'], ['sdmg', 'dmg']]) { $(id).checked = opt[key]; $(id).addEventListener('change', () => { opt[key] = $(id).checked; save(); if (key === 'rain') weather(); if (key === 'hideFaces') refaces(); $('radar').hidden = !opt.radar; }); } $('radar').hidden = !opt.radar; $('name').value = opt.name; $('name').addEventListener('input', () => { opt.name = $('name').value.trim().slice(0, 12); save(); }); $('ver').textContent = VERSION; document.body.classList.toggle('touch', COARSE);
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); music.hide(document.hidden); background(); }); addEventListener('pagehide', leave); netUi(); faceUi();
 }
 // 顔の画像。選ぶとすぐキャラクターに貼り、画面を閉じたときに部屋の相手へ送る

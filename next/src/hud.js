@@ -1,11 +1,12 @@
 // 画面表示。戦闘中は必要なものだけを出す
+import { Radar } from './radar.js';
 import { WEAPONS, CLASSES, SKILL, MATCH, TEAM, MECH } from './config.js';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export class Hud {
-  constructor() { this.last = {}; this.dirs = []; this.hmT = 0; }
+  constructor() { this.last = {}; this.dirs = []; this.hmT = 0; this.pops = []; this.radar = new Radar($('radar')); }
   set(id, v) { if (this.last[id] !== v) { this.last[id] = v; $(id).textContent = v; } }
   show(on) { $('hud').hidden = !on; }
-  reset() { $('feed').innerHTML = ''; $('dirs').innerHTML = ''; this.dirs = []; $('banner').className = ''; this.last = {}; $('tips').classList.remove('gone'); clearTimeout(this.tipT); this.tipT = setTimeout(() => $('tips').classList.add('gone'), 12000); }
+  reset() { this.radar.reset(); $('dmg').innerHTML = ''; this.pops = []; $('feed').innerHTML = ''; $('dirs').innerHTML = ''; this.dirs = []; $('banner').className = ''; this.last = {}; $('tips').classList.remove('gone'); clearTimeout(this.tipT); this.tipT = setTimeout(() => $('tips').classList.add('gone'), 12000); }
   kit(me) { const W = WEAPONS[me.weapon]; this.W = W; $('mag').textContent = '/ ' + W.mag; $('wname').textContent = W.label; $('skname').textContent = CLASSES[me.cls].skill; $('skveil').className = ''; }
   // メックに乗っている間の表示。体力の所に装甲、残弾の所に残り時間を出す
   ride(me) {
@@ -28,6 +29,12 @@ export class Hud {
     for (const d of this.dirs) { d.t -= dt; const a = Math.atan2(-(d.x - me.x), -(d.z - me.z)) - me.yaw; d.el.style.transform = `rotate(${-a}rad)`; d.el.style.opacity = Math.max(0, d.t); if (d.t <= 0) d.el.remove(); } this.dirs = this.dirs.filter(d => d.t > 0);
     $('dead').hidden = me.alive || sim.phase === 'end'; if (!me.alive) this.set('respawn', Math.max(1, Math.ceil(me.respawn)));
   }
+  // 与えたダメージ。続けて当てている間は、同じ数字に足していく
+  pop(e, at, v, head, dead) {
+    let p = this.pops.find(p => p.e === e && p.t > 0.35); if (!p) { if (this.pops.length > 7) this.pops.shift().el.remove(); p = { e, v: 0, el: document.createElement('b') }; $('dmg').append(p.el); this.pops.push(p); }
+    p.v += v; p.t = 0.95; p.x = at.x; p.y = at.y + 0.3; p.z = at.z; p.el.textContent = Math.round(p.v); p.el.className = dead ? 'dead' : head ? 'head' : '';
+  }
+  float(dt, project) { for (const p of this.pops) { p.t -= dt; const q = project(p.x, p.y + (0.95 - p.t) * 0.55, p.z); p.el.style.opacity = q ? Math.min(1, p.t * 3.5) : 0; if (q) p.el.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(30%,-50%) scale(${1 + Math.max(0, p.t - 0.83) * 2.6})`; if (p.t <= 0) p.el.remove(); } this.pops = this.pops.filter(p => p.t > 0); }
   hit(head, dead) { this.hmT = dead ? 0.34 : 0.17; $('hm').className = dead ? 'dead' : head ? 'head' : ''; }
   from(x, z) { const el = document.createElement('i'); $('dirs').append(el); this.dirs.push({ el, x, z, t: 1.1 }); if (this.dirs.length > 5) this.dirs.shift().el.remove(); }
   feed(a, e, head, me, kind) { const d = document.createElement('div'); d.className = a === me || e === me ? 'mine' : ''; d.innerHTML = `<b class="t${a.team}">${esc(a.name)}</b><svg viewBox="0 0 44 14"><path d="M2 4h22l2 2h15v2H27l-2 2h-7l-2 4h-4l1-4H7l-2 2H2z"/></svg>${kind === 'beam' ? '<em>サイコキャノン</em>' : kind === 'meteor' ? '<em>メテオ</em>' : kind === 'shell' ? '<em>メックキャノン</em>' : kind === 'punch' ? '<em>パンチ</em>' : head ? '<em>HEAD</em>' : ''}<b class="t${e.team}">${esc(e.name)}</b>`; $('feed').prepend(d); while ($('feed').children.length > 5) $('feed').lastChild.remove(); setTimeout(() => d.classList.add('out'), 4500); setTimeout(() => d.remove(), 5000); }
