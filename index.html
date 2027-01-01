@@ -20,6 +20,62 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@500;700;900&family=Rajdhani:wght@600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+<!-- 起動を速くする先読み。src/main.js からたどれる部品の全部（tests/preload.test.js で照合） -->
+<link rel="modulepreload" href="src/main.js">
+<link rel="modulepreload" href="vendor/three/three.module.min.js">
+<link rel="modulepreload" href="vendor/three/three.core.min.js">
+<link rel="modulepreload" href="src/config.js">
+<link rel="modulepreload" href="src/sim.js">
+<link rel="modulepreload" href="src/map-data.js">
+<link rel="modulepreload" href="src/physics.js">
+<link rel="modulepreload" href="src/nav.js">
+<link rel="modulepreload" href="src/bots.js">
+<link rel="modulepreload" href="src/range.js">
+<link rel="modulepreload" href="src/records.js">
+<link rel="modulepreload" href="src/rec-ui.js">
+<link rel="modulepreload" href="src/world.js">
+<link rel="modulepreload" href="vendor/three/addons/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="vendor/three/addons/geometries/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="src/textures.js">
+<link rel="modulepreload" href="src/ao.js">
+<link rel="modulepreload" href="src/stage-sea.js">
+<link rel="modulepreload" href="src/weapon.js">
+<link rel="modulepreload" href="src/mech.js">
+<link rel="modulepreload" href="src/suit.js">
+<link rel="modulepreload" href="src/suit-mat.js">
+<link rel="modulepreload" href="src/pose.js">
+<link rel="modulepreload" href="src/face.js">
+<link rel="modulepreload" href="src/protocol.js">
+<link rel="modulepreload" href="src/characters.js">
+<link rel="modulepreload" href="src/zone.js">
+<link rel="modulepreload" href="src/fx.js">
+<link rel="modulepreload" href="src/puffs.js">
+<link rel="modulepreload" href="src/audio.js">
+<link rel="modulepreload" href="src/sfx.js">
+<link rel="modulepreload" href="src/synth.js">
+<link rel="modulepreload" href="src/music.js">
+<link rel="modulepreload" href="src/score.js">
+<link rel="modulepreload" href="src/input.js">
+<link rel="modulepreload" href="src/assist.js">
+<link rel="modulepreload" href="src/hud.js">
+<link rel="modulepreload" href="src/radar.js">
+<link rel="modulepreload" href="src/kit.js">
+<link rel="modulepreload" href="src/post.js">
+<link rel="modulepreload" href="vendor/three/addons/postprocessing/EffectComposer.js">
+<link rel="modulepreload" href="vendor/three/addons/shaders/CopyShader.js">
+<link rel="modulepreload" href="vendor/three/addons/postprocessing/ShaderPass.js">
+<link rel="modulepreload" href="vendor/three/addons/postprocessing/Pass.js">
+<link rel="modulepreload" href="vendor/three/addons/postprocessing/MaskPass.js">
+<link rel="modulepreload" href="vendor/three/addons/postprocessing/RenderPass.js">
+<link rel="modulepreload" href="vendor/three/addons/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="vendor/three/addons/shaders/LuminosityHighPassShader.js">
+<link rel="modulepreload" href="vendor/three/addons/postprocessing/OutputPass.js">
+<link rel="modulepreload" href="vendor/three/addons/shaders/OutputShader.js">
+<link rel="modulepreload" href="src/pace.js">
+<link rel="modulepreload" href="src/showcase.js">
+<link rel="modulepreload" href="src/session.js">
+<link rel="modulepreload" href="src/remote.js">
+<link rel="modulepreload" href="src/net.js">
 </head>
 <body>
 <canvas id="cv"></canvas>

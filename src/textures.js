@@ -8,11 +8,17 @@ export function canvas(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h); return c;
 }
+// 画像の細かさ。軽い画質では縦横を半分にする。絵は元の大きさの座標のまま描ける
+let K = 1; const kept = new Map();
+export function texScale(k) { if (k === K) return false; K = k; for (const s of kept.values()) for (const n in s) s[n].dispose(); kept.clear(); return true; }
+const art = (w, h, draw) => canvas(w * K, h * K, g => { g.scale(K, K); draw(g, w, h); });
+// 同じ質感は、両方のステージと銃で使い回す
+const keep = (id, f) => () => { if (!kept.has(id)) kept.set(id, f()); return { ...kept.get(id) }; };
 export function tex(c, { srgb = false, repeat = true } = {}) {
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 8; return t;
+  t.anisotropy = K < 1 ? 2 : 8; return t;
 }
 const grey = v => `rgb(${v | 0},${v | 0},${v | 0})`;
 
@@ -43,70 +49,70 @@ function blotches(g, w, h, n, r0, r1, col) {
 function speckle(g, w, h, n, a) {
   for (let i = 0; i < n; i++) { g.fillStyle = rnd() < 0.5 ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a})`; g.fillRect(rnd(0, w), rnd(0, h), rnd(1, 2.5), rnd(1, 2.5)); }
 }
-const set = (col, hgt, rough, k) => ({ map: tex(col, { srgb: true }), normalMap: tex(normalFrom(hgt, k)), roughnessMap: tex(rough) });
+const set = (col, hgt, rough, k) => ({ map: tex(col, { srgb: true }), normalMap: tex(normalFrom(hgt, K < 1 ? k * 0.7 : k)), roughnessMap: tex(rough) });
 
 // コンクリートの打ち放しパネル（1枚=4m）
-export function concrete() {
+export const concrete = keep('concrete', () => {
   const S = 512, holes = [[64, 64], [192, 64], [64, 192], [192, 192]];
   const seams = (g, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.strokeRect(0, 0, S, S); g.beginPath(); g.moveTo(S / 2, 0); g.lineTo(S / 2, S); g.moveTo(0, S / 2); g.lineTo(S, S / 2); g.stroke(); };
   const each = f => { for (const [x, y] of holes) for (const a of [0, 256]) for (const b of [0, 256]) f(x + a, y + b); };
-  const col = canvas(S, S, g => {
+  const col = art(S, S, g => {
     g.fillStyle = '#85878d'; g.fillRect(0, 0, S, S);
     blotches(g, S, S, 40, 40, 150, 'rgba(40,44,56,0.16)'); blotches(g, S, S, 26, 30, 110, 'rgba(210,205,196,0.13)');
     for (let i = 0; i < 46; i++) { const x = rnd(0, S), l = rnd(60, 320), y = rnd() < 0.5 ? 0 : 256, gr = g.createLinearGradient(0, y, 0, y + l); gr.addColorStop(0, 'rgba(22,26,36,0.3)'); gr.addColorStop(1, 'rgba(22,26,36,0)'); g.fillStyle = gr; g.fillRect(x, y, rnd(2, 12), l); }
     speckle(g, S, S, 5000, 0.07); seams(g, 'rgba(18,20,28,0.85)', 4);
     each((x, y) => { g.fillStyle = 'rgba(20,22,30,0.7)'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); });
   });
-  const hgt = canvas(S, S, g => { g.fillStyle = grey(150); g.fillRect(0, 0, S, S); speckle(g, S, S, 9000, 0.06); seams(g, grey(30), 6); each((x, y) => { g.fillStyle = grey(40); g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }); });
-  const ro = canvas(S, S, g => { g.fillStyle = grey(185); g.fillRect(0, 0, S, S); blotches(g, S, S, 30, 40, 150, 'rgba(60,60,60,0.35)'); speckle(g, S, S, 3000, 0.08); });
+  const hgt = art(S, S, g => { g.fillStyle = grey(150); g.fillRect(0, 0, S, S); speckle(g, S, S, 9000, 0.06); seams(g, grey(30), 6); each((x, y) => { g.fillStyle = grey(40); g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }); });
+  const ro = art(S, S, g => { g.fillStyle = grey(185); g.fillRect(0, 0, S, S); blotches(g, S, S, 30, 40, 150, 'rgba(60,60,60,0.35)'); speckle(g, S, S, 3000, 0.08); });
   return set(col, hgt, ro, 2.2);
-}
+});
 
 // 塗装された金属板（1枚=2m）
-export function panel() {
+export const panel = keep('panel', () => {
   const S = 512;
   const lines = (g, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.strokeRect(0, 0, S, S); g.beginPath(); g.moveTo(0, 340); g.lineTo(S, 340); g.moveTo(300, 340); g.lineTo(300, S); g.moveTo(40, 60); g.lineTo(190, 60); g.lineTo(220, 90); g.lineTo(220, 300); g.stroke(); };
   const bolts = (g, c) => { g.fillStyle = c; for (const [x, y] of [[18, 18], [494, 18], [18, 322], [494, 322], [18, 358], [494, 358], [18, 494], [282, 494], [318, 494], [494, 494]]) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); } };
-  const col = canvas(S, S, g => {
+  const col = art(S, S, g => {
     g.fillStyle = '#c4c8d0'; g.fillRect(0, 0, S, S); blotches(g, S, S, 20, 60, 180, 'rgba(60,66,84,0.14)');
     for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(${rnd() < 0.5 ? '30,34,44' : '240,244,255'},${rnd(0.05, 0.2)})`; g.lineWidth = rnd(0.5, 1.6); const x = rnd(0, S), y = rnd(0, S); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd(-60, 60), y + rnd(-18, 18)); g.stroke(); }
     for (let i = 0; i < 60; i++) { const gr = rnd(4, 20), x = rnd(0, S), y = rnd() < 0.5 ? 340 : 0; g.fillStyle = 'rgba(52,40,34,0.28)'; g.fillRect(x, y, gr, rnd(2, 8)); }
     lines(g, 'rgba(20,24,34,0.8)', 3); bolts(g, 'rgba(50,55,66,0.9)');
   });
-  const hgt = canvas(S, S, g => { g.fillStyle = grey(140); g.fillRect(0, 0, S, S); lines(g, grey(30), 6); bolts(g, grey(220)); });
-  const ro = canvas(S, S, g => { g.fillStyle = grey(115); g.fillRect(0, 0, S, S); blotches(g, S, S, 30, 30, 140, 'rgba(210,210,210,0.3)'); speckle(g, S, S, 2500, 0.1); });
+  const hgt = art(S, S, g => { g.fillStyle = grey(140); g.fillRect(0, 0, S, S); lines(g, grey(30), 6); bolts(g, grey(220)); });
+  const ro = art(S, S, g => { g.fillStyle = grey(115); g.fillRect(0, 0, S, S); blotches(g, S, S, 30, 30, 140, 'rgba(210,210,210,0.3)'); speckle(g, S, S, 2500, 0.1); });
   return set(col, hgt, ro, 2.6);
-}
+});
 
 // 波板（コンテナ。1枚=2m）
-export function corrugated() {
+export const corrugated = keep('corrugated', () => {
   const S = 512, N = 8;
   const wave = x => { const p = (x / S * N) % 1; return p < 0.35 ? 1 : p < 0.5 ? 1 - (p - 0.35) / 0.15 : p < 0.85 ? 0 : (p - 0.85) / 0.15; };
-  const hgt = canvas(S, S, g => { for (let x = 0; x < S; x++) { g.fillStyle = grey(70 + wave(x) * 130); g.fillRect(x, 0, 1, S); } });
-  const col = canvas(S, S, g => {
+  const hgt = art(S, S, g => { for (let x = 0; x < S; x++) { g.fillStyle = grey(70 + wave(x) * 130); g.fillRect(x, 0, 1, S); } });
+  const col = art(S, S, g => {
     for (let x = 0; x < S; x++) { g.fillStyle = grey(165 + wave(x) * 45); g.fillRect(x, 0, 1, S); }
     blotches(g, S, S, 24, 20, 120, 'rgba(70,46,34,0.22)'); speckle(g, S, S, 2600, 0.08);
     for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(64,36,24,0.3)'; const x = rnd(0, S), y = rnd(0, S); g.fillRect(x, y, rnd(1, 4), rnd(20, 120)); }
   });
-  const ro = canvas(S, S, g => { g.fillStyle = grey(130); g.fillRect(0, 0, S, S); blotches(g, S, S, 30, 20, 120, 'rgba(230,230,230,0.35)'); });
+  const ro = art(S, S, g => { g.fillStyle = grey(130); g.fillRect(0, 0, S, S); blotches(g, S, S, 30, 20, 120, 'rgba(230,230,230,0.35)'); });
   return set(col, hgt, ro, 5);
-}
+});
 
 // 石畳（1枚=4m）
 export function paving() {
   const S = 1024, n = 8, c = S / n, tiles = [];
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if ((x + y) % 2 === 0 || rnd() < 0.5) tiles.push([x, y]);
-  const col = canvas(S, S, g => {
+  const col = art(S, S, g => {
     g.fillStyle = '#4b505c'; g.fillRect(0, 0, S, S);
     for (const [x, y] of tiles) { g.fillStyle = `rgba(${rnd() < 0.5 ? '20,22,32' : '150,150,160'},${rnd(0.03, 0.16)})`; g.fillRect(x * c, y * c, c, c); }
     blotches(g, S, S, 40, 50, 200, 'rgba(14,16,24,0.2)'); speckle(g, S, S, 16000, 0.07);
     g.strokeStyle = 'rgba(10,11,16,0.9)'; g.lineWidth = 5; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * c, 0); g.lineTo(i * c, S); g.moveTo(0, i * c); g.lineTo(S, i * c); g.stroke(); }
   });
-  const hgt = canvas(S, S, g => {
+  const hgt = art(S, S, g => {
     g.fillStyle = grey(150); g.fillRect(0, 0, S, S); for (const [x, y] of tiles) { g.fillStyle = grey(rnd(138, 164)); g.fillRect(x * c, y * c, c, c); }
     speckle(g, S, S, 24000, 0.07); g.strokeStyle = grey(50); g.lineWidth = 8; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * c, 0); g.lineTo(i * c, S); g.moveTo(0, i * c); g.lineTo(S, i * c); g.stroke(); }
   });
-  const ro = canvas(S, S, g => { g.fillStyle = grey(150); g.fillRect(0, 0, S, S); blotches(g, S, S, 40, 50, 200, 'rgba(90,90,90,0.4)'); speckle(g, S, S, 8000, 0.08); });
+  const ro = art(S, S, g => { g.fillStyle = grey(150); g.fillRect(0, 0, S, S); blotches(g, S, S, 40, 50, 200, 'rgba(90,90,90,0.4)'); speckle(g, S, S, 8000, 0.08); });
   return set(col, hgt, ro, 2);
 }
 
@@ -116,14 +122,14 @@ export function facade(kind) {
   const warm = ['#ffcf8a', '#ffe2b0', '#ffb765', '#bfe6ff', '#8fd8ff', '#ffc2dc'];
   for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) wins.push({ x, y, on: rnd() < [0.42, 0.3, 0.55][kind], c: warm[Math.floor(rnd(0, warm.length))], b: rnd(0.25, 1), blind: rnd() < 0.5 ? rnd(0.15, 0.7) : 0, man: rnd() < 0.12 });
   const rect = w => kind === 1 ? [w.x * cw + 12, w.y * ch + 86, cw - 24, 96] : kind === 2 ? [w.x * cw + 5, w.y * ch + 20, cw - 10, ch - 40] : [w.x * cw + 30, w.y * ch + 56, cw - 60, 140];
-  const col = canvas(S, S, g => {
+  const col = art(S, S, g => {
     g.fillStyle = ['#575a68', '#45505c', '#33394a'][kind]; g.fillRect(0, 0, S, S);
     blotches(g, S, S, 30, 60, 220, 'rgba(12,14,24,0.24)'); speckle(g, S, S, 9000, 0.06);
     for (let y = 0; y < ny; y++) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, y * ch, S, 8); g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(0, y * ch + 8, S, 8); }
     for (const w of wins) { const [x, y, a, b] = rect(w); g.fillStyle = '#10131d'; g.fillRect(x - 6, y - 6, a + 12, b + 12); g.fillStyle = '#1b2233'; g.fillRect(x, y, a, b);
       if (kind === 0) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x - 10, y + b + 6, a + 20, 8); for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(16,18,28,0.35)'; g.fillRect(x + rnd(0, a), y + b + 14, rnd(2, 6), rnd(20, 50)); } } }
   });
-  const em = canvas(S, S, g => {
+  const em = art(S, S, g => {
     g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
     for (const w of wins) { if (!w.on) continue; const [x, y, a, b] = rect(w); g.globalAlpha = w.b;
       const gr = g.createLinearGradient(0, y, 0, y + b); gr.addColorStop(0, w.c); gr.addColorStop(1, '#3a2230'); g.fillStyle = gr; g.fillRect(x, y, a, b); g.globalAlpha = 1;
@@ -131,7 +137,7 @@ export function facade(kind) {
       if (w.man) { g.fillStyle = 'rgba(0,0,0,0.8)'; const mx = x + rnd(a * 0.25, a * 0.75); g.beginPath(); g.arc(mx, y + b - 62, 11, 0, 7); g.fill(); g.fillRect(mx - 17, y + b - 50, 34, 50); }
       g.fillStyle = '#05060a'; g.fillRect(x + a / 2 - 3, y, 6, b); }
   });
-  const ro = canvas(S, S, g => { g.fillStyle = grey(200); g.fillRect(0, 0, S, S); for (const w of wins) { const [x, y, a, b] = rect(w); g.fillStyle = grey(40); g.fillRect(x, y, a, b); } });
+  const ro = art(S, S, g => { g.fillStyle = grey(200); g.fillRect(0, 0, S, S); for (const w of wins) { const [x, y, a, b] = rect(w); g.fillStyle = grey(40); g.fillRect(x, y, a, b); } });
   return { map: tex(col, { srgb: true }), emissiveMap: tex(em, { srgb: true }), roughnessMap: tex(ro) };
 }
 
@@ -139,7 +145,7 @@ export function facade(kind) {
 export const SIGNS = {};
 export function signAtlas() {
   const S = 2048, F = '"Hiragino Sans","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",sans-serif';
-  const c = canvas(S, S, g => {
+  const c = art(S, S, g => {
     g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.textAlign = 'center'; g.textBaseline = 'middle';
     const reg = (id, x, y, w, h) => { SIGNS[id] = { u0: (x + 2) / S, v0: 1 - (y + h - 2) / S, u1: (x + w - 2) / S, v1: 1 - (y + 2) / S, a: w / h }; };
     const fit = (t, max, px, wt = 900) => { do { g.font = `${wt} ${px}px ${F}`; px -= 2; } while (g.measureText(t).width > max && px > 8); };
@@ -170,17 +176,17 @@ export function deck() {
   const S = 1024, n = 4, c = S / n;
   const seams = (g, col, w) => { g.strokeStyle = col; g.lineWidth = w; for (let i = 0; i < n; i++) { g.beginPath(); g.moveTo(i * c, 0); g.lineTo(i * c, S); g.stroke(); for (let j = 0; j < 2; j++) { const y = ((j * 2 + (i % 2)) * c) % S; g.beginPath(); g.moveTo(i * c, y); g.lineTo((i + 1) * c, y); g.stroke(); } } };
   const grip = (g, a, b) => { for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { g.fillStyle = (x + y) % 2 ? a : b; g.save(); g.translate(x * 16 + 8, y * 16 + 8); g.rotate((x + y) % 2 ? 0.785 : -0.785); g.fillRect(-5, -1.3, 10, 2.6); g.restore(); } };
-  const col = canvas(S, S, g => {
+  const col = art(S, S, g => {
     g.fillStyle = '#a9b2b8'; g.fillRect(0, 0, S, S); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '70,84,96' : '235,240,240'},${rnd(0.03, 0.13)})`; g.fillRect(i * c, j * c, c, c); }
     grip(g, 'rgba(60,70,80,.13)', 'rgba(255,255,255,.1)'); blotches(g, S, S, 30, 40, 170, 'rgba(64,74,82,0.15)'); blotches(g, S, S, 12, 20, 70, 'rgba(126,84,52,0.14)'); speckle(g, S, S, 12000, 0.05);
     for (let i = 0; i < 70; i++) { g.strokeStyle = `rgba(40,46,54,${rnd(0.05, 0.2)})`; g.lineWidth = rnd(1, 4); const x = rnd(0, S), y = rnd(0, S); g.beginPath(); g.arc(x, y, rnd(40, 200), rnd(0, 6), rnd(0, 6)); g.stroke(); }
     seams(g, 'rgba(44,52,62,.85)', 5);
   });
-  const hgt = canvas(S, S, g => { g.fillStyle = grey(140); g.fillRect(0, 0, S, S); grip(g, grey(178), grey(178)); seams(g, grey(20), 8); });
-  const ro = canvas(S, S, g => { g.fillStyle = grey(165); g.fillRect(0, 0, S, S); blotches(g, S, S, 30, 40, 150, 'rgba(90,90,90,0.35)'); speckle(g, S, S, 6000, 0.08); });
+  const hgt = art(S, S, g => { g.fillStyle = grey(140); g.fillRect(0, 0, S, S); grip(g, grey(178), grey(178)); seams(g, grey(20), 8); });
+  const ro = art(S, S, g => { g.fillStyle = grey(165); g.fillRect(0, 0, S, S); blotches(g, S, S, 30, 40, 150, 'rgba(90,90,90,0.35)'); speckle(g, S, S, 6000, 0.08); });
   return set(col, hgt, ro, 1.3);
 }
-// 海上基地の表示板と床の文字。夜の看板と違い、日光を受けて見える
+// 海上基地の表示板と床の文字。夜の看板と違い、日光を受けて見える。すぐ近くで読むので、いつも細かく描く
 export function seaSigns() {
   const S = 1024, F = '"Hiragino Sans","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",sans-serif';
   return tex(canvas(S, S, g => {

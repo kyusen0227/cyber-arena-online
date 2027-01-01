@@ -47,7 +47,7 @@ export class Physics {
         const lo = a === 0 ? b.x0 : a === 1 ? b.y0 : b.z0, hi = a === 0 ? b.x1 : a === 1 ? b.y1 : b.z1;
         if (Math.abs(dd) < 1e-9) { if (oo < lo || oo > hi) { miss = true; break; } continue; }
         let n = (lo - oo) / dd, f = (hi - oo) / dd, s = -1;
-        if (n > f) { [n, f] = [f, n]; s = 1; }
+        if (n > f) { const q = n; n = f; f = q; s = 1; }
         if (n > t0) { t0 = n; ax = a; sg = s; }
         if (f < t1) t1 = f;
         if (t0 > t1) { miss = true; break; }

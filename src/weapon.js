@@ -1,6 +1,7 @@
 // 4種類の銃の形と、自分視点での構え・反動・リロードの動き
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Bag } from './world.js';
 import { canvas, tex, flashTex, panel } from './textures.js';
 import { MechView } from './mech.js';
@@ -89,6 +90,31 @@ export function buildGun(type = 'rifle', team) {
   const mag = mesh(M); mag.position.y = -0.03; G.add(mag);
   const K = new Bag(); K.add('steel', box(0.012, 0.018, 0.06), 0.027, 0.069, -0.16); K.add('steel', box(0.022, 0.01, 0.012), 0.04, 0.069, -0.14); const bolt = mesh(K); G.add(bolt);
   return { group: G, mag, bolt, stock, left: K0.left, muzzle: new THREE.Vector3(0, 0.05, -K0.tip), eject: new THREE.Vector3(0.035, 0.07, -0.16) };
+}
+
+// 遠くから見る銃。同じ形のまま、本体と弾倉の2つにまとめる。aMat=[粗さ, 金属らしさ, 発光]。同じ銃と色なら形を使い回す
+const SLIM = {}; let slimMat;
+function slimMaterial() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMat;varying vec3 vMt;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvMt=aMat;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMt;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vMt.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMt.y;')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vColor.rgb*vMt.z;diffuseColor.rgb*=1.-step(.01,vMt.z);');
+  };
+  return m;
+}
+function slimGeo(root, skip) {
+  const list = [], c = new THREE.Color(); root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert();
+  root.traverse(o => {
+    if (!o.isMesh || o.material.transparent) return; for (let p = o; p; p = p.parent) if (p === skip) return;
+    const g = o.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)), m = o.material, n = g.attributes.position.count, glow = m.userData.glow, C = g.attributes.color, a = new Float32Array(n * 3); g.deleteAttribute('uv');
+    for (let i = 0; i < n; i++) { c.setRGB(C.getX(i), C.getY(i), C.getZ(i)); if (!glow) c.multiply(m.color); C.setXYZ(i, c.r, c.g, c.b); a.set(glow ? [1, 0, m.color.r] : [m.roughness * (m.roughnessMap ? 0.5 : 1), m.metalness, 0], i * 3); } g.setAttribute('aMat', new THREE.BufferAttribute(a, 3)); list.push(g);
+  });
+  return list.length ? mergeGeometries(list) : null;
+}
+export function buildSlimGun(type, team) {
+  const S = SLIM[type + team] ||= (() => { const r = buildGun(type, team), q = { body: slimGeo(r.group, r.mag), mag: slimGeo(r.mag), at: r.mag.position.clone(), r: { left: r.left, muzzle: r.muzzle, eject: r.eject } }; r.group.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); return q; })();
+  const G = new THREE.Group(), mk = g => { const m = new THREE.Mesh(g, slimMat ||= slimMaterial()); m.userData.keep = true; return m; }, mag = mk(S.mag); mag.position.copy(S.at); G.add(mk(S.body), mag); return { group: G, mag, ...S.r };
 }
 
 // 手袋をした手。指は関節ごとに角度を付ける

@@ -139,7 +139,7 @@ export class MechView {
 // 中央のオーバーコア。床の輪に入ると乗れる。遠くからは光の柱で見える
 export class CoreView {
   constructor(scene) {
-    const g = this.g = new THREE.Group(), glow = (k, op = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb454).multiplyScalar(k), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }); this.k = 0;
+    const g = this.g = new THREE.Group(), glow = (k, op = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb454).multiplyScalar(k), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false }); this.k = 0;
     const c = new THREE.CylinderGeometry(0.5, 0.9, 40, 24, 8, true); c.translate(0, 20, 0); const n = c.attributes.position, col = new Float32Array(n.count * 3); for (let i = 0; i < n.count; i++) col.fill((1 - n.getY(i) / 40) ** 2, i * 3, i * 3 + 3); const fade = new Float32Array(n.count * 4); for (let i = 0; i < n.count; i++) fade.set([1, 1, 1, col[i * 3]], i * 4); c.setAttribute('color', new THREE.BufferAttribute(fade, 4)); this.col = new THREE.Mesh(c, glow(0.9)); this.col.material.vertexColors = true;
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.955, 1, 64), glow(2.2)); this.fill = new THREE.Mesh(new THREE.RingGeometry(0.6, 1, 64, 1), glow(0.35)); for (const m of [this.ring, this.fill]) m.rotation.x = -HALF;
     const o = new THREE.OctahedronGeometry(0.2); o.scale(0.7, 1.5, 0.7); this.bits = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(o, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc069).multiplyScalar(2.4), fog: false, transparent: true })); g.add(m); return m; });

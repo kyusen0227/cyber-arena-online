@@ -4,7 +4,7 @@ import { TEAM, ZONE } from './config.js';
 const IDLE = new THREE.Color(0xb9b4d8), DARK = new THREE.Color(0x1f3f6e), BOTH = new THREE.Color(0xffb454), HIGH = 2.3;
 export class ZoneView {
   constructor(scene) {
-    const g = this.g = new THREE.Group(), mat = k => { const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }); m.userData.k = k; return m; };
+    const g = this.g = new THREE.Group(), mat = k => { const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false }); m.userData.k = k; return m; };
     const c = new THREE.CylinderGeometry(1, 1, 1, 72, 6, true); c.translate(0, 0.5, 0); const n = c.attributes.position, f = new Float32Array(n.count * 4); for (let i = 0; i < n.count; i++) f.set([1, 1, 1, (1 - n.getY(i)) ** 1.6], i * 4); c.setAttribute('color', new THREE.BufferAttribute(f, 4));
     this.wall = new THREE.Mesh(c, mat(0.6)); this.wall.material.vertexColors = true; this.ring = new THREE.Mesh(new THREE.RingGeometry(0.955, 1, 96), mat(1.5)); this.fill = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.965, 96), mat(0.4)); this.wave = new THREE.Mesh(new THREE.RingGeometry(0.98, 1, 72), mat(1.2)); for (const m of [this.ring, this.fill, this.wave]) m.rotation.x = -Math.PI / 2;
     this.parts = [this.wall, this.ring, this.fill, this.wave]; g.add(...this.parts); g.visible = false; scene.add(g); this.c = IDLE.clone(); this.k = 0;

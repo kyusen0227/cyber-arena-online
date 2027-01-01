@@ -19,6 +19,8 @@ import { ASSIST } from './assist.js';
 import { Hud } from './hud.js';
 import { Post, QUALITY } from './post.js';
 import { aoDetail } from './ao.js';
+import { texScale } from './textures.js';
+import { Pace } from './pace.js';
 import { FaceEditor } from './face.js';
 import { cleanFace } from './protocol.js';
 import { Showcase, SPOTS } from './showcase.js';
@@ -44,25 +46,28 @@ const step = (t, n) => new Promise(ok => { $('loadtxt').textContent = t; $('load
 let wrecks = [], timed = []; // 乗り捨てられた機体と、少し後に起こす演出
 let coreView, zoneView, renderer, scene, cam, world, vm, fx, post, input, hero, kview = 'cls', best = null, netTeam = 0;
 async function boot() {
-  await step('ステージを組み立てています', 0.15);
+  await step('ステージを組み立てています', 0.15); texScale(QUALITY[opt.quality].tex);
   renderer = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: opt.quality === 'low' && !COARSE, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(opt.fov, 1, 0.05, 700); cam.rotation.order = 'YXZ'; scene.add(cam);
   vm = new ViewModel(); fx = new Fx(scene); coreView = new CoreView(scene); zoneView = new ZoneView(scene); hero = new Showcase(scene, fx.light); post = new Post(renderer, scene, cam, vm); setStage(opt.stage); await step('装備を準備しています', 0.5); await step('キャラクターを準備しています', 0.7); await loadSuits(detail()); mechModel(detail());
   input = new Input($('cv'), opt, { onPause: () => state === 'play' && pause(), onTab: on => { if (state !== 'play') return; $('board').hidden = !on; if (on) $('board').innerHTML = hud.table(sim, me); } });
-  ui(weather); quality(); addEventListener('resize', size); await step('仕上げています', 0.9); newSim(false); frame(0.016); renderer.compile(vm.scene, vm.cam);
+  ui(weather); quality(true); addEventListener('resize', size); await step('仕上げています', 0.9); newSim(false); await post.warm(); frame(0.016);
   $('load').hidden = true; $('menu').hidden = false; last = performance.now(); requestAnimationFrame(loop);
 }
 const weather = () => { world.setRain(opt.rain); audio.rain = opt.rain && world.id === 'station'; };
-const refresh = () => scene.traverse(o => { if (o.material?.isMeshStandardMaterial) o.material.needsUpdate = true; });
-function quality() { const q = QUALITY[opt.quality]; world.quality(q); world.q = opt.quality; aoDetail(opt.quality !== 'low'); post.quality(q, innerWidth, innerHeight); refresh(); scale = 1; size(); }
+const refresh = () => scene.traverse(o => { if (o.material?.isMeshStandardMaterial || o.material?.isMeshLambertMaterial) o.material.needsUpdate = true; });
+function quality(first) {
+  const q = QUALITY[opt.quality]; if (texScale(q.tex)) { const id = world.id; for (const k in worlds) { worlds[k].drop(); delete worlds[k]; } world = null; setStage(id); } // 画像の細かさが変わったら、ステージを作り直す
+  fx.puffs.thin = q.simple; world.quality(q); world.q = opt.quality; aoDetail(opt.quality !== 'low'); post.quality(q, innerWidth, innerHeight); refresh(); if (first !== true) opt.scale = 1; pace.set(opt.scale); size();
+}
 // 一度作ったステージは残しておき、次からはすぐ切り替える
 const worlds = {};
 function setStage(id) {
   if (world?.id === id) return; world?.leave(); const w = world = worlds[id] ||= new (id === 'sea' ? SeaWorld : World)(renderer, scene, buildMap(id)); w.id = id; w.enter(); fx.puffs.U.amb.value.fromArray(w.look.air); vm.lightFrom(w); post.look(w.look); audio.stage(id); weather(); document.body.classList.toggle('bright', id === 'sea');
   if (w.q !== opt.quality) { w.quality(QUALITY[opt.quality]); w.q = opt.quality; refresh(); } if (w.refl.on) w.refl.size(innerWidth * dpr, innerHeight * dpr);
 }
-let scale = 1;
-function size() { const w = innerWidth, h = innerHeight; dpr = Math.min(devicePixelRatio, QUALITY[opt.quality].dpr) * scale; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(w, h, dpr); if (world.refl.on) world.refl.size(w * dpr, h * dpr); }
+const pace = new Pace();
+function size() { const w = innerWidth, h = innerHeight; dpr = Math.min(devicePixelRatio, QUALITY[opt.quality].dpr) * pace.scale; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(w, h, dpr); if (world.refl.on) world.refl.size(w * dpr, h * dpr); }
 
 const kitOf = a => a.cls + a.weapon, detail = () => opt.quality === 'low' ? 0 : 1, body = a => { const c = new Character(scene, a, a.team === (me ? me.team : 0), detail()); c.kit = kitOf(a); c.setFace(faceOf(a)); return c; };
 // その人の顔の画像。自分のものか、合言葉の部屋で届いたもの
@@ -177,11 +182,12 @@ function finishRange() {
   $('rtable').innerHTML = `<table><caption>武器ごとの自己ベスト（${DIFFICULTY[lv].label}）</caption><tbody>${Object.entries(WEAPONS).map(([k, W]) => `<tr class="${k === me.weapon ? 'me' : ''}"><td>${W.label}</td><td>${rec.range[`${k}-${lv}`] || 'まだなし'}</td></tr>`).join('')}</tbody></table>`; best = me; tag('rmvp', { top: TITLES[rec.title]?.label, title: me.name, sub: `${CLASSES[me.cls].label} / ${WEAPONS[me.weapon].label}` }, me.cls); reveal();
 }
 
-let last = 0, slow = 0, fast = 0, fpsA = 0, fpsN = 0;
+let last = 0, fpsA = 0, fpsN = 0;
 function loop(now) {
-  requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden) return;
+  requestAnimationFrame(loop); if (opt.quality === 'low' && now - last < 9.6) return; // 120Hz以上の画面では1コマおきに描き、熱で遅くなるのを防ぐ
+  const raw = (now - last) / 1000; last = now; if (document.hidden) return;
   fpsA += raw; fpsN++; if (fpsA > 0.5) { $('fps').textContent = opt.fps ? `${Math.round(fpsN / fpsA)} FPS` : ''; $('ping').textContent = net?.rtt != null && state !== 'menu' ? `${Math.round(net.rtt * 1000)} ms` : ''; const ms = fpsA / fpsN; fpsA = fpsN = 0; // 重いときは解像度を自動で下げる
-    if (state === 'play') { slow = ms > 1 / 48 ? slow + 1 : 0; fast = ms < 1 / 57 ? fast + 1 : 0; if (slow >= 4 && scale > 0.55) { scale = Math.max(0.55, scale - 0.15); slow = 0; size(); } else if (fast >= 20 && scale < 1) { scale = Math.min(1, scale + 0.1); fast = 0; size(); } } }
+    if (state === 'play' && pace.tick(ms)) { opt.scale = pace.scale; save(); size(); } }
   frame(Math.min(0.1, Math.max(0.001, raw))); // 大きさを変えると画面が消えるので、描くのは必ずそのあと
 }
 const tag = (id, d, cls) => { $(id).innerHTML = tagHtml(d); $(id).style.setProperty('--c', UNIFORM[cls]); };

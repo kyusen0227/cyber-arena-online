@@ -35,7 +35,7 @@ export class Fx {
   domeHit(d) { const q = this.domes.get(d); if (q) q.U.h.value = 1; }
   // 爆発: 閃光 → 火の玉 → 地面をはう煙 → 破片と焼け跡。ground=真下の床の高さ
   boom(at, r, color, ground = at.y - 0.8) {
-    const m = new THREE.Mesh(this.ringG, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })), b = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.dot ||= T.softDot(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })), F = this.puffs, R = (a, c) => a + Math.random() * (c - a);
+    const m = new THREE.Mesh(this.ringG, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending })), b = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.dot ||= T.softDot(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })), F = this.puffs, R = (a, c) => a + Math.random() * (c - a);
     m.position.set(at.x, ground + 0.06, at.z); b.position.set(at.x, at.y, at.z); this.scene.add(m, b); this.rings.push({ m, b, r, t: 0, c: new THREE.Color(color) });
     for (let i = 0; i < 15; i++) { const a = R(0, 6.283), u = R(-0.1, 1), h = R(1.5, 6) * r / 5; F.add({ x: at.x, y: Math.max(ground + 0.4, at.y), z: at.z }, { x: Math.cos(a) * h, y: u * h * 1.2 + 1.2, z: Math.sin(a) * h }, { size: R(1, 1.9) * r / 5, grow: 2.5, life: R(0.55, 1.15), op: 0.75, heat: R(0.9, 1.35), color: 0x4a444a, drag: 3.2, rise: 1.5 }); }
     for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283 + R(-0.2, 0.2), h = R(8, 11) * r / 5; F.add({ x: at.x, y: ground + 0.35, z: at.z }, { x: Math.cos(a) * h, y: R(0.1, 0.7), z: Math.sin(a) * h }, { size: 0.8, grow: 3.2, life: R(0.8, 1.5), op: 0.42, color: 0xb0a698, drag: 3, rise: 0.3 }); }
@@ -45,7 +45,7 @@ export class Fx {
   }
   // サイコキャノン: 毎フレーム呼ぶ。k<0 はためている間の光の玉
   beam(id, from, to, k, color) {
-    let q = this.beams.get(id); if (!q) { const mk = g => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.frustumCulled = false; this.scene.add(m); return m; }; q = { a: mk(this.beamG), b: mk(this.beamG), o: mk(this.ballG) }; this.beams.set(id, q); }
+    let q = this.beams.get(id); if (!q) { const mk = g => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending })); m.frustumCulled = false; this.scene.add(m); return m; }; q = { a: mk(this.beamG), b: mk(this.beamG), o: mk(this.ballG) }; this.beams.set(id, q); }
     q.live = true; const w = 1 + Math.sin(this.time * 70) * 0.08, L = v0.subVectors(to, from).length(); v0.divideScalar(L || 1); q.a.visible = q.b.visible = k >= 0;
     for (const m of [q.a, q.b]) { m.position.copy(from); m.quaternion.setFromUnitVectors(UP, v0); } const e = Math.max(0, k); q.a.scale.set(0.72 * e * w, 0.72 * e * w, L); q.b.scale.set(0.3 * e * w, 0.3 * e * w, L); q.a.material.color.set(color).multiplyScalar(0.3 * e); q.b.material.color.set(color).lerp(c0.set(0xffffff), 0.45).multiplyScalar(0.8 * e);
     q.o.position.copy(from); q.o.scale.setScalar((k < 0 ? -k * 0.07 : 0.06 * e) * w); q.o.material.color.set(color).lerp(c0.set(0xffffff), 0.3).multiplyScalar(1.3); if (Math.random() < 0.7) this.burst(from, null, 2, color, 2.5, 0.7, 0.2);

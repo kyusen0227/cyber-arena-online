@@ -24,6 +24,7 @@ export class Puffs {
   }
   // heat>0 で炎から始まる。grow=広がる倍率
   add(at, v, { size = 0.5, life = 0.7, op = 0.35, color = 0xa8a4b4, heat = 0, grow = 1.8, drag = 1.5, rise = 0 } = {}) {
+    if (this.thin && (this.skip = !this.skip)) return; if (this.thin) op = Math.min(0.9, op * 1.45); // 軽い画質では粒を半分にし、1粒を濃くする
     if (this.list.length >= N) this.list.shift(); this.list.push({ x: at.x, y: at.y, z: at.z, vx: v.x, vy: v.y, vz: v.z, t: 0, life: life * rnd(0.85, 1.15), size, op, heat, grow, drag, rise, rot: rnd(0, 6.28), spin: rnd(-0.5, 0.5), c: new THREE.Color(color) });
   }
   update(dt, cam) {

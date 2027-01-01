@@ -50,7 +50,7 @@ const FOG = new THREE.Color(0x2a2540);
 function skyMesh() {
   const m = new THREE.Mesh(new THREE.SphereGeometry(200, 32, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { t: { value: 0 } },
-    vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}', // いちばん奥に置く
     fragmentShader: `varying vec3 d;uniform float t;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -62,14 +62,22 @@ function skyMesh() {
         vec3 lit=mix(vec3(.10,.09,.20),vec3(.85,.38,.32),exp(-y*3.2)*(.45+.55*west));c=mix(c,lit,cl*.8*smoothstep(.02,.18,y));
         float st=step(.9975,h(floor(q.xz/(y+.3)*170.)))*smoothstep(.35,.8,y)*(1.-cl);c+=st*.7;
         gl_FragColor=vec4(c,1.);}` }));
-  m.frustumCulled = false; m.renderOrder = -10; return m;
+  m.frustumCulled = false; m.renderOrder = 10; return m; // 最後に描き、手前に何かある所は塗らない
 }
 
-// 濡れた地面。水たまりの部分だけ、上下反転して描いた景色を映す
-function floorMaterial(refl) {
-  const m = new THREE.MeshStandardMaterial({ ...T.paving(), roughness: 1, metalness: 0, envMapIntensity: 0.7 });
-  m.normalScale.set(0.8, 0.8);
-  const U = { tRefl: { value: refl.target.texture }, mRefl: { value: refl.matrix }, uOn: { value: 0 }, uT: { value: 0 }, uRain: { value: 0 } };
+// 水たまりの形を画像に焼く。下の puddle() と同じ式で、1ます=約25cm
+function puddleMap(w, d) {
+  const nx = 256, ny = Math.round(nx * d / w), o = new Uint8Array(nx * ny), fr = v => v - Math.floor(v);
+  const h = (x, y) => { x = fr(x * 0.1031); y = fr(y * 0.103); const k = x * (y + 33.33) + y * (x + 33.33); return fr((x + k + y + k) * (x + k)); };
+  const n = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, e = y - j; f = f * f * (3 - 2 * f); e = e * e * (3 - 2 * e); return (h(i, j) * (1 - f) + h(i + 1, j) * f) * (1 - e) + (h(i, j + 1) * (1 - f) + h(i + 1, j + 1) * f) * e; };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = ((i + 0.5) / nx - 0.5) * w, y = ((j + 0.5) / ny - 0.5) * d; o[j * nx + i] = Math.max(0, Math.min(255, (n(x * 0.16, y * 0.16) * 0.55 + n(x * 0.42 + 9, y * 0.42 + 9) * 0.3 + n(x * 1.3 + 3, y * 1.3 + 3) * 0.15 - 0.4) * 1020)); }
+  const t = new THREE.DataTexture(o, nx, ny, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t;
+}
+// 濡れた地面。水たまりの部分だけ、上下反転して描いた景色を映す。lite=軽い画質用。凹凸と映り込みを省き、水たまりは焼いた画像を読む
+function floorMaterial(refl, lite) {
+  const m = new THREE.MeshStandardMaterial({ ...(lite ? { map: lite.map, roughnessMap: lite.roughnessMap } : T.paving()), roughness: 1, metalness: 0, envMapIntensity: 0.7 });
+  m.normalScale.set(0.8, 0.8); if (lite) m.defines.LITE = '';
+  const U = lite ? { ...lite.userData.U, tPud: { value: puddleMap(lite.w, lite.d) }, uPud: { value: new THREE.Vector2(1 / lite.w, 1 / lite.d) } } : { tRefl: { value: refl.target.texture }, mRefl: { value: refl.matrix }, uOn: { value: 0 }, uT: { value: 0 }, uRain: { value: 0 } };
   m.userData.U = U;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
@@ -79,16 +87,22 @@ function floorMaterial(refl) {
       uniform sampler2D tRefl;uniform float uOn,uT,uRain;varying vec4 vRefl;varying vec3 vW;
       float fh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
       float fn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fh(i),fh(i+vec2(1,0)),f.x),mix(fh(i+vec2(0,1)),fh(i+vec2(1,1)),f.x),f.y);}
+      #ifdef LITE
+      uniform sampler2D tPud;uniform vec2 uPud;float puddle(vec2 p){return smoothstep(.28,.8,texture2D(tPud,p*uPud+.5).r);}
+      #else
       float puddle(vec2 p){float v=fn(p*.16)*.55+fn(p*.42+9.)*.3+fn(p*1.3+3.)*.15;return smoothstep(.47,.60,v);}
+      #endif
       vec2 ripple(vec2 p){vec2 r=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(1.1+float(k)*.7)+float(k)*17.;vec2 i=floor(q);float o=fh(i+float(k)*3.);float ph=fract(uT*.55+o);vec2 c=vec2(fh(i+5.),fh(i+11.))*.5+.25;vec2 v=fract(q)-c;float l=length(v);r+=v/max(l,.001)*sin((l-ph*.45)*58.)*smoothstep(.07,.0,abs(l-ph*.45))*(1.-ph);}return r;}
       float gPud;vec2 gRip;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\ngPud=puddle(vW.xz);gRip=uRain>.5?ripple(vW.xz):vec2(0.);roughnessFactor=mix(roughnessFactor*.72,.07,gPud);diffuseColor.rgb*=mix(.85,.42,gPud);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec3 flatN=normalize((viewMatrix*vec4(gRip.x*.16,1.,gRip.y*.16,0.)).xyz);normal=normalize(mix(normal,flatN,gPud));')
       .replace('#include <opaque_fragment>', `
+      #ifndef LITE
       if(uOn>.5){vec3 wn=inverseTransformDirection(normal,viewMatrix);vec2 uv=vRefl.xy/vRefl.w+wn.xz*mix(.045,.05,gPud);
         float b=mix(.011,.0012,gPud);vec3 r=vec3(0.);for(int i=-2;i<=2;i++)r+=texture2D(tRefl,clamp(uv+vec2(float(i)*.35,float(i))*b,.002,.998)).rgb;r/=5.;
         float f=.03+.97*pow(1.-clamp(dot(normalize(cameraPosition-vW),vec3(0,1,0)),0.,1.),4.);
         outgoingLight+=min(r,vec3(6.))*mix(.10+f*.35,.16+f*.75,gPud);}
+      #endif
       #include <opaque_fragment>`);
   };
   return m;
@@ -113,18 +127,32 @@ class Reflection {
 }
 
 const SURFACE = ['concrete', 'panel', 'corr', 'floor', 'f0', 'f1', 'f2'], METAL = new Set(['core', 'rail', 'crate', 'crateS', 'car', 'vending', 'container', 'containerZ', 'tower', 'cover', 'hwall', 'sill', 'roof', 'lowwall', 'desk', 'ac', 'bridge', 'tank', 'solar', 'boat', 'pad']);
+// 軽い画質で、計算の軽い材質に替えるもの。つやの強い金属や塗装は元のまま
+const MATTE = ['concrete', 'panel', 'corr', 'dark', 'plant', 'cloth', 'f0', 'f1', 'f2'], bumpOf = k => k === 'corr' || k === 'panel' ? 0.2 : 1;
+function matte(k, m) {
+  const l = new THREE.MeshLambertMaterial({ color: m.color.clone().multiplyScalar(1 - m.metalness * 0.3), map: m.map, normalMap: k === 'corr' ? m.normalMap : null, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity, vertexColors: true, side: m.side });
+  l.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=irradiance*.028;'); }; // 省いたつやの分を、まわりの明るさから少し足す
+  return withAO(l, SURFACE.includes(k), bumpOf(k));
+}
 export class World {
   // look = 画面の仕上げ（露出、光のにじみ、にじみ始める明るさ、手元の銃に当てる光）
   constructor(renderer, scene, map) {
     this.scene = scene; this.group = new THREE.Group(); this.bounds = map.bounds; this.anim = []; this.bag = new Bag(); this.boxes = 0; this.list = map.solids; this.ao = aoTexture(bakeAO(map.solids, map.bounds));
-    this.build(renderer, map.solids); for (const k in this.mats) { const m = this.mats[k]; if (m.isMeshStandardMaterial && !m.transparent) withAO(m, SURFACE.includes(k), k === 'corr' || k === 'panel' ? 0.2 : 1); }
+    this.build(renderer, map.solids); for (const k in this.mats) { const m = this.mats[k]; if (m.isMeshStandardMaterial && !m.transparent) withAO(m, SURFACE.includes(k), bumpOf(k)); }
   }
   // 表示を切り替える。明かりも空も group に入れてあるので、外せば元のステージに影響しない
   enter() { const s = this.scene; useAO(this.ao, this.look.grime); s.add(this.group); s.fog = this.fog; s.environment = this.envMap; s.environmentIntensity = this.look.env; }
   // 弾の当たった所の材質。火花か粉じんかを決める
   kindAt(p) { const b = this.list.find(b => !b.air && p.x > b.x0 - 0.04 && p.x < b.x1 + 0.04 && p.y > b.y0 - 0.04 && p.y < b.y1 + 0.04 && p.z > b.z0 - 0.04 && p.z < b.z1 + 0.04); return b && METAL.has(b.k) || !b && this.look.steel ? 'metal' : 'stone'; }
   leave() { this.scene.remove(this.group); }
-  setEnv(renderer, s) { const pm = new THREE.PMREMGenerator(renderer); this.envMap = pm.fromScene(s, 0.02, 0.1, 300).texture; pm.dispose(); }
+  drop() { this.leave(); const mats = new Set([...Object.values(this.mats), ...Object.values(this.low || {})]); this.group.traverse(o => { o.geometry?.dispose(); if (o.material) mats.add(o.material); }); for (const m of mats) { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.userData.U?.tPud?.value.dispose(); m.dispose(); } this.ao.t.dispose(); this.envRT.dispose(); this.sun.dispose(); this.refl.target?.dispose(); }
+  // 軽い画質の間だけ、材質を軽いものに替える
+  simple(on) {
+    if (!!this.lite === on) return; this.lite = on; const M = this.mats, L = this.low ||= Object.fromEntries(MATTE.filter(k => M[k]).map(k => [k, matte(k, M[k])])), swap = new Map(); if (on && M.floor.userData.U && !L.floor) L.floor = this.liteFloor();
+    for (const k in L) swap.set(on ? M[k] : L[k], on ? L[k] : M[k]); this.group.traverse(o => { if (o.isMesh && swap.has(o.material)) o.material = swap.get(o.material); });
+  }
+  liteFloor() { const m = this.mats.floor, w = this.bounds.x * 2 + 8, d = this.bounds.z * 2 + 8; return withAO(floorMaterial(this.refl, { map: m.map, roughnessMap: m.roughnessMap, userData: m.userData, w, d }), true, 1); }
+  setEnv(renderer, s) { const pm = new THREE.PMREMGenerator(renderer); this.envRT = pm.fromScene(s, 0.02, 0.1, 300); this.envMap = this.envRT.texture; pm.dispose(); s.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
   build(renderer, solids) {
     const BOUNDS = this.bounds, bag = this.bag; this.look = { env: 1.25, exposure: 1.05, bloom: 0.42, threshold: 1, vig: 0.62, sun: 0xffc09a, sunK: 2.2, sky: 0xa8b4ff, ground: 0x5a4a58, skyK: 1.3, menu: [13, 11.6, 22], grime: 0x6a5648, air: [0.62, 0.55, 0.7] };
     this.fog = new THREE.FogExp2(FOG, 0.0085); this.sky = skyMesh(); this.group.add(this.sky); this.refl = new Reflection();
@@ -320,7 +348,7 @@ export class World {
       fragmentShader: 'varying vec3 w,n,v;uniform float t;void main(){float s=.55+.45*sin(w.y*70.-t*6.);float f=pow(1.-abs(dot(n,v)),1.6);float fl=.9+.1*sin(t*31.);gl_FragColor=vec4(vec3(.18,.85,1.3)*(s*.34+f*1.1)*fl,1.);}' });
     const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.34, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 20 }), mat); m.geometry.translate(0, 0, -0.17); g.add(m);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.02, 6, 80), mat); ring.rotation.x = Math.PI / 2; ring.position.y = -0.1; g.add(ring);
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 0.6, 1.5, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0x1a6a90, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })); beam.position.y = -0.95; g.add(beam);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 0.6, 1.5, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0x1a6a90, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false })); beam.position.y = -0.95; g.add(beam);
     this.group.add(g); this.anim.push((t) => { mat.uniforms.t.value = t; m.rotation.y = t * 0.5; m.position.y = Math.sin(t * 1.1) * 0.09; });
   }
   rain() {
@@ -339,7 +367,7 @@ export class World {
   reflect(renderer, cam, extra = []) { this.refl.render(renderer, this.scene, cam, [this.floor, this.rainMesh, ...this.steams, ...extra]); }
   setRain(on) { this.rainMesh.visible = on; this.mats.floor.userData.U.uRain.value = on ? 1 : 0; }
   quality(q) {
-    this.sun.castShadow = q.shadows; this.refl.on = q.reflect; this.mats.floor.userData.U.uOn.value = q.reflect ? 1 : 0;
+    this.simple(q.simple); this.steams.forEach((s, i) => { s.visible = !q.simple || i % 5 % 2 === 0; }); this.sun.castShadow = q.shadows; this.refl.on = q.reflect; this.mats.floor.userData.U.uOn.value = q.reflect ? 1 : 0;
     if (!q.reflect) this.refl.size(8, 8);
   }
 }

@@ -72,8 +72,8 @@ export class Forge {
       const P = g.attributes.position, N = g.attributes.normal, M = MAT[o.m], bi = b => mir ? MIRROR[b] ?? (bones[b].mir ?? b) : b;
       for (let i = 0; i < g.index.count; i++) idx[k++] = g.index.getX(i) + v;
       for (let i = 0; i < P.count; i++, v++) {
-        p.fromBufferAttribute(P, i); pos.set([p.x, p.y, p.z], v * 3); nor.set([N.getX(i), N.getY(i), N.getZ(i)], v * 3); if (mir) p.x = -p.x;
-        c.set(o.c ?? 0xffffff); if (o.stripe && o.stripe(p)) c.set(o.c2); if (o.edge) c.lerp(EDGE, 0.1).multiplyScalar(1.2); if (o.dark) c.multiplyScalar(o.dark); col.set([c.r, c.g, c.b], v * 3); mat.set(M, v * 4);
+        p.fromBufferAttribute(P, i); pos[v * 3] = p.x; pos[v * 3 + 1] = p.y; pos[v * 3 + 2] = p.z; nor[v * 3] = N.getX(i); nor[v * 3 + 1] = N.getY(i); nor[v * 3 + 2] = N.getZ(i); if (mir) p.x = -p.x;
+        c.set(o.c ?? 0xffffff); if (o.stripe && o.stripe(p)) c.set(o.c2); if (o.edge) c.lerp(EDGE, 0.1).multiplyScalar(1.2); if (o.dark) c.multiplyScalar(o.dark); col[v * 3] = c.r; col[v * 3 + 1] = c.g; col[v * 3 + 2] = c.b; mat[v * 4] = M[0]; mat[v * 4 + 1] = M[1]; mat[v * 4 + 2] = M[2]; mat[v * 4 + 3] = M[3];
         const W = (o.w ? o.w(p) : [[o.b, 1]]).filter(q => q[1] > 0.001).sort((a, b) => b[1] - a[1]).slice(0, 4), s = W.reduce((a, q) => a + q[1], 0); W.forEach((q, j) => { si[v * 4 + j] = bi(q[0]); sw[v * 4 + j] = q[1] / s; });
         grp[v] = [3, 4, 5, 6, 7, 8].includes(si[v * 4]) ? 1 : 0;
       }
@@ -87,11 +87,14 @@ const EDGE = new THREE.Color(0xcfd3d8);
 // 部品の重なった奥を暗くする。3.2cm のます目に形を写し、面の外側がどれだけふさがれているかを数える
 function shade(pos, nor, col, mat, grp, idx, C = 0.032) {
   const O = C * 37.5, S = 76, H = 66, occ = [new Uint8Array(S * S * H), new Uint8Array(S * S * H)], at = (x, y, z) => { const i = Math.floor((x + O) / C), j = Math.floor((y + 0.06) / C), k = Math.floor((z + O) / C); return i < 0 || j < 0 || k < 0 || i >= S || k >= S || j >= H ? -1 : (j * S + k) * S + i; };
-  for (let t = 0; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3, g = occ[grp[idx[t]]]; if (mat[idx[t] * 4 + 2] > 0.5) continue; for (const [u, v] of [[0.33, 0.33], [0, 0], [1, 0], [0, 1], [0.5, 0], [0, 0.5], [0.5, 0.5]]) { const w = 1 - u - v, q = at(pos[a] * w + pos[b] * u + pos[c] * v, pos[a + 1] * w + pos[b + 1] * u + pos[c + 1] * v, pos[a + 2] * w + pos[b + 2] * u + pos[c + 2] * v); if (q >= 0) g[q] = 1; } }
-  const dirs = []; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) if (x || y || z) { const l = Math.hypot(x, y, z); dirs.push([x / l, y / l, z / l]); }
+  const TU = [0.33, 0, 1, 0, 0.5, 0, 0.5], TV = [0.33, 0, 0, 1, 0, 0.5, 0.5];
+  for (let t = 0; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3, g = occ[grp[idx[t]]]; if (mat[idx[t] * 4 + 2] > 0.5) continue; for (let e = 0; e < 7; e++) { const u = TU[e], v = TV[e], w = 1 - u - v, q = at(pos[a] * w + pos[b] * u + pos[c] * v, pos[a + 1] * w + pos[b + 1] * u + pos[c + 1] * v, pos[a + 2] * w + pos[b + 2] * u + pos[c + 2] * v); if (q >= 0) g[q] = 1; } }
+  // 26方向と、それぞれ3つの距離。起動の時間に響くので、平らな配列にして回す
+  const D = [], F = []; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) if (x || y || z) { const l = Math.hypot(x, y, z); D.push(x / l, y / l, z / l); for (const s of [1.9, 3, 4.6]) F.push(x / l * C * s, y / l * C * s, z / l * C * s); }
+  const dirs = new Float64Array(D), far = new Float64Array(F), G = [1, 0.75, 0.45];
   for (let i = 0; i < grp.length; i++) {
     if (mat[i * 4 + 2] > 0.5) continue; const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], a = nor[i * 3], b = nor[i * 3 + 1], c = nor[i * 3 + 2], g = occ[grp[i]]; let sum = 0, n = 0;
-    for (const d of dirs) { const k = d[0] * a + d[1] * b + d[2] * c; if (k < 0.35) continue; n += k; for (const s of [1.9, 3, 4.6]) { const q = at(x + d[0] * C * s, y + d[1] * C * s, z + d[2] * C * s); if (q >= 0 && g[q]) { sum += k * (s < 2 ? 1 : s < 4 ? 0.75 : 0.45); break; } } }
+    for (let d = 0; d < 78; d += 3) { const k = dirs[d] * a + dirs[d + 1] * b + dirs[d + 2] * c; if (k < 0.35) continue; n += k; for (let e = 0, f = d * 3; e < 3; e++, f += 3) { const q = at(x + far[f], y + far[f + 1], z + far[f + 2]); if (q >= 0 && g[q]) { sum += k * G[e]; break; } } }
     const ao = 1 - 0.78 * (n ? sum / n : 0); for (let k = 0; k < 3; k++) col[i * 3 + k] *= ao * ao * 0.35 + ao * 0.65;
   }
 }

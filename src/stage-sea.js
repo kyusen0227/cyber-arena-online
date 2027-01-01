@@ -16,7 +16,7 @@ const SKY = `float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);r
   vec3 air(vec3 q){float y=max(q.y,0.);return mix(mix(vec3(.50,.72,.84),vec3(.16,.42,.78),smoothstep(0.,.32,y)),vec3(.04,.18,.52),smoothstep(.25,1.,y));}`;
 function skyMesh() {
   const m = new THREE.Mesh(new THREE.SphereGeometry(200, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { t: { value: 0 }, sun: { value: SUN } },
-    vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}', // いちばん奥に置く
     fragmentShader: `varying vec3 d;uniform float t;uniform vec3 sun;${SKY}
       void main(){vec3 q=normalize(d),c=air(q);float s=max(dot(q,sun),0.);c+=vec3(1.,.86,.62)*(pow(s,9.)*.16+pow(s,90.)*.5);
         vec2 uv=q.xz/(max(q.y,0.)+.13)*.85+vec2(t*.006,0.);float a=fb(uv),b=fb(uv+sun.xz*.16);float k=smoothstep(.50,.74,a)*smoothstep(.015,.14,q.y);
@@ -25,7 +25,7 @@ function skyMesh() {
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }));
-  m.frustumCulled = false; m.renderOrder = -10; return m;
+  m.frustumCulled = false; m.renderOrder = 10; return m; // 最後に描き、手前に何かある所は塗らない
 }
 function seaMesh() {
   const g = new THREE.PlaneGeometry(1400, 1400); g.rotateX(-Math.PI / 2);
@@ -44,7 +44,7 @@ function seaMesh() {
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }));
-  m.position.y = SEA_Y; m.frustumCulled = false; return m;
+  m.position.y = SEA_Y; m.frustumCulled = false; m.renderOrder = 9; return m; // 甲板に隠れる所は塗らないよう、空の前に描く
 }
 
 export class SeaWorld extends World {
@@ -76,7 +76,7 @@ export class SeaWorld extends World {
     this.group.add(sun, sun.target, new THREE.HemisphereLight(0xbfe2ff, 0xb0aa98, 1.15));
   }
   setRain() {} reflect() {}
-  quality(q) { this.sun.castShadow = q.shadows; }
+  quality(q) { this.simple(q.simple); this.sun.castShadow = q.shadows; }
   update(t, cam) { this.sky.position.copy(cam.position); this.sky.material.uniforms.t.value = t; for (const f of this.anim) f(t, cam); }
 
   solid(b) {
