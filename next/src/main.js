@@ -92,9 +92,9 @@ function onEvent(k, e) {
     if (mine) { vm.fire(); vm.muzzleWorld(cam, tv); shake = Math.min(1, shake + 0.16); } else if (chars[e.a.id]) { chars[e.a.id].fire(); chars[e.a.id].muzzleWorld(tv); }
     for (const r of e.rays) fx.tracer(tv, r.to, TEAM[e.a.team].color); fx.flash(tv, mine ? 0.55 : 1); if (Math.random() < 0.35) fx.smoke(tv, { x: e.d.x, y: 0.4, z: e.d.z }, 0.22, 0.14);
     if (inPlay) audio.play('shot', mine ? null : e.o, mine, e.a.weapon);
-    e.rays.forEach((r, i) => { if (r.n) { fx.impact(r.to, r.n, i < 2, world.kindAt(r.to)); if (inPlay && !i && Math.random() < 0.5) audio.play('impact', r.to); } if (r.dome) { fx.domeHit(r.dome); fx.burst(r.to, null, 4, TEAM[r.dome.team].color, 4); if (inPlay && !i) audio.play('block', r.to); } });
+    e.rays.forEach((r, i) => { if (r.n) { fx.impact(r.to, r.n, i < 2, world.kindAt(r.to)); if (inPlay && !i && Math.random() < 0.6) audio.play('impact', r.to, false, world.kindAt(r.to)); } if (r.dome) { fx.domeHit(r.dome); fx.burst(r.to, null, 4, TEAM[r.dome.team].color, 4); if (inPlay && !i) audio.play('block', r.to); } });
     if (me?.alive && !mine && e.a.team !== me.team && inPlay) { // かすめた弾の音
-      tw.set(me.x - e.o.x, me.y + 1.5 - e.o.y, me.z - e.o.z); const t = tw.x * e.d.x + tw.y * e.d.y + tw.z * e.d.z; if (t > 2 && !hitMe) { const d = Math.hypot(tw.x - e.d.x * t, tw.y - e.d.y * t, tw.z - e.d.z * t); if (d < 1.6) { const o = audio.ctx && audio.out(null, 0.2); if (o) audio.ns(o, 'bandpass', 3600, 1100, 0.09, 0.9, 0, 2); } }
+      tw.set(me.x - e.o.x, me.y + 1.5 - e.o.y, me.z - e.o.z); const t = tw.x * e.d.x + tw.y * e.d.y + tw.z * e.d.z; if (t > 2 && !hitMe) { const d = Math.hypot(tw.x - e.d.x * t, tw.y - e.d.y * t, tw.z - e.d.z * t); if (d < 1.6) audio.play('whiz', { x: me.x - tw.x + e.d.x * t, y: me.y + 1.5, z: me.z - tw.z + e.d.z * t }); }
     }
   } else if (k === 'hit') {
     const big = e.e.mech > 0; chars[e.e.id]?.hurt(); if (big) { fx.burst(e.at, null, 12, 0xffc070, 8, 0.7, 0.4); if (inPlay) audio.play('mhit', e.e === me ? null : e.at); } else fx.burst(e.at, null, e.head ? 16 : 9, TEAM[e.e.team].color, e.head ? 7 : 5, 1, 0.3);
@@ -119,7 +119,7 @@ function onEvent(k, e) {
   else if (k === 'skillReady') { if (mine && inPlay) audio.play('ready'); }
   else if (k === 'count') { if (!me) return; if (e.n > 0) { hud.banner(String(e.n), `先に ${MATCH.target} 撃破したチームの勝ち`, 'count', 1100); audio.play('count'); } else { hud.banner('GO', '', 'count', 800); audio.play('go'); } }
   else if (k === 'end') { if (!me) { setTimeout(() => state === 'menu' && newSim(false), 1500); return; } finish(e.winner); }
-  else if (['step', 'jump', 'slide', 'reload'].includes(k) && inPlay) audio.play(k, mine ? null : e.a, mine);
+  else if (['step', 'jump', 'slide', 'reload'].includes(k) && inPlay) audio.play(k, mine ? null : e.a, mine, e.a.weapon);
 }
 // 近いほど強く揺らす
 const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches; // 「動きを減らす」設定の人には、地響きの揺れを出さない

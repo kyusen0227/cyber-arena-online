@@ -1,19 +1,6 @@
 // BGM。楽器の音を先に作っておき(Bank)、譜面(score.js)を少し先まで予約しながら鳴らす(Deck, Music)
+import { Kit, hz, Off, seeded, render } from './synth.js';
 import { SONGS, barNotes, stepSec, lengthOf, levelOf } from './score.js';
-const hz = m => 440 * 2 ** ((m - 69) / 12), Off = () => window.OfflineAudioContext || window.webkitOfflineAudioContext;
-const shape = k => { const a = new Float32Array(1025); for (let i = 0; i < 1025; i++) a[i] = Math.tanh((i / 512 - 1) * k) / Math.tanh(k); return a; };
-// 作りかけの音をつなぐ小さな道具
-class Kit {
-  constructor(c, noise) { this.c = c; this.o = c.destination; this.noise = noise; }
-  gain(v, to = this.o) { const g = this.c.createGain(); g.gain.value = v; g.connect(to); return g; }
-  env(to, a, d, v = 1, t = 0, sus = 0.0001) { const g = this.gain(0, to); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(Math.max(0.0001, sus * v), t + a + d); return g; }
-  osc(type, f, to, { det = 0, t = 0, to2, dt = 0.1, vib = 0 } = {}) { const o = this.c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (to2) o.frequency.exponentialRampToValueAtTime(to2, t + dt); o.detune.value = det; if (vib) { const l = this.c.createOscillator(), g = this.c.createGain(); l.frequency.value = 5.4; g.gain.setValueAtTime(0, 0); g.gain.setValueAtTime(0, 0.22); g.gain.linearRampToValueAtTime(vib, 0.6); l.connect(g); g.connect(o.detune); l.start(); } o.connect(to); o.start(t); return o; }
-  ns(to, t = 0) { const s = this.c.createBufferSource(); s.buffer = this.noise; s.loop = true; s.connect(to); s.start(t, t * 1.7 % 1); return s; }
-  fil(type, f, to = this.o, q = 0.7) { const l = this.c.createBiquadFilter(); l.type = type; l.frequency.value = f; l.Q.value = q; l.connect(to); return l; }
-  sweep(l, a, b, d, t = 0) { l.frequency.setValueAtTime(a, t); l.frequency.exponentialRampToValueAtTime(b, t + d); return l; }
-  drive(k, to = this.o) { const s = this.c.createWaveShaper(); s.curve = shape(k); s.oversample = '4x'; s.connect(to); return s; }
-  pan(p, to = this.o) { if (!this.c.createStereoPanner) return to; const n = this.c.createStereoPanner(); n.pan.value = p; n.connect(to); return n; }
-}
 const SWARM = [-19, -11, -5, 0, 6, 12, 18];
 // 楽器。[長さ(秒), 左右の数, 作る高さ(音程のない音は空), 作り方]
 const MAKE = {
@@ -40,8 +27,7 @@ const MIX = {
   kick: [0.47, 'drum', 0, 0, 0.3], snare: [0.67, 'drum', 0.1, 0, 0.3], clap: [1.28, 'drum', 0.14, 0, 0.3], hat: [1.13, 'drum', 0, 0, 0.1], open: [0.8, 'drum', 0.02, 0, 0.2], ride: [0.9, 'drum', 0, 0, 0.5], crash: [0.27, 'drum', 0.2, 0, 1], tom: [0.28, 'drum', 0.12, 0, 0.4], rise: [0.24, 'drum', 0.2, 0, 0.1],
   bass: [0.28, 'bass', 0, 0, 0.03], reese: [0.25, 'bass', 0, 0, 0.06], gtr: [0.42, 'bass', 0.05, 0, 0.05], saw: [0.48, 'syn', 0.16, 0.1, 0.12], pad: [0.2, 'syn', 0.3, 0, 0.5], pluck: [0.5, 'syn', 0.1, 0.28, 0.1], lead: [0.42, 'top', 0.18, 0.2, 0.14], bell: [0.36, 'top', 0.34, 0.25, 0.8],
 };
-const PAN = { hat: 0.18, open: -0.2 }, seeded = (c, sec) => { const b = c.createBuffer(1, Math.ceil(c.sampleRate * sec), c.sampleRate), d = b.getChannelData(0); let s = 20261; for (let i = 0; i < d.length; i++) { s = s * 16807 % 2147483647; d[i] = s / 1073741823.5 - 1; } return b; };
-const render = c => new Promise((ok, no) => { c.oncomplete = e => ok(e.renderedBuffer); const p = c.startRendering(); p?.catch?.(no); }); // 古いSafariは約束を返さない
+const PAN = { hat: 0.18, open: -0.2 };
 // 楽器を1つずつ作る。鳴らす直前ではなく、ここで重い計算を済ませる
 export async function makeBank(rate) {
   const C = Off(), noise = seeded(new C(1, 8, rate), 1.9), bank = {};

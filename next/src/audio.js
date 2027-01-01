@@ -1,16 +1,23 @@
-// 効果音と環境音をすべてその場で合成する
+// 効果音と環境音。よく鳴る音は sfx.js で作っておいたものを再生し、残りはその場で合成する
+import { makeSfx } from './sfx.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// 作っておいた音の大きさ。[自分, ほかの人, 残響(自分), 残響(ほかの人), 届く距離]
+export const LV = {
+  rifle: [0.5, 0.7, 0.16, 0.4, 80], scatter: [0.66, 0.85, 0.2, 0.45, 85], smg: [0.46, 0.62, 0.13, 0.36, 75], burst: [0.52, 0.7, 0.16, 0.42, 85], rl_rifle: [0.3, 0.3, 0.04, 0.1, 22], rl_scatter: [0.5, 0.4, 0.04, 0.1, 22], rl_smg: [0.3, 0.3, 0.04, 0.1, 22], rl_burst: [0.3, 0.3, 0.04, 0.1, 22],
+  pump: [0.26, 0.26, 0.05, 0.1, 24], dry: [0.3, 0.3, 0, 0, 20], hit: [0.62, 0.62, 0, 0, 0], head: [0.6, 0.6, 0.04, 0, 0], kill: [0.44, 0.44, 0.12, 0, 0], hurt: [0.6, 0.6, 0, 0, 0], die: [0.5, 0.5, 0.3, 0, 0], whiz: [0.4, 0.4, 0, 0.1, 0], stone: [0.5, 0.5, 0, 0.15, 34], metal: [0.42, 0.42, 0, 0.2, 38],
+  boom: [0.66, 0.85, 0.35, 0.5, 100], cannon: [0.66, 0.9, 0.3, 0.45, 100], punch: [0.75, 0.9, 0.2, 0.35, 75], mstep: [0.3, 0.6, 0.1, 0.25, 55], mland: [0.7, 0.85, 0.3, 0.4, 90], step: [0.12, 0.7, 0, 0.12, 30], land: [0.3, 0.42, 0, 0.12, 26],
+};
 export class Audio3 {
   constructor() { this.vol = 0.7; this.raining = false; this.place = 'station'; this.ctx = null; this.n = 0; }
   start() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.ctx = new C();
-    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6; comp.release.value = 0.14; this.master = c.createGain(); this.master.gain.value = this.vol; this.master.connect(comp); comp.connect(c.destination);
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6; comp.release.value = 0.14; this.master = c.createGain(); this.master.gain.value = this.vol; this.master.connect(comp); const lim = c.createDynamicsCompressor(); for (const [q, v] of [['threshold', -4], ['knee', 0], ['ratio', 20], ['attack', 0.001], ['release', 0.08]]) lim[q].value = v; comp.connect(lim); lim.connect(c.destination); // 爆発が重なっても割れないようにする
     const len = c.sampleRate * 2; this.noise = c.createBuffer(1, len, c.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     // ビルの谷間の残響
     const ir = c.createBuffer(2, c.sampleRate * 1.5, c.sampleRate); for (let k = 0; k < 2; k++) { const b = ir.getChannelData(k); for (let i = 0; i < b.length; i++) { const t = i / c.sampleRate; b[i] = (Math.random() * 2 - 1) * Math.exp(-t * 5.5) * (t < 0.012 ? 0 : 1) * (1 + (Math.abs(t - 0.11 - k * 0.02) < 0.006 ? 3 : 0)); } }
     this.verb = c.createConvolver(); this.verb.buffer = ir; const vg = c.createGain(); vg.gain.value = 0.5; this.vg = vg.gain; this.verb.connect(vg); vg.connect(this.master);
-    this.ambient();
+    this.ambient(); makeSfx(c.sampleRate).then(b => { this.bank = b; }, () => {}); // できるまでは、その場の合成で鳴らす
   }
   set volume(v) { this.vol = v; if (this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
   set rain(on) { this.raining = on; if (this.rainGain) this.rainGain.setTargetAtTime(on ? 0.35 : 0, this.ctx.currentTime, 0.3); }
@@ -32,8 +39,25 @@ export class Audio3 {
   }
   ns(o, type, f1, f2, dur, v, delay = 0, q = 0.7) { if (!o || this.n > 70) return; const c = this.ctx, t = c.currentTime + delay, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f2), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(f); f.connect(g); g.connect(o); this.n++; s.onended = () => this.n--; s.start(t, Math.random()); s.stop(t + dur + 0.02); }
   tn(o, type, f1, f2, dur, v, delay = 0) { if (!o || this.n > 70) return; const c = this.ctx, t = c.currentTime + delay, s = c.createOscillator(), g = c.createGain(); s.type = type; s.frequency.setValueAtTime(f1, t); s.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(g); g.connect(o); this.n++; s.onended = () => this.n--; s.start(t); s.stop(t + dur + 0.02); }
+  // 作っておいた音を鳴らす。続けて同じ音にならないように選ぶ
+  smp(id, at, me, { rate = 1, vol = 1, delay = 0 } = {}) {
+    const B = this.bank?.[id]; if (!B) return false; const L = LV[id.replace(/F$/, '')]; if (this.n > 70) return true; const o = this.out(at, L[me ? 0 : 1] * vol, L[me ? 2 : 3], L[4] || 45); if (!o) return true;
+    const s = this.ctx.createBufferSource(), last = (this.picked ||= {})[id]; let i = Math.floor(Math.random() * B.length); if (i === last) i = (i + 1) % B.length; this.picked[id] = i; s.buffer = B[i]; s.playbackRate.value = rate * (0.97 + Math.random() * 0.06); s.connect(o); this.n++; s.onended = () => { this.n--; }; s.start(this.ctx.currentTime + delay); if (me && id.startsWith('rl_')) this.rl = s; return true;
+  }
+  // 置きかえた音。作れていなければ false を返し、下の合成に任せる
+  baked(k, at, me, v) {
+    if (this.rl && me && (k === 'board' || k.startsWith('sk_')) || k === 'die') { try { this.rl?.stop(); } catch { /* もう鳴り終わっている */ } this.rl = null; } // 中断したリロードの音は止める
+    const S = (id, o) => this.smp(id, at, me, o);
+    switch (k) {
+      case 'shot': if (!S(me ? v : v + 'F')) return false; if (v === 'scatter' && me) S('pump', { delay: 0.3 }); return true;
+      case 'reload': return S('rl_' + v); case 'impact': return S(v === 'metal' ? 'metal' : 'stone');
+      case 'hit': case 'head': return S(k, { delay: 0.028 }); // 銃声の頭と重ならないよう、少しだけ遅らせる
+      case 'kill': return S(k, { delay: 0.04 });
+      case 'hurt': case 'die': case 'whiz': case 'boom': case 'cannon': case 'punch': case 'mstep': case 'mland': case 'step': case 'land': case 'dry': return S(k);
+    } return false;
+  }
   play(k, at, me, v) {
-    if (!this.ctx || this.ctx.state !== 'running') return; const r = 0.96 + Math.random() * 0.08; let o;
+    if (!this.ctx || this.ctx.state !== 'running') return; if (this.baked(k, at, me, v)) return; const r = 0.96 + Math.random() * 0.08; let o;
     switch (k) {
       case 'shot': o = this.out(at, me ? 0.62 : 0.9, me ? 0.22 : 0.45, 70);
         if (v === 'scatter') { this.ns(o, 'lowpass', 2600 * r, 160, 0.34, 1.25); this.ns(o, 'highpass', 2200, 1200, 0.05, 0.6); this.tn(o, 'sine', 150 * r, 34, 0.24, 1.3); if (me) { this.ns(o, 'bandpass', 1700, 1200, 0.05, 0.3, 0.3, 3); this.ns(o, 'bandpass', 2600, 1800, 0.05, 0.3, 0.42, 3); } break; }
@@ -63,6 +87,7 @@ export class Audio3 {
       case 'mend': o = this.out(at, 0.6, 0.4, 60); this.ns(o, 'bandpass', 4200, 900, 0.7, 0.8, 0, 0.8); this.tn(o, 'sawtooth', 160, 34, 0.8, 0.35); break;
       case 'mhit': o = this.out(at, 0.3, 0.2, 40); this.tn(o, 'triangle', 1250 * r, 620, 0.09, 0.5); this.ns(o, 'bandpass', 3400, 2000, 0.05, 0.5, 0, 3); break;
       case 'impact': o = this.out(at, 0.3, 0.2, 30); this.ns(o, 'bandpass', 2400 * r, 800, 0.06, 0.7); this.tn(o, 'triangle', 900 * r, 300, 0.05, 0.2); break;
+      case 'whiz': o = this.out(null, 0.2); this.ns(o, 'bandpass', 3600, 1100, 0.09, 0.9, 0, 2); break;
       case 'hit': o = this.out(null, 0.34); this.ns(o, 'bandpass', 3100, 2400, 0.03, 0.8, 0, 2); this.tn(o, 'triangle', 1150, 880, 0.05, 0.5); break;
       case 'head': o = this.out(null, 0.38); this.tn(o, 'triangle', 1750, 1650, 0.11, 0.6); this.tn(o, 'sine', 2620, 2600, 0.14, 0.3); this.ns(o, 'highpass', 5000, 4000, 0.03, 0.5); break;
       case 'kill': o = this.out(null, 0.42, 0.2); this.tn(o, 'sine', 110, 42, 0.22, 1); this.tn(o, 'triangle', 660, 660, 0.09, 0.35, 0.03); this.tn(o, 'triangle', 990, 990, 0.2, 0.35, 0.1); break;
