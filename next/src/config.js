@@ -1,5 +1,5 @@
 // ゲームの数値はすべてここに集約する
-export const VERSION = 'next-0.7';
+export const VERSION = 'next-0.8';
 
 export const MOVE = {
   walk: 7.2, sprint: 10, adsMul: 0.55, crouchMul: 0.5,
@@ -19,10 +19,10 @@ export const WEAPONS = {
 };
 
 export const CLASSES = {
-  tank: { label: 'タンク', hp: 130, speed: 0.92, skill: 'メテオロケット', desc: '体力130、少し遅い。跳び上がり、狙った場所へ突進して爆発する。' },
-  assassin: { label: 'アサシン', hp: 90, speed: 1.14, skill: 'シャドウダイブ', desc: '体力90、速い。4.5秒間、姿を消して速く動ける。撃つと解ける。' },
-  support: { label: 'サポート', hp: 100, speed: 1, skill: 'サンクチュアリ', desc: '体力100。外からの攻撃を防ぐドームを6.5秒張り、中の味方を回復する。' },
-  esper: { label: 'エスパー', hp: 100, speed: 1, skill: 'サイコキャノン', desc: '体力100。少しためて、壁も貫く太い光線を撃つ。' },
+  tank: { label: 'タンク', hp: 130, speed: 0.92, skill: 'メテオロケット', desc: '跳び上がり、狙った場所へ突進して爆発する。' },
+  assassin: { label: 'アサシン', hp: 90, speed: 1.14, skill: 'シャドウダイブ', desc: '4.5秒間、姿を消して速く動ける。撃つと解ける。' },
+  support: { label: 'サポート', hp: 100, speed: 1, skill: 'サンクチュアリ', desc: '外からの攻撃を防ぐドームを6.5秒張り、中の味方を回復する。' },
+  esper: { label: 'エスパー', hp: 100, speed: 1, skill: 'サイコキャノン', desc: '少しためて、壁も貫く太い光線を撃つ。' },
 };
 
 // 爆発と光線は味方に当たらない

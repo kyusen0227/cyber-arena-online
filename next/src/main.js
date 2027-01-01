@@ -11,6 +11,8 @@ import { Audio3 } from './audio.js';
 import { Input } from './input.js';
 import { Hud } from './hud.js';
 import { Post, QUALITY } from './post.js';
+import { Showcase, SPOTS } from './showcase.js';
+import { UNIFORM, clsStats, gunStats, mvp, tagHtml } from './kit.js';
 import { HostSession, GuestSession } from './session.js';
 import { PROTO } from './protocol.js';
 import { openRoom, joinRoom, scanRooms, normCode, netError, CODE_LEN } from './net.js';
@@ -26,12 +28,12 @@ let sim = null, me = null, chars = [], paused = true, state = 'menu', killer = n
 const hud = new Hud(), audio = new Audio3(); audio.vol = opt.vol;
 const step = (t, n) => new Promise(ok => { $('loadtxt').textContent = t; $('loadbar').style.transform = `scaleX(${n})`; setTimeout(ok, 30); });
 
-let renderer, scene, cam, world, vm, fx, post, input;
+let renderer, scene, cam, world, vm, fx, post, input, hero, kview = 'cls', best = null, netTeam = 0;
 async function boot() {
   await step('ステージを組み立てています', 0.15);
   renderer = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: opt.quality === 'low' && !COARSE, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(opt.fov, 1, 0.05, 700); cam.rotation.order = 'YXZ'; scene.add(cam);
-  vm = new ViewModel(); fx = new Fx(scene); post = new Post(renderer, scene, cam, vm); setStage(opt.stage); await step('装備を準備しています', 0.5); await step('キャラクターを準備しています', 0.7); await loadSuits(detail());
+  vm = new ViewModel(); fx = new Fx(scene); hero = new Showcase(scene, fx.light); post = new Post(renderer, scene, cam, vm); setStage(opt.stage); await step('装備を準備しています', 0.5); await step('キャラクターを準備しています', 0.7); await loadSuits(detail());
   input = new Input($('cv'), opt, { onPause: () => state === 'play' && pause(), onTab: on => { if (state !== 'play') return; $('board').hidden = !on; if (on) $('board').innerHTML = hud.table(sim, me); } });
   ui(weather); quality(); addEventListener('resize', size); await step('仕上げています', 0.9); newSim(false); frame(0.016); renderer.compile(vm.scene, vm.cam);
   $('load').hidden = true; $('menu').hidden = false; last = performance.now(); requestAnimationFrame(loop);
@@ -96,7 +98,7 @@ function onEvent(k, e) {
 }
 function finish(w) {
   state = 'result'; input.stop(); $('board').hidden = $('pause').hidden = true; const won = w === me.team; audio.play(won ? 'win' : 'lose'); $('rtitle').textContent = w < 0 ? '引き分け' : won ? '勝利' : '敗北'; $('result').dataset.w = w < 0 ? -1 : won ? 0 : 1; $('again').textContent = net ? 'ロビーに戻る' : 'もう一度'; $('again').hidden = !!net?.random; $('rnext').hidden = !net?.random; if (net?.random) nextMatch(); $('home').textContent = net ? '部屋を出る' : 'タイトルへ'; $('rscore').innerHTML = `<b class="t0">${sim.score[0]}</b><i>—</i><b class="t1">${sim.score[1]}</b>`;
-  $('rstats').innerHTML = [['撃破', me.kills], ['被撃破', me.deaths], ['命中率', (me.shots ? Math.round(me.hits / me.shots * 100) : 0) + '%'], ['ヘッドショット', me.heads], ['最大連続', me.best]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); $('rtable').innerHTML = hud.table(sim, me); setTimeout(() => { if (state === 'result') { $('result').hidden = false; hud.show(false); } }, 1100);
+  $('rstats').innerHTML = [['撃破', me.kills], ['被撃破', me.deaths], ['命中率', (me.shots ? Math.round(me.hits / me.shots * 100) : 0) + '%'], ['ヘッドショット', me.heads], ['最大連続', me.best]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); $('rtable').innerHTML = hud.table(sim, me); best = mvp(sim.actors); tag('rmvp', { top: '一番活躍した人', title: best.name + (best === me ? '（あなた）' : ''), sub: `${CLASSES[best.cls].label} / ${WEAPONS[best.weapon].label}`, note: `${best.kills}人を倒し、${best.deaths}回倒された` }, best.cls); setTimeout(() => { if (state === 'result') { $('result').hidden = false; $('result').scrollTop = 0; hud.show(false); hero.reveal(); } }, 1100);
 }
 
 let last = 0, slow = 0, fast = 0, fpsA = 0, fpsN = 0;
@@ -106,17 +108,24 @@ function loop(now) {
     if (state === 'play') { slow = ms > 1 / 48 ? slow + 1 : 0; fast = ms < 1 / 57 ? fast + 1 : 0; if (slow >= 4 && scale > 0.55) { scale = Math.max(0.55, scale - 0.15); slow = 0; size(); } else if (fast >= 20 && scale < 1) { scale = Math.min(1, scale + 0.1); fast = 0; size(); } } }
   frame(Math.min(0.1, Math.max(0.001, raw))); // 大きさを変えると画面が消えるので、描くのは必ずそのあと
 }
+const tag = (id, d, cls) => { $(id).innerHTML = tagHtml(d); $(id).style.setProperty('--c', UNIFORM[cls]); };
+// 主役を立たせる枠。装備、結果、タイトルの順に見て、どれも出ていなければ試合の視点に戻す
+const heroAt = () => $('kit').open ? 'kstand' : state === 'result' && !$('result').hidden ? 'rstand' : state === 'menu' ? 'stand' : '';
+function heroFrame(dt, id) {
+  const p = id === 'rstand' ? best : opt, r = $(id).getBoundingClientRect(); hero.set({ cls: p.cls, weapon: p.weapon, team: id === 'rstand' ? best.team : me ? me.team : netTeam, gun: id === 'kstand' && kview === 'wpn', world: world.id }); hero.update(dt, cam, { x: r.x, y: r.y, w: r.width, h: r.height }, innerWidth, innerHeight);
+}
 function frame(dt) {
-  let look = { dx: 0, dy: 0 };
+  let look = { dx: 0, dy: 0 }; const at = heroAt(); if (!at) hero.close(cam);
   if (state !== 'pause' || net) {
     time += dt; if (state === 'play' && me.alive) look = input.apply(me, dt); else if (input) input.dx = input.dy = 0;
     const n = Math.ceil(dt / (1 / 60)); if (sim.remote) sim.step(dt); else for (let i = 0; i < n; i++) sim.step(dt / n); net?.frame(dt);
-    for (const c of chars) { if (c) c.near = me?.alive ? Math.hypot(c.a.x - me.x, c.a.y - me.y, c.a.z - me.z) : 99; c?.update(dt); } camera(dt); skillFx(); fx.update(dt); hurt = Math.max(0, hurt - dt * 1.6); shake = Math.max(0, shake - dt * 5);
+    for (const c of chars) { if (c) c.near = me?.alive ? Math.hypot(c.a.x - me.x, c.a.y - me.y, c.a.z - me.z) : 99; c?.update(dt); } if (!at) camera(dt); skillFx(); fx.update(dt); hurt = Math.max(0, hurt - dt * 1.6); shake = Math.max(0, shake - dt * 5);
   }
-  world.update(time, cam); audio.listener(cam, cam.rotation.y);
-  const gun = !!me && me.alive && state !== 'menu'; if (gun && (state !== 'pause' || net)) vm.update(dt, me, look, cam, cam.aspect);
+  if (at) heroFrame(dt, at); world.update(time, cam); audio.listener(cam, cam.rotation.y);
+  const gun = !!me && me.alive && state !== 'menu' && !at; if (gun && (state !== 'pause' || net)) vm.update(dt, me, look, cam, cam.aspect);
   if (me && state !== 'menu') { const px = Math.tan(sim.spread(me)) / Math.tan(cam.fov * Math.PI / 360) * innerHeight / 2; hud.update(sim, me, dt, px, gun ? vm.ads : 0); tags(); }
-  cam.updateMatrixWorld(); if (world.refl.on) world.reflect(renderer, cam, [fx.sp]); post.render(gun, { t: time % 100, hurt, low: me?.alive && me.hp < 40 && state !== 'menu' ? 1 - me.hp / 40 : 0, ads: gun ? vm.ads : 0 });
+  const [hx, , hz] = SPOTS[world.id].at, off = at ? chars.filter(c => c?.g.visible && Math.hypot(c.a.x - hx, c.a.z - hz) < 9) : []; for (const c of off) c.g.visible = false; // 主役の前を人が横切らないようにする
+  cam.updateMatrixWorld(); if (world.refl.on) world.reflect(renderer, cam, [fx.sp]); post.render(gun, { t: time % 100, hurt: at ? 0 : hurt, low: !at && me?.alive && me.hp < 40 && state !== 'menu' ? 1 - me.hp / 40 : 0, ads: gun ? vm.ads : 0 }); for (const c of off) c.g.visible = true;
 }
 const sa = V(), sb = V();
 function skillFx() { // 光線とメテオの尾。試合の状態から毎フレーム描く
@@ -146,11 +155,19 @@ function tags() { // 味方の名前を頭上に出す
 }
 
 function ui() {
-  const kit = () => { // 装備の選択。試合中に変えたら次の復帰で切り替わる
-    for (const [id, map, key] of [['kcls', CLASSES, 'cls'], ['kwpn', WEAPONS, 'weapon']]) $(id).innerHTML = Object.entries(map).map(([k, v]) => `<label><input type="radio" name="${id}" value="${k}"${opt[key] === k ? ' checked' : ''}><span><b>${v.label}</b>${v.skill ? `<em>${v.skill}</em>` : ''}<small>${v.desc}</small></span></label>`).join('');
-    const show = () => { $('kitnow').textContent = `${CLASSES[opt.cls].label} / ${WEAPONS[opt.weapon].label}`; $('kitnote').hidden = state !== 'pause'; }; show(); $('kit').addEventListener('change', e => { opt[e.target.name === 'kcls' ? 'cls' : 'weapon'] = e.target.value; save(); const k = { cls: opt.cls, weapon: opt.weapon }; if (me && state === 'pause') me.next = k; net?.setKit(k); show(); });
-    for (const b of document.querySelectorAll('[data-open=kit]')) b.addEventListener('click', show);
-  }; kit();
+  // 装備の選択。試合中に変えたら次の復帰で切り替わる。選んだものを真ん中に出す
+  const radios = (id, map, on) => { $(id).innerHTML = Object.entries(map).map(([k, v]) => `<label><input type="radio" name="${id}" value="${k}"${on === k ? ' checked' : ''}><span>${v.label}</span></label>`).join(''); };
+  const show = () => {
+    const C = CLASSES[opt.cls], W = WEAPONS[opt.weapon]; tag('kitbtn', { title: C.label, sub: W.label, act: '装備を変える' }, opt.cls); tag('tcls', { title: C.label, rows: clsStats(opt.cls), head: C.skill, note: C.desc }, opt.cls); tag('twpn', { title: W.label, rows: gunStats(opt.weapon), note: W.desc }, opt.cls);
+    $('kitnote').hidden = state !== 'pause'; $('kit').dataset.view = kview; $('kstand').setAttribute('aria-label', `${kview === 'wpn' ? W.label : C.label}の姿。左右の矢印キーで回せます`); for (const i of $('kview').querySelectorAll('input')) i.checked = i.value === kview;
+  };
+  radios('kcls', CLASSES, opt.cls); radios('kwpn', WEAPONS, opt.weapon); radios('kview', { cls: { label: 'キャラクター' }, wpn: { label: '銃' } }, kview); show();
+  $('kit').addEventListener('change', e => { const n = e.target.name; if (n === 'kview') { kview = e.target.value; return show(); } kview = n === 'kcls' ? 'cls' : 'wpn'; opt[n === 'kcls' ? 'cls' : 'weapon'] = e.target.value; save(); const k = { cls: opt.cls, weapon: opt.weapon }; if (me && state === 'pause') me.next = k; net?.setKit(k); show(); });
+  for (const b of document.querySelectorAll('[data-open=kit]')) b.addEventListener('click', () => { kview = 'cls'; show(); document.body.classList.add('kitting'); }); $('kit').addEventListener('close', () => document.body.classList.remove('kitting'));
+  for (const id of ['stand', 'kstand', 'rstand']) { // なぞって回す
+    const el = $(id); let x = null; el.addEventListener('pointerdown', e => { x = e.clientX; el.setPointerCapture(e.pointerId); hero.grab(true); }); el.addEventListener('pointermove', e => { if (x === null) return; hero.spin((e.clientX - x) * 0.011); x = e.clientX; }); for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, () => { x = null; hero.grab(false); });
+    el.addEventListener('keydown', e => { const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (d) { e.preventDefault(); hero.spin(d * 0.12); } });
+  }
   const click = (id, f) => $(id).addEventListener('click', () => { audio.start(); audio.play('ui'); f(); }); click('play', startMatch); click('again', () => net ? lobby() : startMatch()); click('resume', resume); click('quit', toMenu); click('home', toMenu); for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => $(b.dataset.open).showModal()); for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => b.closest('dialog').close());
   const seg = (id, map, key, f) => { $(id).innerHTML = Object.entries(map).map(([k, v]) => `<label><input type="radio" name="${id}" value="${k}"${opt[key] === k ? ' checked' : ''}><span>${v.label}</span></label>`).join(''); $(id).addEventListener('change', e => { opt[key] = e.target.value; save(); f?.(); }); }; seg('diff', DIFFICULTY, 'difficulty'); seg('stage', STAGES, 'stage', () => { if (state === 'menu') newSim(false); }); seg('qual', QUALITY, 'quality', quality);
   const range = (id, key, show, f) => { const i = $(id), o = $(id + 'v'); i.value = opt[key]; o.textContent = show(opt[key]); i.addEventListener('input', () => { opt[key] = +i.value; o.textContent = show(opt[key]); save(); f?.(); }); }; range('sens', 'sens', v => v.toFixed(2)); range('fov', 'fov', v => v + '°'); range('vol', 'vol', v => Math.round(v * 100) + '%', () => { audio.volume = opt.vol; });
@@ -208,7 +225,7 @@ function news(i) { // 出入りを画面の隅に知らせる
   const now = new Map(i.members.map(m => [m.id, m.name])); if (names && state !== 'menu') { for (const [k, n] of now) if (!names.has(k) && k !== net.you) hud.note(`${n} が参加しました`); for (const [k, n] of names) if (!now.has(k)) hud.note(`${n} が抜けました`); } names = now;
 }
 function drawNet() {
-  const i = net?.info(), D = $('net'); D.classList.toggle('in', !!i && !i.random); if (i) news(i); $('netclose').textContent = net ? '部屋を出る' : '閉じる'; if (!i) return;
+  const i = net?.info(); netTeam = i?.members.find(q => q.id === net.you)?.team ?? 0; const D = $('net'); D.classList.toggle('in', !!i && !i.random); if (i) news(i); $('netclose').textContent = net ? '部屋を出る' : '閉じる'; if (!i) return;
   $('roomcode').textContent = i.code; const list = [0, 1].map(t => { const d = document.createElement('div'), h = document.createElement('h3'); h.className = 't' + t; h.textContent = TEAM[t].name; d.append(h); const m = i.members.filter(q => q.team === t); for (let n = 0; n < MATCH.perTeam; n++) { const p = document.createElement('p'), q = m[n], b = document.createElement('b'), s = document.createElement('small'); if (q) { b.textContent = q.name + (q.id === net.you ? '（あなた）' : ''); s.textContent = `${CLASSES[q.cls].label} / ${WEAPONS[q.weapon].label}${q.id === 0 ? '・ホスト' : ''}`; } else { p.className = 'cpu'; b.textContent = 'CPU'; } p.append(b, s); d.append(p); } return d; });
   $('teams').replaceChildren(...list); $('netstage').textContent = STAGES[i.stage].label; $('nextstage').hidden = !net.host; $('netdiff').textContent = DIFFICULTY[i.difficulty]?.label || ''; $('netstart').hidden = !net.host; $('netwait').hidden = net.host; $('netwait').textContent = i.playing ? '試合中です。まもなく入ります…' : 'ホストが始めるのを待っています'; $('swap').disabled = i.playing;
 }

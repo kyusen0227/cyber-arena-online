@@ -12,6 +12,13 @@ const RH = eul(Q(), Math.PI / 2 - 0.12, 0, 0); // 右手: 指先を前に向け�
 const LH = (() => { const X = V(0, 1, 0), Y = V(-0.72, -0.08, 0.68).normalize(), Z = V().crossVectors(X, Y).normalize(); X.crossVectors(Y, Z); return Q().setFromRotationMatrix(M4.makeBasis(X, Y, Z)); })(); // 左手: 手のひらを上へ
 const PALM = (() => { const X = V(0, 0, -1), Y = V(0.15, -1, 0).normalize(), Z = V().crossVectors(X, Y).normalize(); return Q().setFromRotationMatrix(M4.makeBasis(X, Y, Z)); })(); // 手のひらを前へ突き出す
 
+// 試合の外でのくつろいだ立ち姿。aim=銃の向き、at=銃床の位置(胸から)、left=左手の置き場所
+const REST = {
+  tank: { aim: eul(Q(), 1.2, -0.45, 0), at: V(0.25, -0.18, -0.2), blade: -0.12, left: 'hip' }, assassin: { aim: eul(Q(), -0.62, 0.95, 0.1), at: V(0.05, 0.24, -0.06), blade: -0.4, left: 'gun' },
+  support: { aim: eul(Q(), -1.05, 0.35, 0), at: V(0.2, 0.2, -0.05), blade: -0.12, left: 'ear' }, esper: { aim: eul(Q(), -1.2, 0.15, 0), at: V(0.25, 0.17, -0.02), blade: 0.05, left: 'up' },
+};
+const EAR = eul(Q(), Math.PI - 0.25, 0, 0.25), HIP = eul(Q(), 0.5, 0.9, 0.9);
+
 export function makeBones(list, root) { const J = []; for (const b of list) { const o = new THREE.Bone(); o.position.fromArray(b.pos); (b.parent < 0 ? root : J[b.parent]).add(o); J.push(o); } return J; }
 
 // 付け根 r から t まで、pole の側へ曲げて2本の骨を届かせる。fwd=1 はひざ、-1 はひじ
@@ -35,7 +42,7 @@ export class Pose {
     const sn = Math.sin(a.yaw), cs = Math.cos(a.yaw), f = clamp(-sn * a.vx - cs * a.vz, -40, 40), r = clamp(cs * a.vx - sn * a.vz, -40, 40), sp = Math.hypot(f, r), slide = a.slide > 0;
     const ax = (f - this.lf) / Math.max(dt, 0.008); this.lf = f; this.lr = r; to('push', clamp(ax * 0.006, -0.16, 0.16), 8); if (!Number.isFinite(this.push)) this.push = 0;
     to('run', Math.min(1, sp / 5), 11); to('sl', slide ? 1 : 0, 14); to('low', a.low && !slide ? 1 : 0, 13); to('air', a.air ? 1 : 0, 15); to('spr', a.sprinting ? 1 : 0, 9); to('pitch', clamp(a.pitch, -1.5, 1.5), 20); this.kick = Math.max(0, this.kick - dt * 9);
-    if (this.was && !a.air) this.land = 1; this.was = a.air; to('land', 0, 7); const beam = a.sk?.k === 'beam'; to('palm', beam ? 1 : 0, 13); to('rl', a.reload > 0 ? 1 : 0, 11); if (a.reload > 0) this.rp = clamp(1 - a.reload / (WEAPONS[a.weapon]?.reload || 1.9), 0, 1);
+    if (this.was && !a.air) this.land = 1; this.was = a.air; to('land', 0, 7); to('rest', a.rest ? 1 : 0, 9); const rs = this.rest, RS = REST[this.cls]; const beam = a.sk?.k === 'beam'; to('palm', beam ? 1 : 0, 13); to('rl', a.reload > 0 ? 1 : 0, 11); if (a.reload > 0) this.rp = clamp(1 - a.reload / (WEAPONS[a.weapon]?.reload || 1.9), 0, 1);
     const q = this.run * (1 - this.sl) * (1 - this.air), lo = this.low, sl = this.sl, air = this.air, back = f < -0.5 ? -1 : 1, heavy = this.heavy;
     // 歩幅と足の回転。速いほど、両足が浮いている時間が長くなる
     const duty = mix(0.6, 0.32, clamp(sp / 8, 0, 1)), rate = clamp(0.95 + sp * 0.175, 1, 2.9) * (1 - heavy * 0.06), half = Math.min(sp * duty / rate / 2, mix(0.4, 0.27, clamp(Math.abs(r) / (sp + 0.1), 0, 1))) * (1 - lo * 0.35); this.ph = (this.ph + dt * rate * (sp > 0.3 ? 1 : 0)) % 1;
@@ -43,9 +50,9 @@ export class Pose {
     to('legYaw', sp > 1 ? clamp(Math.atan2(-r * back, Math.abs(f) + 0.3), -0.95, 0.95) : 0, 10);
 
     // 胴。銃を構えるため左肩を前に出す
-    const blade = mix(-0.62, -0.38, this.spr) * (1 - this.palm * 0.35), hy = -0.28 * (1 - q) + this.legYaw * 0.75 + w * 0.1 * q * (1 - lo), lean = -(0.05 + 0.2 * q + 0.16 * this.spr * q + lo * 0.34 - sl * 0.5 - air * 0.02 + this.push * back);
+    const blade = mix(mix(-0.62, -0.38, this.spr) * (1 - this.palm * 0.35), RS.blade, rs), hy = mix(-0.28, RS.blade * 0.5, rs) * (1 - q) + this.legYaw * 0.75 + w * 0.1 * q * (1 - lo), lean = -(0.05 * (1 - rs) + 0.2 * q + 0.16 * this.spr * q + lo * 0.34 - sl * 0.5 - air * 0.02 + this.push * back);
     eul(this.qh, lean * 0.45 + sl * 0.12, hy, w * 0.035 * q - clamp(r * 0.006, -0.05, 0.05)); const cx = lean + this.pitch * 0.28 + this.kick * 0.035 + this.land * -0.16 + hit * 0.16; eul(this.qc, cx, blade - w * 0.07 * q, clamp(-r * 0.009, -0.08, 0.08) + hit * 0.05);
-    eul(q0, clamp(this.pitch * 0.8, -1, 1) - this.land * 0.08, 0, -0.05 * (1 - this.spr)); // 頭は狙う方を見る
+    eul(q0, clamp(this.pitch * 0.8, -1, 1) - this.land * 0.08, (a.look || 0) * rs, -0.05 * (1 - this.spr) * (1 - rs)); // 頭は狙う方を見る
     // 頭の高さを当たり判定に合わせ、そこから腰の位置を決める
     a0.set(0, 0.1, 0).applyQuaternion(this.qh).add(a1.set(0, 0.45, 0.005).applyQuaternion(this.qc)).add(a1.set(0, 0.13, 0).applyQuaternion(q0));
     const top = mix(mix(1.615 + w2 * 0.022 * q * (1 + heavy * 0.5) + br * 0.004, 1.08 + w2 * 0.01 * q, lo), 1.08, sl) - this.land * 0.13; const h = this.hip.set(-a0.x * 0.9, clamp(top - a0.y, 0.24, 0.96), -a0.z * 0.9 + sl * 0.06);
@@ -69,7 +76,8 @@ export class Pose {
 
     // 銃。肩に当て、狙う向きに合わせる
     const R = this.rl * (1 - ss(0.86, 1, this.rp)), sw = this.spr * q, pm = this.palm, g = this.gun.group; eul(this.aim, this.pitch - sw * 0.5 + R * 0.2 - pm * 0.5 + this.kick * 0.035, sw * 0.75 + R * 0.12 - pm * 0.25, R * 0.3);
-    this.gp.set(S.sh * 0.66 - sw * 0.03, 0.365 - sw * 0.13 - pm * 0.12, -0.02 - heavy * 0.05).applyQuaternion(this.qc).add(chest).add(a0.set(0, -0.012, -0.292 + this.kick * 0.028 + sw * 0.05).applyQuaternion(this.aim)); g.position.copy(this.gp); g.quaternion.copy(this.aim);
+    this.gp.set(S.sh * 0.66 - sw * 0.03, 0.365 - sw * 0.13 - pm * 0.12, -0.02 - heavy * 0.05).applyQuaternion(this.qc).add(chest).add(a0.set(0, -0.012, -0.292 + this.kick * 0.028 + sw * 0.05).applyQuaternion(this.aim)); 
+    if (rs > 0.001) { a1.set(0, 0, -0.292).applyQuaternion(RS.aim).add(RS.at).add(a0.set(0, br * 0.006, 0)).add(chest); this.gp.lerp(a1, rs); this.aim.slerp(RS.aim, rs); } g.position.copy(this.gp); g.quaternion.copy(this.aim);
     const grip = (out, x, y, z, hq, gx) => { q2.copy(this.aim).multiply(hq); return out.set(x, y, z).applyQuaternion(this.aim).add(this.gp).sub(a3.set(gx, -0.082, 0).applyQuaternion(q2)); };
     grip(this.gripR, 0, -0.058, 0.032, RH, -0.026); this.arm(6, 1, this.gripR, a2.set(0.75, -1, 0.35).clone(), q0.copy(this.aim).multiply(RH).clone(), chest);
     grip(this.gripL, 0, -0.012, this.gun.left * 0.74, LH, 0.03); const hq = this.hq ||= Q(); hq.copy(this.aim).multiply(LH);
@@ -77,8 +85,12 @@ export class Pose {
       const p = this.rp, m = ss(0.02, 0.16, p) * (1 - ss(0.72, 0.88, p)) * this.rl, wst = ss(0.2, 0.38, p) * (1 - ss(0.44, 0.64, p)); a0.set(0, -0.17, -0.1).applyQuaternion(this.aim).add(this.gp); a1.set(-S.sh - 0.02, h.y + 0.05, h.z - 0.02); a0.lerp(a1, wst); a0.y -= ss(0.16, 0.2, p) * (1 - ss(0.2, 0.3, p)) * 0.05; this.gripL.lerp(a0, m); if (this.gun.mag) this.gun.mag.visible = !(p > 0.2 && p < 0.56 && a.reload > 0);
     } else if (this.gun.mag) this.gun.mag.visible = true;
     if (pm > 0.01) { a0.set(-0.1, 0.06, -0.47).applyQuaternion(eul(q2, this.pitch, 0)).add(a1.set(-S.sh * 0.7, 0.34, 0).applyQuaternion(this.qc).add(chest)); this.gripL.lerp(a0, pm); hq.slerp(eul(q2, this.pitch, 0).multiply(PALM), pm); }
-    this.arm(3, -1, this.gripL, a2.set(-0.55, -1, 0.1).clone(), hq, chest); this.drape(dt, f, r, sp, lean);
-    if (this.suit.float >= 0) { const o = J[this.suit.float], k = ss(0, 1, pm); a0.set(-S.sh - 0.25 + Math.sin(t * 1.3) * 0.02, h.y + 0.46 + Math.sin(t * 1.9) * 0.035, -0.1 + clamp(f * 0.02, -0.1, 0.22)); a1.set(0, 0, -0.2).applyQuaternion(eul(q2, this.pitch, 0)).add(this.gripL); a0.lerp(a1, k); o.position.lerp(a0, 1 - Math.exp(-dt * 12)); o.rotation.set(t * 0.5, t * (1.2 + k * 9), Math.sin(t) * 0.2); }
+    let px = -0.55, pz = 0.1; if (rs > 0.001 && RS.left !== 'gun') {
+      const m = RS.left; if (m === 'hip') { a0.set(-S.sh - 0.05, h.y + 0.1, h.z + 0.02); hq.slerp(HIP, rs); px = -2.5; pz = 0.9; } else if (m === 'ear') { a0.set(-0.225, 0.03, 0).applyQuaternion(q0.copy(this.qc).multiply(J[2].quaternion)).add(a1.set(0, 0.45, 0).applyQuaternion(this.qc)).add(chest); hq.slerp(q2.copy(this.qc).multiply(J[2].quaternion).multiply(EAR), rs); px = -1.4; pz = -0.2; } else { a0.set(-0.3, h.y + 0.24 + br * 0.008, h.z - 0.3); hq.slerp(LH, rs); }
+      this.gripL.lerp(a0, rs);
+    }
+    this.arm(3, -1, this.gripL, a2.set(px, -1, pz).clone(), hq, chest); this.drape(dt, f, r, sp, lean);
+    if (this.suit.float >= 0) { const o = J[this.suit.float], k = ss(0, 1, pm); a0.set(-S.sh - 0.25 + Math.sin(t * 1.3) * 0.02, h.y + 0.46 + Math.sin(t * 1.9) * 0.035, -0.1 + clamp(f * 0.02, -0.1, 0.22)); a1.set(0, 0, -0.2).applyQuaternion(eul(q2, this.pitch, 0)).add(this.gripL); a0.lerp(a1, k); a0.lerp(a1.copy(this.gripL).add(a2.set(0.06, 0.2 + Math.sin(t * 1.9) * 0.015, -0.07)), rs); o.position.lerp(a0, 1 - Math.exp(-dt * 12)); o.rotation.set(t * 0.5, t * (1.2 + k * 9), Math.sin(t) * 0.2); }
   }
   leg(i, s, pole) {
     const J = this.J, S = this.suit.size, F = this.f[i], b = i ? 12 : 9; a3.set(s * S.hx, -0.04, 0).applyQuaternion(this.qh).add(this.hip); reach(a3.clone(), F.p, pole, THIGH, SHIN, 1, this.qu, this.ql);
@@ -121,4 +133,4 @@ export class Pose {
   }
   revive() { this.dead = 0; this.d = null; for (const k of ['run', 'low', 'sl', 'air', 'spr', 'rl', 'palm', 'kick', 'land', 'legYaw', 'push', 'lf']) this[k] = 0; this.was = false; }
 }
-Pose.prototype.push = 0;
+Pose.prototype.push = Pose.prototype.rest = 0;

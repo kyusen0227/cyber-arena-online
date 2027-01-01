@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; object-src 'none'; base-uri 'self'">
 <title>CYBER ARENA NEXT｜開発中の新版</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&family=Rajdhani:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@500;700;900&family=Rajdhani:wght@600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
@@ -31,10 +31,11 @@
 <div id="clickme" hidden>クリックして操作を始める</div><div id="fps"></div><div id="ping"></div>
 
 <main id="menu" hidden>
-  <header><h1>CYBER ARENA<em>NEXT</em></h1><p>3対3のチーム戦。先に20撃破で勝ち。</p><fieldset id="stages"><legend>ステージ</legend><div class="seg" id="stage"></div></fieldset></header>
+  <header><h1>CYBER ARENA NEXT</h1><p>3対3のチーム戦。<br>先に20撃破で勝ち。</p></header>
+  <div class="figure"><div id="stand" class="stand"></div><button id="kitbtn" class="tag" data-open="kit"></button></div>
   <section>
     <label class="field">名前<input id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
-    <button id="kitbtn" data-open="kit"><span>装備</span><b id="kitnow"></b><i>変更</i></button>
+    <fieldset><legend>ステージ</legend><div class="seg" id="stage"></div></fieldset>
     <fieldset><legend>相手の強さ</legend><div class="seg" id="diff"></div></fieldset>
     <div class="row"><button id="play" class="primary">出撃する</button><button id="friends">オンライン</button></div>
     <nav><button data-open="opts">設定</button><button data-open="how">操作方法</button><a href="../">現行版で遊ぶ</a></nav>
@@ -43,7 +44,9 @@
 </main>
 
 <div id="pause" class="veil" hidden><div class="panel"><h2>一時停止</h2><p class="netnote">オンラインでは、ここを開いている間も試合が進みます。</p><button id="resume" class="primary">試合に戻る</button><button data-open="kit">装備を変える</button><button data-open="opts">設定</button><button data-open="how">操作方法</button><button id="quit">試合をやめる</button></div></div>
-<div id="result" class="veil" hidden><div class="panel wide"><h2 id="rtitle"></h2><div id="rscore"></div><p id="rnext" hidden></p><dl id="rstats"></dl><div id="rtable" class="tables"></div><div class="row"><button id="again" class="primary">もう一度</button><button id="home">タイトルへ</button></div></div></div>
+<div id="result" class="veil" hidden>
+  <div class="verdict"><h2 id="rtitle"></h2><div id="rscore"></div><div id="rstand" class="stand"></div><div id="rmvp" class="tag"></div></div>
+  <div class="panel wide"><p id="rnext" hidden></p><section><h3>あなたの記録</h3><dl id="rstats"></dl></section><div id="rtable" class="tables"></div><div class="row"><button id="again" class="primary">もう一度</button><button id="home">タイトルへ</button></div></div></div>
 
 <dialog id="opts"><h2>設定</h2>
   <label class="field">視点の速さ<output id="sensv"></output><input type="range" id="sens" min="0.2" max="3" step="0.05"></label>
@@ -52,8 +55,11 @@
   <fieldset><legend>画質</legend><div class="seg" id="qual"></div></fieldset>
   <label class="check"><input type="checkbox" id="asp">自動で走る</label><label class="check"><input type="checkbox" id="inv">上下の視点を反転</label><label class="check"><input type="checkbox" id="wet">雨を降らせる（駅前）</label><label class="check"><input type="checkbox" id="sfps">FPSを表示</label>
   <button data-close class="primary">閉じる</button></dialog>
-<dialog id="kit"><h2>装備</h2><p id="kitnote" hidden>変更は、次に復帰したときから使えます。</p>
-  <div class="kits"><fieldset><legend>クラス</legend><div class="pick" id="kcls"></div></fieldset><fieldset><legend>武器</legend><div class="pick" id="kwpn"></div></fieldset></div>
+<dialog id="kit" data-view="cls">
+  <header><h2>装備</h2><p id="kitnote" hidden>変更は、次に復帰したときから使えます。</p></header>
+  <fieldset class="kc"><legend>クラス</legend><div class="pick" id="kcls"></div><div class="tag" id="tcls"></div></fieldset>
+  <div class="figure"><div id="kstand" class="stand" tabindex="0" role="img"></div><p>左右になぞると回せます</p><div class="seg" id="kview"></div></div>
+  <fieldset class="kw"><legend>武器</legend><div class="pick" id="kwpn"></div><div class="tag" id="twpn"></div></fieldset>
   <button data-close class="primary">決定</button></dialog>
 <dialog id="net"><h2>オンライン</h2>
   <div class="entry"><section><button id="quick" class="primary">ランダムマッチ</button>
@@ -71,7 +77,7 @@
   <p>スキルは時間でたまり、銃を当てると早くたまります。体力は、しばらく撃たれなければ回復します。スマホでは左側をなぞって移動、右側をなぞって視点を動かします。ゲームパッドも使えます。</p>
   <button data-close class="primary">閉じる</button></dialog>
 
-<div id="load"><h1>CYBER ARENA<em>NEXT</em></h1><u><i id="loadbar"></i></u><p id="loadtxt">読み込んでいます</p></div>
+<div id="load"><h1>CYBER ARENA NEXT</h1><u><i id="loadbar"></i></u><p id="loadtxt">読み込んでいます</p></div>
 <script type="module" src="src/main.js"></script>
 <noscript>JavaScript を有効にしてください。</noscript>
 </body>

@@ -64,3 +64,8 @@ test('おかしな値が来ても姿勢が壊れない', () => {
   const r = play('esper', {}, 0.2); r.P.update(0, r.a, 0); r.P.update(0.5, r.a, 0); r.root.updateMatrixWorld(true); assert.ok(ok(r.J));
   r.P.kill(1, 0.3); for (let i = 0; i < 90; i++) r.P.die(1 / 60); r.root.updateMatrixWorld(true); assert.ok(ok(r.J)); assert.ok(head(r.J).y < 0.6, '倒れた頭の高さ ' + head(r.J).y); r.P.revive(); for (let i = 0; i < 90; i++) r.P.update(1 / 60, r.a, 0); r.root.updateMatrixWorld(true); assert.ok(Math.abs(head(r.J).y - 1.62) < 0.06);
 });
+
+for (const c of KEYS) test('くつろいだ立ち姿: ' + c, () => {
+  const { J, P } = play(c, { rest: true, look: 0.4 }, 2); const h = head(J); assert.ok(Math.abs(h.y - 1.62) < 0.08, '頭の高さ ' + h.y); assert.ok(J[B.handR].getWorldPosition(V()).distanceTo(P.gripR) < 0.03, '右手が銃から離れている');
+  for (const i of [B.ankleL, B.ankleR]) { const y = J[i].getWorldPosition(V()).y; assert.ok(y > 0.05 && y < 0.14, '足 ' + y); } assert.ok(J.every(b => b.matrixWorld.elements.every(Number.isFinite)));
+});

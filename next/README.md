@@ -29,6 +29,7 @@ CYBER ARENA ONLINE の新版（開発中）。現行版とは独立していて�
 | `src/world.js` `stage-sea.js` `textures.js` | ステージの見た目 |
 | `src/weapon.js` `fx.js` `post.js` | 銃、効果、画質 |
 | `src/suit.js` `suit-mat.js` `pose.js` `characters.js` | キャラクターの形、材質、動き、それらの組み合わせ |
+| `src/showcase.js` `kit.js` | タイトル・装備・結果の画面に立たせる姿とカメラ、タグに書く性能と一番活躍した人の決め方 |
 | `src/audio.js` `input.js` `hud.js` `main.js` | 音、操作、画面表示、全体のまとめ |
 | `src/session.js` `remote.js` `protocol.js` `net.js` | 部屋の進行、参加者側の予測と補間、送る形、PeerJS での接続 |
 
