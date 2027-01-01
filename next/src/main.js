@@ -101,9 +101,10 @@ function finish(w) {
 
 let last = 0, slow = 0, fast = 0, fpsA = 0, fpsN = 0;
 function loop(now) {
-  requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden) return; frame(Math.min(0.1, Math.max(0.001, raw)));
+  requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden) return;
   fpsA += raw; fpsN++; if (fpsA > 0.5) { $('fps').textContent = opt.fps ? `${Math.round(fpsN / fpsA)} FPS` : ''; $('ping').textContent = net?.rtt != null && state !== 'menu' ? `${Math.round(net.rtt * 1000)} ms` : ''; const ms = fpsA / fpsN; fpsA = fpsN = 0; // 重いときは解像度を自動で下げる
     if (state === 'play') { slow = ms > 1 / 48 ? slow + 1 : 0; fast = ms < 1 / 57 ? fast + 1 : 0; if (slow >= 4 && scale > 0.55) { scale = Math.max(0.55, scale - 0.15); slow = 0; size(); } else if (fast >= 20 && scale < 1) { scale = Math.min(1, scale + 0.1); fast = 0; size(); } } }
+  frame(Math.min(0.1, Math.max(0.001, raw))); // 大きさを変えると画面が消えるので、描くのは必ずそのあと
 }
 function frame(dt) {
   let look = { dx: 0, dy: 0 };
