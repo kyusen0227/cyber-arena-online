@@ -5,7 +5,7 @@ import { buildMap, STAGES, cleanStage, nextStage } from './map-data.js';
 import { World } from './world.js';
 import { SeaWorld } from './stage-sea.js';
 import { ViewModel } from './weapon.js';
-import { Character, loadModels } from './characters.js';
+import { Character, loadSuits } from './characters.js';
 import { Fx } from './fx.js';
 import { Audio3 } from './audio.js';
 import { Input } from './input.js';
@@ -31,7 +31,7 @@ async function boot() {
   await step('ステージを組み立てています', 0.15);
   renderer = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: opt.quality === 'low' && !COARSE, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(opt.fov, 1, 0.05, 700); cam.rotation.order = 'YXZ'; scene.add(cam);
-  vm = new ViewModel(); fx = new Fx(scene); post = new Post(renderer, scene, cam, vm); setStage(opt.stage); await step('装備を準備しています', 0.5); await step('キャラクターを読み込んでいます', 0.7); await loadModels(window.CA_MODELS_URL);
+  vm = new ViewModel(); fx = new Fx(scene); post = new Post(renderer, scene, cam, vm); setStage(opt.stage); await step('装備を準備しています', 0.5); await step('キャラクターを準備しています', 0.7); await loadSuits(detail());
   input = new Input($('cv'), opt, { onPause: () => state === 'play' && pause(), onTab: on => { if (state !== 'play') return; $('board').hidden = !on; if (on) $('board').innerHTML = hud.table(sim, me); } });
   ui(weather); quality(); addEventListener('resize', size); await step('仕上げています', 0.9); newSim(false); frame(0.016); renderer.compile(vm.scene, vm.cam);
   $('load').hidden = true; $('menu').hidden = false; last = performance.now(); requestAnimationFrame(loop);
@@ -48,7 +48,7 @@ function setStage(id) {
 let scale = 1;
 function size() { const w = innerWidth, h = innerHeight; dpr = Math.min(devicePixelRatio, QUALITY[opt.quality].dpr) * scale; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(w, h, dpr); if (world.refl.on) world.refl.size(w * dpr, h * dpr); }
 
-const kitOf = a => a.cls + a.weapon, body = a => { const c = new Character(scene, a, a.team === (me ? me.team : 0)); c.kit = kitOf(a); return c; };
+const kitOf = a => a.cls + a.weapon, detail = () => opt.quality === 'low' ? 0 : 1, body = a => { const c = new Character(scene, a, a.team === (me ? me.team : 0), detail()); c.kit = kitOf(a); return c; };
 function attach(s, m) { for (const c of chars) c?.dispose(); setStage(s.stage); sim = s; me = m; chars = s.actors.map(a => a === me ? null : body(a)); fx.clear(); }
 function newSim(human) { let s0 = null; const s = new Sim({ stage: opt.stage, difficulty: opt.difficulty, playerName: opt.name || 'PLAYER', human, cls: opt.cls, weapon: opt.weapon, emit: (k, e) => s0 && s0 === sim && onEvent(k, e) }); s0 = s; attach(s, human ? s.actors[0] : null); }
 function startMatch() { audio.start(); newSim(true); begin(); }

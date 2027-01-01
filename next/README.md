@@ -7,7 +7,7 @@ CYBER ARENA ONLINE の新版（開発中）。現行版とは独立していて�
 
 ## 動かし方
 
-キャラクターは1つ上の `models.js` を読み込むので、リポジトリの一番上でサーバーを立てます。
+リポジトリの一番上でサーバーを立てます。
 
     python3 -m http.server 8000
 
@@ -27,7 +27,8 @@ CYBER ARENA ONLINE の新版（開発中）。現行版とは独立していて�
 | `src/map-data.js` | ステージの当たり判定と湧き地点 |
 | `src/sim.js` `physics.js` `nav.js` `bots.js` | 試合の計算。画面や音に依存しない |
 | `src/world.js` `stage-sea.js` `textures.js` | ステージの見た目 |
-| `src/weapon.js` `characters.js` `fx.js` `post.js` | 銃、キャラクター、効果、画質 |
+| `src/weapon.js` `fx.js` `post.js` | 銃、効果、画質 |
+| `src/suit.js` `suit-mat.js` `pose.js` `characters.js` | キャラクターの形、材質、動き、それらの組み合わせ |
 | `src/audio.js` `input.js` `hud.js` `main.js` | 音、操作、画面表示、全体のまとめ |
 | `src/session.js` `remote.js` `protocol.js` `net.js` | 部屋の進行、参加者側の予測と補間、送る形、PeerJS での接続 |
 
