@@ -9,8 +9,8 @@ const parse = s => { try { const m = typeof s === 'string' && s.length < 2e5 ? J
 const SILENT = 8; // 秒。これだけ音沙汰がなければ切れたとみなす
 
 export class HostSession {
-  constructor({ code, name, kit, difficulty = 'normal', onChange = () => {}, now = () => performance.now() / 1000 }) {
-    Object.assign(this, { host: true, code, difficulty, onChange, now, sim: null, acc: 0, events: [], next: 1 });
+  constructor({ code, random = false, name, kit, difficulty = 'normal', onChange = () => {}, now = () => performance.now() / 1000 }) {
+    Object.assign(this, { host: true, code, random, difficulty, onChange, now, sim: null, acc: 0, events: [], next: 1 });
     this.members = [{ id: 0, name: cleanName(name), ...cleanKit(kit), team: 0, slot: -1 }];
   }
   get you() { return 0; }
@@ -36,10 +36,14 @@ export class HostSession {
   swap(id) { const m = this.members.find(q => q.id === id); if (!m || this.playing || this.size(1 - m.team) >= MATCH.perTeam) return; m.team = 1 - m.team; this.changed(); }
   setDifficulty(d) { if (DIFFICULTY[d]) this.difficulty = d; this.changed(); }
   get playing() { return !!this.sim && this.sim.phase !== 'end'; }
-  info() { return { code: this.code, difficulty: this.difficulty, playing: this.playing, members: this.members.map(m => ({ id: m.id, name: m.name, team: m.team, cls: m.cls, weapon: m.weapon })) }; }
+  info() { return { code: this.random ? '' : this.code, random: this.random, difficulty: this.difficulty, playing: this.playing, members: this.members.map(m => ({ id: m.id, name: m.name, team: m.team, cls: m.cls, weapon: m.weapon })) }; }
   changed() { const i = this.info(); for (const m of this.members) m.link?.send(JSON.stringify({ t: 'lobby', you: m.id, ...i })); this.onChange(); }
 
+  balance() { // ランダムマッチでは、始める前に人数の差を1人以内にそろえる
+    for (let t = this.size(0) > this.size(1) ? 0 : 1; this.size(t) - this.size(1 - t) > 1;) this.members.filter(m => m.team === t).at(-1).team = 1 - t;
+  }
   start(emit) {
+    if (this.random) this.balance();
     const roster = Array(MATCH.perTeam * 2).fill(null); for (const m of this.members) { m.slot = roster.findIndex((r, i) => !r && (i < MATCH.perTeam ? 0 : 1) === m.team); roster[m.slot] = { name: m.name, cls: m.cls, weapon: m.weapon }; }
     this.events = []; this.acc = 0;
     let sim = null; const out = (k, e) => { if (!sim) return; if (this.sim === sim) { const q = packEvent(sim, k, e); if (q) this.events.push(q); } emit(k, e); };
@@ -47,9 +51,9 @@ export class HostSession {
     for (const m of this.members) if (m.link) { Object.assign(sim.actors[m.slot], { inq: [], tb: 0, dry: 0, ack: 0, last: 0 }); this.tell(m); }
     this.changed(); return sim;
   }
-  tell(m) { const s = this.sim; m.link.send(JSON.stringify({ t: 'start', id: m.slot, gen: s.actors[m.slot].gen || 0, actors: s.actors.map(a => ({ name: a.name, cls: a.cls, weapon: a.weapon, human: a.human })) })); }
+  tell(m, late = false) { const s = this.sim; m.link.send(JSON.stringify({ t: 'start', late, id: m.slot, gen: s.actors[m.slot].gen || 0, actors: s.actors.map(a => ({ name: a.name, cls: a.cls, weapon: a.weapon, human: a.human })) })); }
   seat(m) { // 試合中の参加。CPUの席をもらう
-    const s = this.sim, free = t => s.actors.find(a => a.team === t && !a.human), a = free(m.team) || free(1 - m.team); if (!a) return; m.team = a.team; m.slot = a.id; a.last = 0; s.takeSeat(a, m); this.flush(); this.tell(m);
+    const s = this.sim, free = t => s.actors.find(a => a.team === t && !a.human), a = free(m.team) || free(1 - m.team); if (!a) return; m.team = a.team; m.slot = a.id; a.last = 0; s.takeSeat(a, m); this.flush(); this.tell(m, true);
   }
   drop(m) {
     this.waiting?.delete(m); if (!this.members.includes(m)) { m.link.close(); return; } this.members = this.members.filter(q => q !== m); m.link.close();
@@ -72,15 +76,16 @@ export class GuestSession {
     link.send(JSON.stringify({ t: 'hello', v: PROTO, name: cleanName(name), ...cleanKit(kit) }));
   }
   get you() { return this.lobby?.you; } get playing() { return !!this.lobby?.playing; }
+  get random() { return !!this.lobby?.random; }
   info() { return this.lobby; }
   onText(q) {
-    if (q.t === 'lobby' && Array.isArray(q.members)) { q.members = q.members.slice(0, MAX_HUMANS).map(m => ({ id: m.id, name: cleanName(m.name), team: m.team ? 1 : 0, ...cleanKit(m) })); this.lobby = q; this.onChange(); }
+    if (q.t === 'lobby' && Array.isArray(q.members)) { q.members = q.members.slice(0, MAX_HUMANS).map(m => ({ id: m.id, name: cleanName(m.name), team: m.team ? 1 : 0, ...cleanKit(m) })); q.random = !!q.random; this.lobby = q; this.onChange(); }
     else if (q.t === 'no') this.end(q.why === 'full' ? 'full' : 'version'); else if (q.t === 'bye') this.end('closed');
     else if (q.t === 'pong' && Number.isFinite(q.at)) { const r = this.now() - q.at; this.rtt = this.rtt === null ? r : this.rtt * 0.7 + r * 0.3; }
     else if (q.t === 'ev' && Array.isArray(q.e)) this.sim?.onEvents(q.e);
     else if (q.t === 'start' && Array.isArray(q.actors) && q.actors.length === MATCH.perTeam * 2 && Number.isInteger(q.id) && q.id >= 0 && q.id < q.actors.length) {
       const actors = q.actors.map(a => ({ name: cleanName(a?.name), ...cleanKit(a), human: !!a?.human }));
-      this.onStart(emit => this.sim = new RemoteSim({ id: q.id, gen: q.gen | 0, actors, emit, now: this.now, send: b => this.link.fast(b) }));
+      this.onStart(emit => this.sim = new RemoteSim({ id: q.id, gen: q.gen | 0, actors, emit, now: this.now, send: b => this.link.fast(b) }), !!q.late);
     }
   }
   setKit(kit) { this.link.send(JSON.stringify({ t: 'kit', ...cleanKit(kit) })); } swap() { this.link.send(JSON.stringify({ t: 'team' })); }

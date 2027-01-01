@@ -5,14 +5,18 @@ export class Input {
     Object.assign(this, { canvas, opt, active: false, keys: {}, mouse: {}, dx: 0, dy: 0, lock: false, noLock: false, stick: { f: 0, r: 0 }, t: {}, touch: matchMedia('(pointer:coarse)').matches, slideQ: false, adsT: false, pad: { f: 0, r: 0 } });
     addEventListener('keydown', e => { if (e.target.matches?.('input,select')) return; if (e.code === 'Tab' && this.active) { e.preventDefault(); onTab(true); } if (this.active && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return; this.keys[e.code] = true; if ((e.code === 'KeyC' || e.code === 'ControlLeft') && this.active) this.slideQ = true; if (e.code === 'KeyQ' && this.active) this.skillQ = true; if (e.code === 'Escape' && this.active && this.noLock) onPause(); });
     addEventListener('keyup', e => { this.keys[e.code] = false; if (e.code === 'Tab') onTab(false); }); addEventListener('blur', () => { this.reset(); });
-    addEventListener('mousedown', e => { if (!this.active || this.touch || e.target.closest?.('button,.panel')) return; if (!this.lock && !this.noLock) this.request(); this.mouse[e.button] = true; }); addEventListener('mouseup', e => { this.mouse[e.button] = false; }); addEventListener('contextmenu', e => e.preventDefault());
+    addEventListener('mousedown', e => { if (!this.active || this.touch || e.target.closest?.('button,.panel')) return; if (!this.lock && !this.noLock) this.request(true); this.mouse[e.button] = true; }); addEventListener('mouseup', e => { this.mouse[e.button] = false; }); addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('mousemove', e => { if (!this.active || this.touch || !(this.lock || this.noLock)) return; if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; this.dx += e.movementX; this.dy += e.movementY; });
-    document.addEventListener('pointerlockchange', () => { const was = this.lock; this.lock = document.pointerLockElement === canvas; if (was && !this.lock && this.active) onPause(); });
+    document.addEventListener('pointerlockchange', () => { const was = this.lock; this.lock = document.pointerLockElement === canvas; if (this.lock) { this.denied = 0; $('clickme').hidden = true; } if (was && !this.lock && this.active) onPause(); });
     this.initTouch(onPause);
   }
-  request() { if (this.touch) return; try { const p = this.canvas.requestPointerLock(); p?.catch?.(() => { this.noLock = true; }); } catch { this.noLock = true; } }
-  start() { this.active = true; this.reset(); this.request(); $('touch').hidden = !this.touch; }
-  stop() { this.active = false; this.reset(); $('touch').hidden = true; if (document.pointerLockElement) document.exitPointerLock(); }
+  // クリックなしで始まった試合では、ブラウザーがマウスの固定を断る。次のクリックでやり直し、それも続けて断られたら固定なしで動かす
+  request(click) {
+    if (this.touch) return; const ng = () => { if (!this.active || this.lock) return; if (click && ++this.denied >= 3) this.noLock = true; $('clickme').hidden = this.noLock; };
+    try { const p = this.canvas.requestPointerLock(); p?.catch?.(ng); } catch { ng(); }
+  }
+  start() { this.active = true; this.denied = 0; this.reset(); this.request(); $('touch').hidden = !this.touch; }
+  stop() { this.active = false; $('clickme').hidden = true; this.reset(); $('touch').hidden = true; if (document.pointerLockElement) document.exitPointerLock(); }
   reset() { this.keys = {}; this.mouse = {}; this.stick = { f: 0, r: 0 }; this.t = {}; this.dx = this.dy = 0; this.slideQ = this.skillQ = false; }
   initTouch(onPause) {
     const root = $('touch'), knob = $('knob'), base = $('stick'); let sid = null, lid = null, sx = 0, sy = 0, lx = 0, ly = 0;

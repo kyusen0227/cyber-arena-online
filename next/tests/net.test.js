@@ -15,7 +15,7 @@ function world({ guests = 1, lag = 0.05, jitter = 0.015, loss = 0.03, seed = 7 }
     wire(A, B); wire(B, A); return [A, B];
   };
   const host = new HostSession({ code: 'TEST2', name: 'ホスト', kit: {}, now }), G = [], ev = [];
-  const join = (name = 'ゲスト', kit = { cls: 'esper', weapon: 'rifle' }) => { const [A, B] = pair(); host.accept(A); const g = { ev: [], closed: null, err: [] }; g.s = new GuestSession({ link: B, name, kit, now, onClosed: w => { g.closed = w; }, onStart: mk => { g.sim = mk((k, e) => g.ev.push([k, e])); } }); g.link = B; G.push(g); return g; };
+  const join = (name = 'ゲスト', kit = { cls: 'esper', weapon: 'rifle' }) => { const [A, B] = pair(); host.accept(A); const g = { ev: [], closed: null, err: [] }; g.s = new GuestSession({ link: B, name, kit, now, onClosed: w => { g.closed = w; }, onStart: (mk, late) => { g.late = late; g.sim = mk((k, e) => g.ev.push([k, e])); } }); g.link = B; G.push(g); return g; };
   const run = (sec, f) => { for (let i = 0; i < sec * 60; i++) { clock += T; pipe.sort((a, b) => a.t - b.t || a.n - b.n); while (pipe.length && pipe[0].t <= clock) pipe.shift().f(); f?.(i); host.sim?.step(T); host.frame(T); for (const g of G) if (!g.s.done) { g.sim?.step(T); g.s.frame(); if (g.sim) g.err.push(g.sim.predicted); } } };
   for (let i = 0; i < guests; i++) join('ゲスト' + (i + 1)); run(0.5);
   return { host, G, join, run, ev, start() { const s = host.start((k, e) => ev.push([k, e])); run(0.3); return s; } };
@@ -76,6 +76,10 @@ test('ホストが抜けた、回線が黙った、を見分けて終わる', ()
 test('時間を早送りしようとしても、実時間より速く動けない', () => {
   const w = world({ lag: 0.01, jitter: 0, loss: 0 }), s = still(w.start()), g = w.G[0]; w.run(4); const a = s.actors[g.sim.id]; let d = 0, px = a.x, pz = a.z;
   w.run(2, () => { g.sim.me.cmd.f = 1; g.sim.step(T * 2); d += Math.hypot(a.x - px, a.z - pz); px = a.x; pz = a.z; }); assert.ok(d < 7.2 * 2 * 1.15, '距離 ' + d);
+});
+test('ランダムマッチ: 途中参加の知らせと、次の試合でのチーム分け', () => {
+  const w = world({ guests: 0 }); w.host.random = true; w.start(); const late = [w.join('A'), w.join('B'), w.join('C')]; w.run(1); for (const g of late) assert.ok(g.sim && g.late); assert.equal(late[0].s.random, true); assert.equal(late[0].s.lobby.code, '');
+  w.run(3); for (const m of w.host.members) m.team = 0; w.host.sim.time = 0; w.run(0.5); assert.ok(late.every(g => g.sim.phase === 'end')); const old = late[0].sim; w.host.start(() => {}); w.run(0.5); assert.deepEqual([w.host.size(0), w.host.size(1)], [2, 2]); assert.ok(late[0].sim !== old && !late[0].late);
 });
 test('人とCPUが混ざった試合が最後まで進み、全員の得点が一致する', () => {
   const w = world({ guests: 3, lag: 0.06, loss: 0.04 }), s = w.start(); let n = 0; for (const g of w.G) g.sim.me.cmd.f = 1;

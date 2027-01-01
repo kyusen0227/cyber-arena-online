@@ -28,7 +28,7 @@
 </div>
 <div id="touch" hidden><div id="stick"><i id="knob"></i></div>
   <button data-b="fire" aria-label="撃つ">撃つ</button><button data-b="ads" aria-label="狙う">狙う</button><button data-b="jump" aria-label="ジャンプ">跳ぶ</button><button data-b="slide" aria-label="スライディング">滑る</button><button data-b="reload" aria-label="リロード">装填</button><button data-b="skill" id="tskill" aria-label="スキル">スキル</button><button data-b="pause" aria-label="一時停止">Ⅱ</button></div>
-<div id="fps"></div><div id="ping"></div>
+<div id="clickme" hidden>クリックして操作を始める</div><div id="fps"></div><div id="ping"></div>
 
 <main id="menu" hidden>
   <header><h1>CYBER ARENA<em>NEXT</em></h1><p>雨上がりの駅前で、3対3。</p></header>
@@ -36,14 +36,14 @@
     <label class="field">名前<input id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
     <button id="kitbtn" data-open="kit"><span>装備</span><b id="kitnow"></b><i>変更</i></button>
     <fieldset><legend>相手の強さ</legend><div class="seg" id="diff"></div></fieldset>
-    <div class="row"><button id="play" class="primary">出撃する</button><button id="friends">友達と遊ぶ</button></div>
+    <div class="row"><button id="play" class="primary">出撃する</button><button id="friends">オンライン</button></div>
     <nav><button data-open="opts">設定</button><button data-open="how">操作方法</button><a href="../">現行版で遊ぶ</a></nav>
   </section>
-  <footer>開発中の新版です。CPU戦と、合言葉でのオンライン対戦が遊べます。<span id="ver"></span></footer>
+  <footer>開発中の新版です。CPU戦とオンライン対戦が遊べます。<span id="ver"></span></footer>
 </main>
 
 <div id="pause" class="veil" hidden><div class="panel"><h2>一時停止</h2><p class="netnote">オンラインでは、ここを開いている間も試合が進みます。</p><button id="resume" class="primary">試合に戻る</button><button data-open="kit">装備を変える</button><button data-open="opts">設定</button><button data-open="how">操作方法</button><button id="quit">試合をやめる</button></div></div>
-<div id="result" class="veil" hidden><div class="panel wide"><h2 id="rtitle"></h2><div id="rscore"></div><dl id="rstats"></dl><div id="rtable" class="tables"></div><div class="row"><button id="again" class="primary">もう一度</button><button id="home">タイトルへ</button></div></div></div>
+<div id="result" class="veil" hidden><div class="panel wide"><h2 id="rtitle"></h2><div id="rscore"></div><p id="rnext" hidden></p><dl id="rstats"></dl><div id="rtable" class="tables"></div><div class="row"><button id="again" class="primary">もう一度</button><button id="home">タイトルへ</button></div></div></div>
 
 <dialog id="opts"><h2>設定</h2>
   <label class="field">視点の速さ<output id="sensv"></output><input type="range" id="sens" min="0.2" max="3" step="0.05"></label>
@@ -55,10 +55,12 @@
 <dialog id="kit"><h2>装備</h2><p id="kitnote" hidden>変更は、次に復帰したときから使えます。</p>
   <div class="kits"><fieldset><legend>クラス</legend><div class="pick" id="kcls"></div></fieldset><fieldset><legend>武器</legend><div class="pick" id="kwpn"></div></fieldset></div>
   <button data-close class="primary">決定</button></dialog>
-<dialog id="net"><h2>友達と遊ぶ</h2>
-  <div class="entry"><p>どちらかが部屋を作り、合言葉を友達に伝えます。最大6人で、足りない人数はCPUが入ります。</p>
+<dialog id="net"><h2>オンライン</h2>
+  <div class="entry"><section><button id="quick" class="primary">ランダムマッチ</button>
+    <p>空いている部屋にすぐ入ります。人が足りない間はCPUと戦います。端末どうしが直接つながるため、同じ部屋の知らない人にIPアドレスが伝わることがあります。</p>
+    </section><section><h3>友達と遊ぶ</h3><p>どちらかが部屋を作り、合言葉を友達に伝えます。最大6人で、足りない人数はCPUが入ります。</p>
     <button id="make" class="big">部屋を作る</button>
-    <form id="joinf"><label class="field">合言葉<input id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="5文字"></label><button class="big">入る</button></form></div>
+    <form id="joinf"><label class="field">合言葉<input id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="5文字"></label><button class="big">入る</button></form></section></div>
   <div class="lob"><div class="coderow"><div><small>合言葉</small><strong id="roomcode"></strong></div><button id="invite">招待する</button></div>
     <div id="teams"></div><p>CPUの強さ: <b id="netdiff"></b></p>
     <div class="row"><button id="swap">チームを移る</button><button data-open="kit">装備を変える</button></div>

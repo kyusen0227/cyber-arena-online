@@ -11,7 +11,8 @@ import { Input } from './input.js';
 import { Hud } from './hud.js';
 import { Post, QUALITY } from './post.js';
 import { HostSession, GuestSession } from './session.js';
-import { openRoom, joinRoom, normCode, netError, CODE_LEN } from './net.js';
+import { PROTO } from './protocol.js';
+import { openRoom, joinRoom, scanRooms, normCode, netError, CODE_LEN } from './net.js';
 
 const $ = id => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const COARSE = matchMedia('(pointer:coarse)').matches;
@@ -86,7 +87,7 @@ function onEvent(k, e) {
   else if (['step', 'jump', 'slide', 'reload'].includes(k) && inPlay) audio.play(k, mine ? null : e.a, mine);
 }
 function finish(w) {
-  state = 'result'; input.stop(); $('board').hidden = $('pause').hidden = true; const won = w === me.team; audio.play(won ? 'win' : 'lose'); $('rtitle').textContent = w < 0 ? '引き分け' : won ? '勝利' : '敗北'; $('result').dataset.w = w < 0 ? -1 : won ? 0 : 1; $('again').textContent = net ? 'ロビーに戻る' : 'もう一度'; $('home').textContent = net ? '部屋を出る' : 'タイトルへ'; $('rscore').innerHTML = `<b class="t0">${sim.score[0]}</b><i>—</i><b class="t1">${sim.score[1]}</b>`;
+  state = 'result'; input.stop(); $('board').hidden = $('pause').hidden = true; const won = w === me.team; audio.play(won ? 'win' : 'lose'); $('rtitle').textContent = w < 0 ? '引き分け' : won ? '勝利' : '敗北'; $('result').dataset.w = w < 0 ? -1 : won ? 0 : 1; $('again').textContent = net ? 'ロビーに戻る' : 'もう一度'; $('again').hidden = !!net?.random; $('rnext').hidden = !net?.random; if (net?.random) nextMatch(); $('home').textContent = net ? '部屋を出る' : 'タイトルへ'; $('rscore').innerHTML = `<b class="t0">${sim.score[0]}</b><i>—</i><b class="t1">${sim.score[1]}</b>`;
   $('rstats').innerHTML = [['撃破', me.kills], ['被撃破', me.deaths], ['命中率', (me.shots ? Math.round(me.hits / me.shots * 100) : 0) + '%'], ['ヘッドショット', me.heads], ['最大連続', me.best]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); $('rtable').innerHTML = hud.table(sim, me); setTimeout(() => { if (state === 'result') { $('result').hidden = false; hud.show(false); } }, 1100);
 }
 
@@ -148,17 +149,17 @@ function ui(weather) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); background(); }); addEventListener('pagehide', leave); netUi();
 }
 // ---- オンライン ----
-let net = null, room = null, busy = 0, ticker = null, hiddenAt = 0;
+let nextT = 0, names = null, net = null, room = null, busy = 0, ticker = null, hiddenAt = 0;
 const say = (t, bad) => { $('netmsg').textContent = t; $('netmsg').className = bad ? 'bad' : ''; };
-function leave() { busy++; net?.close(); room?.close(); net = room = null; }
+function leave() { busy++; clearInterval(nextT); names = null; net?.close(); room?.close(); net = room = null; }
 function background() { // 画面が隠れると描画が止まるので、別の時計で試合と通信だけを進める
   if (document.hidden && net && !ticker) { hiddenAt = performance.now(); ticker = new Worker(new URL('./ticker.js', import.meta.url)); ticker.onmessage = () => { const t = performance.now(), dt = Math.min(0.25, (t - hiddenAt) / 1000); hiddenAt = t; if (!net) return; if (net.sim) { if (sim.remote) sim.step(dt); else for (let i = Math.ceil(dt * 60); i > 0; i--) sim.step(1 / 60); } net?.frame(dt); }; }
   else if (!document.hidden && ticker) { ticker.terminate(); ticker = null; last = performance.now(); }
 }
-function playNet(s, id, late) { $('net').close(); audio.start(); attach(s, s.actors[id]); begin(late); }
+function playNet(s, id, late) { clearInterval(nextT); $('net').classList.remove('busy'); $('net').close(); audio.start(); attach(s, s.actors[id]); begin(late); }
 function lobby() { net.toLobby(); idle(); drawNet(); $('net').showModal(); }
-function closed(why) { const was = state; net = null; leave(); if (was !== 'menu') idle(); drawNet(); say(netError[why] || netError.lost, true); if (!$('net').open) $('net').showModal(); }
-async function connect(f) { const me0 = ++busy; say('つないでいます…'); $('net').classList.add('busy'); try { await f(() => me0 === busy); } catch (e) { if (me0 === busy) say(netError[e.message] || netError.network, true); } finally { if (me0 === busy || !net) $('net').classList.remove('busy'); drawNet(); } }
+function closed(why) { const was = state, again = net?.random && state !== 'menu'; net = null; leave(); if (was !== 'menu') idle(); drawNet(); say(netError[why] || netError.lost, true); if (!$('net').open) $('net').showModal(); if (again) quickMatch('ホストが抜けたので、次の部屋を探しています…', 800 + Math.random() * 500); }
+async function connect(f, t = 'つないでいます…') { const me0 = ++busy; say(t); $('net').classList.add('busy'); try { await f(() => me0 === busy); } catch (e) { if (me0 === busy) say(netError[e.message] || netError.network, true); } finally { if (me0 === busy || !net) $('net').classList.remove('busy'); drawNet(); } }
 const kit = () => ({ cls: opt.cls, weapon: opt.weapon });
 const makeRoom = () => connect(async live => {
   let h = null; const r = await openRoom(l => h ? h.accept(l) : l.close()); if (!live()) return r.close();
@@ -167,17 +168,45 @@ const makeRoom = () => connect(async live => {
 const enterRoom = code => connect(async live => {
   if (code.length !== CODE_LEN) { say(`合言葉は${CODE_LEN}文字です。`, true); return; }
   const link = await joinRoom(code); if (!live()) return link.close(); say('');
-  net = new GuestSession({ link, name: opt.name, kit: kit(), onChange: drawNet, onClosed: closed, onStart: mk => { const late = net.playing; let s = null; s = mk((k, e) => s && s === sim && onEvent(k, e)); playNet(s, s.id, late); } });
+  net = new GuestSession({ link, name: opt.name, kit: kit(), onChange: drawNet, onClosed: closed, onStart: (mk, late) => { let s = null; s = mk((k, e) => s && s === sim && onEvent(k, e)); playNet(s, s.id, late); } });
 });
+// ランダムマッチ。決まった名前の部屋すべてに声をかけ、番号の若い部屋から入る。どこにも入れなければ自分が開く
+const QUICK = Array.from({ length: 10 }, (_, i) => `rnd${PROTO}-${i}`);
+const quickMatch = (t, wait = 0) => connect(async live => {
+  await new Promise(ok => setTimeout(ok, wait)); if (!live()) return;
+  const s = await scanRooms(QUICK), seen = new Set(); if (!live()) return s.done();
+  for (const f of s.found) { seen.add(f.code); if (await enterQuick(f.link, live)) { s.done(f.link); say(''); return; } if (!live()) return s.done(); }
+  s.done();
+  for (const code of QUICK) {
+    if (seen.has(code)) continue; let h = null; const r = await openRoom(l => h ? h.accept(l) : l.close(), code); if (!live()) return r?.close();
+    if (r) { room = r; net = h = new HostSession({ code, random: true, name: opt.name, kit: kit(), onChange: drawNet }); say(''); hostStart(); return; }
+    let link = null; try { link = await joinRoom(code, 6000); } catch { continue; } // 同時に探していた人に先を越されたら、その部屋へ入る
+    if (await enterQuick(link, live)) { say(''); return; } link.close(); if (!live()) return;
+  }
+  throw new Error('busy');
+}, t || '部屋を探しています…');
+function enterQuick(link, live) {
+  return new Promise(ok => {
+    let g = null, inn = false; const enter = () => { if (!inn && live()) { inn = true; net = g; ok(true); } return inn; }, t = setTimeout(() => { if (!inn) { g.close(); ok(false); } }, 5000);
+    g = new GuestSession({ link, name: opt.name, kit: kit(), onChange: () => { if (enter()) { clearTimeout(t); drawNet(); } }, onClosed: w => { clearTimeout(t); if (inn) closed(w); else ok(false); }, onStart: (mk, late) => { if (!enter()) return; let s = null; s = mk((k, e) => s && s === sim && onEvent(k, e)); playNet(s, s.id, late); } });
+  });
+}
+function hostStart() { let s = null; s = net.start((k, e) => s && s === sim && onEvent(k, e)); playNet(s, net.members[0].slot); }
+function nextMatch() { // 結果を見せたあと、同じ部屋で次の試合を始める
+  clearInterval(nextT); let n = 12; const show = () => { $('rnext').textContent = n > 0 ? `次の試合まで ${n} 秒` : 'まもなく始まります'; }; show(); nextT = setInterval(() => { n--; show(); if (n <= 0 && net?.host) { clearInterval(nextT); hostStart(); } }, 1000);
+}
+function news(i) { // 出入りを画面の隅に知らせる
+  const now = new Map(i.members.map(m => [m.id, m.name])); if (names && state !== 'menu') { for (const [k, n] of now) if (!names.has(k) && k !== net.you) hud.note(`${n} が参加しました`); for (const [k, n] of names) if (!now.has(k)) hud.note(`${n} が抜けました`); } names = now;
+}
 function drawNet() {
-  const i = net?.info(), D = $('net'); D.classList.toggle('in', !!i); $('netclose').textContent = net ? '部屋を出る' : '閉じる'; if (!i) return;
+  const i = net?.info(), D = $('net'); D.classList.toggle('in', !!i && !i.random); if (i) news(i); $('netclose').textContent = net ? '部屋を出る' : '閉じる'; if (!i) return;
   $('roomcode').textContent = i.code; const list = [0, 1].map(t => { const d = document.createElement('div'), h = document.createElement('h3'); h.className = 't' + t; h.textContent = TEAM[t].name; d.append(h); const m = i.members.filter(q => q.team === t); for (let n = 0; n < MATCH.perTeam; n++) { const p = document.createElement('p'), q = m[n], b = document.createElement('b'), s = document.createElement('small'); if (q) { b.textContent = q.name + (q.id === net.you ? '（あなた）' : ''); s.textContent = `${CLASSES[q.cls].label} / ${WEAPONS[q.weapon].label}${q.id === 0 ? '・ホスト' : ''}`; } else { p.className = 'cpu'; b.textContent = 'CPU'; } p.append(b, s); d.append(p); } return d; });
   $('teams').replaceChildren(...list); $('netdiff').textContent = DIFFICULTY[i.difficulty]?.label || ''; $('netstart').hidden = !net.host; $('netwait').hidden = net.host; $('netwait').textContent = i.playing ? '試合中です。まもなく入ります…' : 'ホストが始めるのを待っています'; $('swap').disabled = i.playing;
 }
 function netUi() {
   const click = (id, f) => $(id).addEventListener('click', () => { audio.start(); audio.play('ui'); f(); }), D = $('net'); click('friends', () => { say(''); drawNet(); D.showModal(); }); click('make', makeRoom); $('joinf').addEventListener('submit', e => { e.preventDefault(); enterRoom(normCode($('code').value)); });
-  click('netclose', () => { leave(); D.classList.remove('busy'); drawNet(); D.close(); }); D.addEventListener('cancel', e => { if (net || D.classList.contains('busy')) e.preventDefault(); }); click('swap', () => net?.swap(net.you)); click('netstart', () => { let s = null; s = net.start((k, e) => s && s === sim && onEvent(k, e)); playNet(s, net.members[0].slot); });
-  $('diff').addEventListener('change', () => net?.host && net.setDifficulty(opt.difficulty)); click('invite', async () => { const url = `${location.origin}${location.pathname}?room=${net.info().code}`; try { if (COARSE && navigator.share) await navigator.share({ title: 'CYBER ARENA NEXT', text: `合言葉 ${net.info().code} で一緒に遊ぼう`, url }); else { await navigator.clipboard.writeText(url); say('招待リンクをコピーしました。友達に送ってください。'); } } catch (e) { if (e.name !== 'AbortError') say(url); } });
+  click('netclose', () => { leave(); D.classList.remove('busy'); drawNet(); D.close(); }); D.addEventListener('cancel', e => { if (net || D.classList.contains('busy')) e.preventDefault(); }); click('swap', () => net?.swap(net.you)); click('netstart', hostStart); click('quick', () => quickMatch());
+  $('diff').addEventListener('change', () => net?.host && !net.random && net.setDifficulty(opt.difficulty)); click('invite', async () => { const url = `${location.origin}${location.pathname}?room=${net.info().code}`; try { if (COARSE && navigator.share) await navigator.share({ title: 'CYBER ARENA NEXT', text: `合言葉 ${net.info().code} で一緒に遊ぼう`, url }); else { await navigator.clipboard.writeText(url); say('招待リンクをコピーしました。友達に送ってください。'); } } catch (e) { if (e.name !== 'AbortError') say(url); } });
   const q = normCode(new URLSearchParams(location.search).get('room')); if (q) { $('code').value = q; say('「入る」を押すと、この合言葉の部屋に入ります。'); setTimeout(() => D.showModal(), 900); }
 }
 if (new URLSearchParams(location.search).has('debug')) window.__ca = { get sim() { return sim; }, get me() { return me; }, get vm() { return vm; }, get chars() { return chars; }, cam: () => cam, world: () => world, renderer: () => renderer, opt, quality, startMatch, pause, frame, state: () => state, net: () => net };
