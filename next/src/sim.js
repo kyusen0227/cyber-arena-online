@@ -6,16 +6,18 @@ import { Nav } from './nav.js';
 import { BotBrain } from './bots.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const newCmd = () => ({ f: 0, r: 0, jump: false, sprint: false, crouch: false, slide: false, fire: false, ads: false, reload: false, skill: false });
+export const TICK = 1 / 60;
+export const newCmd = () => ({ f: 0, r: 0, jump: false, sprint: false, crouch: false, slide: false, fire: false, ads: false, reload: false, skill: false });
 
 export class Sim {
-  constructor({ difficulty = 'normal', playerName = 'PLAYER', human = true, cls: pCls = 'esper', weapon: pWpn = 'rifle', seed = (Math.random() * 1e9) | 0, emit = () => {} } = {}) {
+  constructor({ difficulty = 'normal', playerName = 'PLAYER', human = true, cls: pCls = 'esper', weapon: pWpn = 'rifle', seed = (Math.random() * 1e9) | 0, emit = () => {}, roster = null, remote = false } = {}) {
     this.emit = emit;
     this.seed = seed >>> 0;
     this.diff = DIFFICULTY[difficulty] || DIFFICULTY.normal;
     this.map = buildMap();
     this.phys = new Physics(this.map.solids);
-    this.nav = new Nav(this.phys);
+    this.nav = remote ? null : new Nav(this.phys); // 参加者の端末ではCPUを動かさない
+    this.clock = 0;
     this.score = [0, 0];
     this.time = MATCH.time;
     this.phase = 'countdown';
@@ -24,12 +26,12 @@ export class Sim {
     const cls = ['esper', 'support', 'assassin', 'tank', 'assassin', 'esper'], wpn = ['rifle', 'rifle', 'smg', 'scatter', 'smg', 'burst'];
     this.domes = [];
     for (let i = 0; i < MATCH.perTeam * 2; i++) {
-      const me = human && i === 0;
-      const a = { id: i, team: i < MATCH.perTeam ? 0 : 1, human: me, cls: me && CLASSES[pCls] ? pCls : cls[i], weapon: me && WEAPONS[pWpn] ? pWpn : wpn[i], charge: 0,
-        name: me ? playerName : (BOT_NAMES[human ? i - 1 : i] || 'CPU' + i), cmd: newCmd(),
+      const P = roster ? roster[i] : human && i === 0 ? { name: playerName, cls: pCls, weapon: pWpn } : null, me = !!P;
+      const a = { id: i, team: i < MATCH.perTeam ? 0 : 1, human: me, cls: me && Object.hasOwn(CLASSES, P.cls) ? P.cls : cls[i], weapon: me && Object.hasOwn(WEAPONS, P.weapon) ? P.weapon : wpn[i], charge: 0,
+        name: me ? P.name : (BOT_NAMES[human && !roster ? i - 1 : i] || 'CPU' + i), cmd: newCmd(),
         kills: 0, deaths: 0, shots: 0, hits: 0, heads: 0, streak: 0, best: 0 };
       this.actors.push(a);
-      if (!me) a.brain = new BotBrain(this, a);
+      if (!me && !remote) a.brain = new BotBrain(this, a);
     }
     for (const a of this.actors) this.spawn(a);
   }
@@ -54,14 +56,49 @@ export class Sim {
     Object.assign(a, { x: best.x, y: best.y, z: best.z, yaw: best.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, air: false,
       hp: a.maxHp, alive: true, ammo: WEAPONS[a.weapon].mag, sk: null, cloak: 0, skHeld: true, burstN: 0, reload: 0, fireT: 0, bloom: 0, slide: 0, slideCd: 0, sx: 0, sz: 0,
       low: false, eyeH: MOVE.eye, hurtT: 99, protect: MATCH.protect, respawn: 0, stepD: 0, coyote: 0, jumpBuf: 0, recoil: 0 });
-    a.brain?.reset();
+    a.brain?.reset(); a.hist = []; if (a.inq) a.spawnHold = a.gen = ((a.gen || 0) % 250) + 1;
     this.emit('spawn', { a });
+  }
+  // 途中参加はCPUと交代し、抜けた席はCPUが引き継ぐ
+  takeSeat(a, { name, cls, weapon }) {
+    Object.assign(a, { brain: null, human: true, name, inq: [], ack: 0, tb: 0, dry: 0, cmd: newCmd(), kills: 0, deaths: 0, shots: 0, hits: 0, heads: 0, streak: 0, best: 0, charge: 0, next: { cls, weapon } });
+    this.spawn(a);
+  }
+  leaveSeat(a) {
+    Object.assign(a, { human: false, inq: null, vt: undefined, cmd: newCmd(), name: BOT_NAMES[a.id] || 'CPU' + a.id, next: null });
+    a.brain = new BotBrain(this, a); this.spawn(a);
+  }
+  // 離れた参加者の入力を、届いた順に 1/60 秒ずつ進める。実時間より速くは進めない
+  remoteTicks(a, dt) {
+    const q = a.inq; a.tb = Math.min(0.2, a.tb + dt * 1.03);
+    if (q.length) a.dry = 0; else if ((a.dry += dt) > 0.4) { a.cmd = newCmd(); if (a.alive && this.phase === 'live') this.tick(a, dt); return; }
+    while (q.length > 24) a.ack = q.shift().s;
+    while (q.length && a.tb >= TICK - 1e-6) {
+      const i = q.shift(); a.tb -= TICK; a.ack = i.s;
+      if (!a.alive || a.spawnHold && i.g !== a.spawnHold) continue; // 復帰前に送られた入力は捨てる
+      a.cmd = i.cmd; a.yaw = i.yaw; a.pitch = i.pitch; a.vt = i.vt;
+      if (this.phase === 'live') this.tick(a, TICK);
+      if (this.phase === 'end') return;
+    }
+  }
+  // 撃った人の画面に見えていた時刻の位置へ戻す
+  past(e, t) {
+    const H = e.hist; if (t === undefined || !H?.length || t >= this.clock) return e;
+    t = Math.max(t, this.clock - 0.4);
+    for (let i = H.length - 1; i >= 0; i--) if (H[i].t <= t) {
+      const p = H[i], n = H[i + 1] || { t: this.clock, x: e.x, y: e.y, z: e.z }, k = Math.min(1, (t - p.t) / (n.t - p.t || 1));
+      if (Math.hypot(n.x - p.x, n.z - p.z) > 3) return p;
+      return { x: p.x + (n.x - p.x) * k, y: p.y + (n.y - p.y) * k, z: p.z + (n.z - p.z) * k, low: p.low };
+    }
+    return H[0];
   }
   eye(a) { return { x: a.x, y: a.y + a.eyeH, z: a.z }; }
 
   step(dt) {
     if (this.phase === 'end') return;
+    this.clock += dt;
     if (this.phase === 'countdown') {
+      for (const a of this.actors) if (a.inq) this.remoteTicks(a, dt);
       const was = Math.ceil(this.count); this.count -= dt;
       if (Math.ceil(this.count) !== was) this.emit('count', { n: Math.max(0, Math.ceil(this.count)) });
       if (this.count <= 0) this.phase = 'live';
@@ -70,16 +107,18 @@ export class Sim {
     this.time = Math.max(0, this.time - dt);
     this.domes = this.domes.filter(d => (d.t -= dt) > 0 || (this.emit('domeEnd', { dome: d }), false));
     for (const a of this.actors) {
-      if (!a.alive) { a.respawn -= dt; if (a.respawn <= 0) this.spawn(a); continue; }
-      a.brain?.update(dt);
-      this.skills(a, dt);
-      if (this.phase === 'end') return;
-      if (a.sk?.k === 'meteor') this.meteor(a, dt); else this.move(a, dt);
-      if (this.phase === 'end') return;
-      this.combat(a, dt);
+      if (!a.alive) { a.respawn -= dt; if (a.respawn <= 0) this.spawn(a); if (a.inq) this.remoteTicks(a, dt); continue; }
+      if (a.inq) this.remoteTicks(a, dt); else { a.brain?.update(dt); this.tick(a, dt); }
       if (this.phase === 'end') return;
     }
+    if (this.keepPast) for (const a of this.actors) { const H = a.hist ||= []; H.push({ t: this.clock, x: a.x, y: a.y, z: a.z, low: a.low }); while (H[0].t < this.clock - 0.5) H.shift(); }
     if (this.time <= 0) this.finish();
+  }
+  tick(a, dt) {
+    this.skills(a, dt);
+    if (this.phase === 'end') return;
+    if (a.sk?.k === 'meteor') this.meteor(a, dt); else this.move(a, dt);
+    if (this.phase !== 'end' && a.alive) this.combat(a, dt);
   }
   finish() {
     this.phase = 'end';
@@ -185,7 +224,7 @@ export class Sim {
       if (q.t < dist) { dist = q.t; n = null; dome = q.dome; }
       for (const e of this.actors) {
         if (!e.alive || e.team === a.team) continue;
-        const h = this.rayActor(o, d, e);
+        const h = this.rayActor(o, d, this.past(e, a.vt));
         if (h && h.t < dist) { dist = h.t; hit = e; head = h.head; n = null; dome = null; }
       }
       const to = { x: o.x + d.x * dist, y: o.y + d.y * dist, z: o.z + d.z * dist };
@@ -255,7 +294,7 @@ export class Sim {
     if (a.cls === 'tank') a.sk = { k: 'meteor', phase: 'rise', t: 0 };
     else if (a.cls === 'esper') a.sk = { k: 'beam', phase: 'charge', t: 0, tick: 0 };
     else if (a.cls === 'assassin') a.cloak = SKILL.cloak.time;
-    else { const dome = { x: a.x, y: a.y, z: a.z, r: SKILL.dome.radius, t: SKILL.dome.time, team: a.team }; this.domes.push(dome); this.emit('dome', { a, dome }); }
+    else { const dome = { id: this.domeId = (this.domeId || 0) + 1, x: a.x, y: a.y, z: a.z, r: SKILL.dome.radius, t: SKILL.dome.time, team: a.team }; this.domes.push(dome); this.emit('dome', { a, dome }); }
     this.emit('skill', { a, k: a.cls });
   }
   uncloak(a) { a.cloak = 0; this.emit('uncloak', { a }); }
@@ -267,7 +306,7 @@ export class Sim {
     const o = this.eye(a), d = this.aim(a.yaw, a.pitch), stop = this.domeHit(o, d, a.team).t;
     for (const e of this.actors) {
       if (!e.alive || e.team === a.team) continue;
-      const x = e.x - o.x, y = e.y + (e.low ? 0.6 : 0.95) - o.y, z = e.z - o.z, t = x * d.x + y * d.y + z * d.z;
+      const p = this.past(e, a.vt), x = p.x - o.x, y = p.y + (p.low ? 0.6 : 0.95) - o.y, z = p.z - o.z, t = x * d.x + y * d.y + z * d.z;
       if (t < 0 || t > B.range || t > stop) continue;
       if (Math.hypot(x - d.x * t, (y - d.y * t) * 0.7, z - d.z * t) < B.radius) this.damage(e, a, B.dmg, { kind: 'beam' });
     }

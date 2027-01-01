@@ -1,5 +1,5 @@
 // ゲームの数値はすべてここに集約する
-export const VERSION = 'next-0.3';
+export const VERSION = 'next-0.4';
 
 export const MOVE = {
   walk: 7.2, sprint: 10, adsMul: 0.55, crouchMul: 0.5,

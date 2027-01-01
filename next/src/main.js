@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { VERSION, WEAPONS, CLASSES, SKILL, MATCH, DIFFICULTY, TEAM } from './config.js';
-import { Sim } from './sim.js';
+import { Sim, newCmd } from './sim.js';
 import { buildMap } from './map-data.js';
 import { World } from './world.js';
 import { ViewModel } from './weapon.js';
@@ -10,6 +10,8 @@ import { Audio3 } from './audio.js';
 import { Input } from './input.js';
 import { Hud } from './hud.js';
 import { Post, QUALITY } from './post.js';
+import { HostSession, GuestSession } from './session.js';
+import { openRoom, joinRoom, normCode, netError, CODE_LEN } from './net.js';
 
 const $ = id => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const COARSE = matchMedia('(pointer:coarse)').matches;
@@ -37,15 +39,20 @@ function quality() { const q = QUALITY[opt.quality]; world.quality(q); post.qual
 let scale = 1;
 function size() { const w = innerWidth, h = innerHeight; dpr = Math.min(devicePixelRatio, QUALITY[opt.quality].dpr) * scale; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(w, h, dpr); if (world.refl.on) world.refl.size(w * dpr, h * dpr); }
 
-function newSim(human) { for (const c of chars) c?.dispose(); sim = new Sim({ difficulty: opt.difficulty, playerName: opt.name || 'PLAYER', human, cls: opt.cls, weapon: opt.weapon, emit: onEvent }); me = human ? sim.actors[0] : null; chars = sim.actors.map(a => a === me ? null : new Character(scene, a, a.team === 0)); fx.clear(); }
-function startMatch() { audio.start(); newSim(true); state = 'play'; paused = false; killer = null; hurt = 0; $('menu').hidden = $('result').hidden = $('pause').hidden = true; hud.reset(); hud.show(true); hud.kit(me); vm.spawn(me.weapon); input.start(); hud.banner('3', `先に ${MATCH.target} 撃破したチームの勝ち`, 'count', 1100); audio.play('count'); }
-function pause() { if (state !== 'play') return; paused = true; state = 'pause'; input.stop(); $('pause').hidden = false; $('board').hidden = true; }
+const kitOf = a => a.cls + a.weapon, body = a => { const c = new Character(scene, a, a.team === (me ? me.team : 0)); c.kit = kitOf(a); return c; };
+function attach(s, m) { for (const c of chars) c?.dispose(); sim = s; me = m; chars = s.actors.map(a => a === me ? null : body(a)); fx.clear(); }
+function newSim(human) { let s0 = null; const s = new Sim({ difficulty: opt.difficulty, playerName: opt.name || 'PLAYER', human, cls: opt.cls, weapon: opt.weapon, emit: (k, e) => s0 && s0 === sim && onEvent(k, e) }); s0 = s; attach(s, human ? s.actors[0] : null); }
+function startMatch() { audio.start(); newSim(true); begin(); }
+function begin(late) { state = 'play'; paused = false; killer = null; hurt = 0; $('menu').hidden = $('result').hidden = $('pause').hidden = true; hud.reset(); hud.show(true); hud.kit(me); vm.spawn(me.weapon); input.start(); $('pause').classList.toggle('net', !!net); if (late) return hud.banner('途中から参加', '', '', 1400); hud.banner('3', `先に ${MATCH.target} 撃破したチームの勝ち`, 'count', 1100); audio.play('count'); }
+function pause() { if (state !== 'play') return; paused = true; if (net) Object.assign(me.cmd, newCmd()); state = 'pause'; input.stop(); $('pause').hidden = false; $('board').hidden = true; }
 function resume() { state = 'play'; paused = false; $('pause').hidden = true; input.start(); }
-function toMenu() { state = 'menu'; paused = false; input.stop(); hud.show(false); $('pause').hidden = $('result').hidden = true; $('menu').hidden = false; newSim(false); }
+function toMenu() { leave(); idle(); }
+function idle() { state = 'menu'; paused = false; input.stop(); hud.show(false); $('pause').hidden = $('result').hidden = true; $('menu').hidden = false; newSim(false); }
 
 const tv = V(), tw = V();
 function onEvent(k, e) {
-  const mine = e.a && e.a === me, inPlay = state === 'play';
+  const mine = e.a && e.a === me, inPlay = state === 'play' || !!net && state === 'pause';
+  if (document.hidden && !['spawn', 'kill', 'end', 'dome'].includes(k)) return; // 見えていない間は演出を省く
   if (k === 'shot') {
     const hitMe = e.rays.some(r => r.hit === me);
     if (mine) { vm.fire(); vm.muzzleWorld(cam, tv); shake = Math.min(1, shake + 0.16); } else if (chars[e.a.id]) { chars[e.a.id].fire(); chars[e.a.id].muzzleWorld(tv); }
@@ -61,7 +68,7 @@ function onEvent(k, e) {
   } else if (k === 'guard') { if (mine) hud.hit(false, false); fx.burst(e.at, null, 6, 0x88bbff, 4); } else if (k === 'kill') {
     chars[e.e.id]?.kill(e.a); fx.burst({ x: e.e.x, y: e.e.y + 1.1, z: e.e.z }, null, 34, TEAM[e.e.team].color, 8, 1.5, 0.6); if (!me) return; hud.feed(e.a, e.e, e.head, me, e.kind);
     if (mine) { audio.play('kill'); const s = me.streak; hud.banner(s >= 2 ? `${s}連続撃破` : e.head ? 'ヘッドショット' : '撃破', e.e.name, 'kill', 1100); } if (e.e === me) { killer = e.a; audio.play('die'); $('killer').textContent = e.a.name; $('killer').className = 't' + e.a.team; }
-  } else if (k === 'spawn') { if (e.a === me) { killer = null; hurt = 0; vm?.spawn(me.weapon); hud.kit(me); if (input) input.dx = input.dy = 0; } else chars[e.a.id]?.revive(); }
+  } else if (k === 'spawn') { if (e.a === me) { killer = null; hurt = 0; vm?.spawn(me.weapon); hud.kit(me); if (input) input.dx = input.dy = 0; } else { const i = e.a.id, c = chars[i]; if (c && c.kit !== kitOf(e.a)) { c.dispose(); chars[i] = body(e.a); } chars[i]?.revive(); } }
   else if (k === 'land') { if (mine) { vm.land = Math.min(1, e.v / 9); } if (inPlay) audio.play('land', mine ? null : e.a, mine); }
   else if (k === 'skill') {
     const c = TEAM[e.a.team].color, at = { x: e.a.x, y: e.a.y + 1, z: e.a.z }; if (inPlay) audio.play('sk_' + e.k, mine ? null : e.a, mine);
@@ -79,25 +86,25 @@ function onEvent(k, e) {
   else if (['step', 'jump', 'slide', 'reload'].includes(k) && inPlay) audio.play(k, mine ? null : e.a, mine);
 }
 function finish(w) {
-  state = 'result'; input.stop(); $('board').hidden = true; audio.play(w === 0 ? 'win' : 'lose'); $('rtitle').textContent = w < 0 ? '引き分け' : w === 0 ? '勝利' : '敗北'; $('result').dataset.w = w; $('rscore').innerHTML = `<b class="t0">${sim.score[0]}</b><i>—</i><b class="t1">${sim.score[1]}</b>`;
+  state = 'result'; input.stop(); $('board').hidden = $('pause').hidden = true; const won = w === me.team; audio.play(won ? 'win' : 'lose'); $('rtitle').textContent = w < 0 ? '引き分け' : won ? '勝利' : '敗北'; $('result').dataset.w = w < 0 ? -1 : won ? 0 : 1; $('again').textContent = net ? 'ロビーに戻る' : 'もう一度'; $('home').textContent = net ? '部屋を出る' : 'タイトルへ'; $('rscore').innerHTML = `<b class="t0">${sim.score[0]}</b><i>—</i><b class="t1">${sim.score[1]}</b>`;
   $('rstats').innerHTML = [['撃破', me.kills], ['被撃破', me.deaths], ['命中率', (me.shots ? Math.round(me.hits / me.shots * 100) : 0) + '%'], ['ヘッドショット', me.heads], ['最大連続', me.best]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); $('rtable').innerHTML = hud.table(sim, me); setTimeout(() => { if (state === 'result') { $('result').hidden = false; hud.show(false); } }, 1100);
 }
 
 let last = 0, slow = 0, fast = 0, fpsA = 0, fpsN = 0;
 function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden) return; frame(Math.min(0.1, Math.max(0.001, raw)));
-  fpsA += raw; fpsN++; if (fpsA > 0.5) { $('fps').textContent = opt.fps ? `${Math.round(fpsN / fpsA)} FPS` : ''; const ms = fpsA / fpsN; fpsA = fpsN = 0; // 重いときは解像度を自動で下げる
+  fpsA += raw; fpsN++; if (fpsA > 0.5) { $('fps').textContent = opt.fps ? `${Math.round(fpsN / fpsA)} FPS` : ''; $('ping').textContent = net?.rtt != null && state !== 'menu' ? `${Math.round(net.rtt * 1000)} ms` : ''; const ms = fpsA / fpsN; fpsA = fpsN = 0; // 重いときは解像度を自動で下げる
     if (state === 'play') { slow = ms > 1 / 48 ? slow + 1 : 0; fast = ms < 1 / 57 ? fast + 1 : 0; if (slow >= 4 && scale > 0.55) { scale = Math.max(0.55, scale - 0.15); slow = 0; size(); } else if (fast >= 20 && scale < 1) { scale = Math.min(1, scale + 0.1); fast = 0; size(); } } }
 }
 function frame(dt) {
   let look = { dx: 0, dy: 0 };
-  if (state !== 'pause') {
+  if (state !== 'pause' || net) {
     time += dt; if (state === 'play' && me.alive) look = input.apply(me, dt); else if (input) input.dx = input.dy = 0;
-    const n = Math.ceil(dt / (1 / 60)); if (state !== 'result' || sim.phase === 'end') for (let i = 0; i < n; i++) sim.step(dt / n);
+    const n = Math.ceil(dt / (1 / 60)); if (sim.remote) sim.step(dt); else for (let i = 0; i < n; i++) sim.step(dt / n); net?.frame(dt);
     for (const c of chars) { if (c) c.near = me?.alive ? Math.hypot(c.a.x - me.x, c.a.y - me.y, c.a.z - me.z) : 99; c?.update(dt); } camera(dt); skillFx(); fx.update(dt); hurt = Math.max(0, hurt - dt * 1.6); shake = Math.max(0, shake - dt * 5);
   }
   world.update(time, cam); audio.listener(cam, cam.rotation.y);
-  const gun = !!me && me.alive && state !== 'menu'; if (gun && state !== 'pause') vm.update(dt, me, look, cam, cam.aspect);
+  const gun = !!me && me.alive && state !== 'menu'; if (gun && (state !== 'pause' || net)) vm.update(dt, me, look, cam, cam.aspect);
   if (me && state !== 'menu') { const px = Math.tan(sim.spread(me)) / Math.tan(cam.fov * Math.PI / 360) * innerHeight / 2; hud.update(sim, me, dt, px, gun ? vm.ads : 0); tags(); }
   cam.updateMatrixWorld(); if (world.refl.on) world.reflect(renderer, cam, [fx.sp]); post.render(gun, { t: time % 100, hurt, low: me?.alive && me.hp < 40 && state !== 'menu' ? 1 - me.hp / 40 : 0, ads: gun ? vm.ads : 0 });
 }
@@ -125,21 +132,54 @@ function camera(dt) {
 let roll = 0, smoothY = 0; function fov(f, k) { const n = cam.fov + (f - cam.fov) * Math.min(1, k); if (Math.abs(n - cam.fov) > 0.01) { cam.fov = n; cam.updateProjectionMatrix(); } }
 const tagEls = []; const pv = V();
 function tags() { // 味方の名前を頭上に出す
-  sim.actors.forEach((a, i) => { if (a === me || a.team !== 0) return; const el = tagEls[i] ||= $('tags').appendChild(document.createElement('div')); pv.set(a.x, a.y + 2.15, a.z).project(cam); const on = a.alive && pv.z < 1 && Math.abs(pv.x) < 1.05 && state === 'play'; el.hidden = !on; if (!on) return; if (el.textContent !== a.name) el.textContent = a.name; el.style.transform = `translate(${((pv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - pv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; });
+  sim.actors.forEach((a, i) => { const el = tagEls[i] ||= $('tags').appendChild(document.createElement('div')); if (a === me || a.team !== me.team) { el.hidden = true; return; } el.className = 't' + a.team; pv.set(a.x, a.y + 2.15, a.z).project(cam); const on = a.alive && pv.z < 1 && Math.abs(pv.x) < 1.05 && state === 'play'; el.hidden = !on; if (!on) return; if (el.textContent !== a.name) el.textContent = a.name; el.style.transform = `translate(${((pv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - pv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; });
 }
 
 function ui(weather) {
   const kit = () => { // 装備の選択。試合中に変えたら次の復帰で切り替わる
     for (const [id, map, key] of [['kcls', CLASSES, 'cls'], ['kwpn', WEAPONS, 'weapon']]) $(id).innerHTML = Object.entries(map).map(([k, v]) => `<label><input type="radio" name="${id}" value="${k}"${opt[key] === k ? ' checked' : ''}><span><b>${v.label}</b>${v.skill ? `<em>${v.skill}</em>` : ''}<small>${v.desc}</small></span></label>`).join('');
-    const show = () => { $('kitnow').textContent = `${CLASSES[opt.cls].label} / ${WEAPONS[opt.weapon].label}`; $('kitnote').hidden = state !== 'pause'; }; show(); $('kit').addEventListener('change', e => { opt[e.target.name === 'kcls' ? 'cls' : 'weapon'] = e.target.value; save(); if (me && state === 'pause') me.next = { cls: opt.cls, weapon: opt.weapon }; show(); });
+    const show = () => { $('kitnow').textContent = `${CLASSES[opt.cls].label} / ${WEAPONS[opt.weapon].label}`; $('kitnote').hidden = state !== 'pause'; }; show(); $('kit').addEventListener('change', e => { opt[e.target.name === 'kcls' ? 'cls' : 'weapon'] = e.target.value; save(); const k = { cls: opt.cls, weapon: opt.weapon }; if (me && state === 'pause') me.next = k; net?.setKit(k); show(); });
     for (const b of document.querySelectorAll('[data-open=kit]')) b.addEventListener('click', show);
   }; kit();
-  const click = (id, f) => $(id).addEventListener('click', () => { audio.start(); audio.play('ui'); f(); }); click('play', startMatch); click('again', startMatch); click('resume', resume); click('quit', toMenu); click('home', toMenu); for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => $(b.dataset.open).showModal()); for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => b.closest('dialog').close());
+  const click = (id, f) => $(id).addEventListener('click', () => { audio.start(); audio.play('ui'); f(); }); click('play', startMatch); click('again', () => net ? lobby() : startMatch()); click('resume', resume); click('quit', toMenu); click('home', toMenu); for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => $(b.dataset.open).showModal()); for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => b.closest('dialog').close());
   const seg = (id, map, key, f) => { $(id).innerHTML = Object.entries(map).map(([k, v]) => `<label><input type="radio" name="${id}" value="${k}"${opt[key] === k ? ' checked' : ''}><span>${v.label}</span></label>`).join(''); $(id).addEventListener('change', e => { opt[key] = e.target.value; save(); f?.(); }); }; seg('diff', DIFFICULTY, 'difficulty'); seg('qual', QUALITY, 'quality', quality);
   const range = (id, key, show, f) => { const i = $(id), o = $(id + 'v'); i.value = opt[key]; o.textContent = show(opt[key]); i.addEventListener('input', () => { opt[key] = +i.value; o.textContent = show(opt[key]); save(); f?.(); }); }; range('sens', 'sens', v => v.toFixed(2)); range('fov', 'fov', v => v + '°'); range('vol', 'vol', v => Math.round(v * 100) + '%', () => { audio.volume = opt.vol; });
   for (const [id, key] of [['asp', 'autoSprint'], ['inv', 'invert'], ['sfps', 'fps'], ['wet', 'rain']]) { $(id).checked = opt[key]; $(id).addEventListener('change', () => { opt[key] = $(id).checked; save(); if (key === 'rain') weather(); }); } $('name').value = opt.name; $('name').addEventListener('input', () => { opt.name = $('name').value.trim().slice(0, 12); save(); }); $('ver').textContent = VERSION; document.body.classList.toggle('touch', COARSE);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); background(); }); addEventListener('pagehide', leave); netUi();
 }
-if (new URLSearchParams(location.search).has('debug')) window.__ca = { get sim() { return sim; }, get me() { return me; }, get vm() { return vm; }, get chars() { return chars; }, cam: () => cam, world: () => world, renderer: () => renderer, opt, quality, startMatch, pause, frame, state: () => state };
+// ---- オンライン ----
+let net = null, room = null, busy = 0, ticker = null, hiddenAt = 0;
+const say = (t, bad) => { $('netmsg').textContent = t; $('netmsg').className = bad ? 'bad' : ''; };
+function leave() { busy++; net?.close(); room?.close(); net = room = null; }
+function background() { // 画面が隠れると描画が止まるので、別の時計で試合と通信だけを進める
+  if (document.hidden && net && !ticker) { hiddenAt = performance.now(); ticker = new Worker(new URL('./ticker.js', import.meta.url)); ticker.onmessage = () => { const t = performance.now(), dt = Math.min(0.25, (t - hiddenAt) / 1000); hiddenAt = t; if (!net) return; if (net.sim) { if (sim.remote) sim.step(dt); else for (let i = Math.ceil(dt * 60); i > 0; i--) sim.step(1 / 60); } net?.frame(dt); }; }
+  else if (!document.hidden && ticker) { ticker.terminate(); ticker = null; last = performance.now(); }
+}
+function playNet(s, id, late) { $('net').close(); audio.start(); attach(s, s.actors[id]); begin(late); }
+function lobby() { net.toLobby(); idle(); drawNet(); $('net').showModal(); }
+function closed(why) { const was = state; net = null; leave(); if (was !== 'menu') idle(); drawNet(); say(netError[why] || netError.lost, true); if (!$('net').open) $('net').showModal(); }
+async function connect(f) { const me0 = ++busy; say('つないでいます…'); $('net').classList.add('busy'); try { await f(() => me0 === busy); } catch (e) { if (me0 === busy) say(netError[e.message] || netError.network, true); } finally { if (me0 === busy || !net) $('net').classList.remove('busy'); drawNet(); } }
+const kit = () => ({ cls: opt.cls, weapon: opt.weapon });
+const makeRoom = () => connect(async live => {
+  let h = null; const r = await openRoom(l => h ? h.accept(l) : l.close()); if (!live()) return r.close();
+  room = r; net = h = new HostSession({ code: r.code, name: opt.name, kit: kit(), difficulty: opt.difficulty, onChange: drawNet }); say('');
+});
+const enterRoom = code => connect(async live => {
+  if (code.length !== CODE_LEN) { say(`合言葉は${CODE_LEN}文字です。`, true); return; }
+  const link = await joinRoom(code); if (!live()) return link.close(); say('');
+  net = new GuestSession({ link, name: opt.name, kit: kit(), onChange: drawNet, onClosed: closed, onStart: mk => { const late = net.playing; let s = null; s = mk((k, e) => s && s === sim && onEvent(k, e)); playNet(s, s.id, late); } });
+});
+function drawNet() {
+  const i = net?.info(), D = $('net'); D.classList.toggle('in', !!i); $('netclose').textContent = net ? '部屋を出る' : '閉じる'; if (!i) return;
+  $('roomcode').textContent = i.code; const list = [0, 1].map(t => { const d = document.createElement('div'), h = document.createElement('h3'); h.className = 't' + t; h.textContent = TEAM[t].name; d.append(h); const m = i.members.filter(q => q.team === t); for (let n = 0; n < MATCH.perTeam; n++) { const p = document.createElement('p'), q = m[n], b = document.createElement('b'), s = document.createElement('small'); if (q) { b.textContent = q.name + (q.id === net.you ? '（あなた）' : ''); s.textContent = `${CLASSES[q.cls].label} / ${WEAPONS[q.weapon].label}${q.id === 0 ? '・ホスト' : ''}`; } else { p.className = 'cpu'; b.textContent = 'CPU'; } p.append(b, s); d.append(p); } return d; });
+  $('teams').replaceChildren(...list); $('netdiff').textContent = DIFFICULTY[i.difficulty]?.label || ''; $('netstart').hidden = !net.host; $('netwait').hidden = net.host; $('netwait').textContent = i.playing ? '試合中です。まもなく入ります…' : 'ホストが始めるのを待っています'; $('swap').disabled = i.playing;
+}
+function netUi() {
+  const click = (id, f) => $(id).addEventListener('click', () => { audio.start(); audio.play('ui'); f(); }), D = $('net'); click('friends', () => { say(''); drawNet(); D.showModal(); }); click('make', makeRoom); $('joinf').addEventListener('submit', e => { e.preventDefault(); enterRoom(normCode($('code').value)); });
+  click('netclose', () => { leave(); D.classList.remove('busy'); drawNet(); D.close(); }); D.addEventListener('cancel', e => { if (net || D.classList.contains('busy')) e.preventDefault(); }); click('swap', () => net?.swap(net.you)); click('netstart', () => { let s = null; s = net.start((k, e) => s && s === sim && onEvent(k, e)); playNet(s, net.members[0].slot); });
+  $('diff').addEventListener('change', () => net?.host && net.setDifficulty(opt.difficulty)); click('invite', async () => { const url = `${location.origin}${location.pathname}?room=${net.info().code}`; try { if (COARSE && navigator.share) await navigator.share({ title: 'CYBER ARENA NEXT', text: `合言葉 ${net.info().code} で一緒に遊ぼう`, url }); else { await navigator.clipboard.writeText(url); say('招待リンクをコピーしました。友達に送ってください。'); } } catch (e) { if (e.name !== 'AbortError') say(url); } });
+  const q = normCode(new URLSearchParams(location.search).get('room')); if (q) { $('code').value = q; say('「入る」を押すと、この合言葉の部屋に入ります。'); setTimeout(() => D.showModal(), 900); }
+}
+if (new URLSearchParams(location.search).has('debug')) window.__ca = { get sim() { return sim; }, get me() { return me; }, get vm() { return vm; }, get chars() { return chars; }, cam: () => cam, world: () => world, renderer: () => renderer, opt, quality, startMatch, pause, frame, state: () => state, net: () => net };
 
 boot().catch(e => { console.error(e); $('loadtxt').textContent = '起動できませんでした: ' + e.message; $('load').classList.add('err'); });

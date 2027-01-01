@@ -1,0 +1,91 @@
+// 部屋と試合の進行。通信そのもの(link)は外から渡すので、画面も回線もなしで試せる。
+// link = { send(文字列), fast(バイナリ), close(), on: { text, bin, close } }
+import { MATCH, DIFFICULTY } from './config.js';
+import { Sim } from './sim.js';
+import { RemoteSim } from './remote.js';
+import { PROTO, SEND_HZ, MAX_HUMANS, cleanName, cleanKit, readInputs, packSnap, packEvent } from './protocol.js';
+
+const parse = s => { try { const m = typeof s === 'string' && s.length < 2e5 ? JSON.parse(s) : null; return m && typeof m.t === 'string' ? m : null; } catch { return null; } };
+const SILENT = 8; // 秒。これだけ音沙汰がなければ切れたとみなす
+
+export class HostSession {
+  constructor({ code, name, kit, difficulty = 'normal', onChange = () => {}, now = () => performance.now() / 1000 }) {
+    Object.assign(this, { host: true, code, difficulty, onChange, now, sim: null, acc: 0, events: [], next: 1 });
+    this.members = [{ id: 0, name: cleanName(name), ...cleanKit(kit), team: 0, slot: -1 }];
+  }
+  get you() { return 0; }
+  size(t) { return this.members.filter(m => m.team === t).length; }
+  accept(link) {
+    const m = { id: this.next++, link, team: 0, slot: -1, seen: this.now(), ready: false };
+    link.on.text = s => { m.seen = this.now(); const q = parse(s); if (q) this.onText(m, q); };
+    link.on.bin = b => { m.seen = this.now(); const a = this.sim?.actors[m.slot]; if (!m.ready || !a?.inq) return; for (const i of readInputs(b)) if (i.s > (a.last || 0) && i.s < (a.last || 0) + 600) { a.last = i.s; a.inq.push(i); } };
+    link.on.close = () => this.drop(m);
+    m.wait = m.seen; (this.waiting ||= new Set()).add(m);
+  }
+  onText(m, q) {
+    if (!m.ready) {
+      if (q.t !== 'hello') return; const no = why => { m.link.send(JSON.stringify({ t: 'no', why })); this.waiting.delete(m); setTimeout(() => m.link.close(), 300); };
+      if (q.v !== PROTO) return no('version'); if (this.members.length >= MAX_HUMANS) return no('full');
+      Object.assign(m, { ready: true, name: cleanName(q.name), ...cleanKit(q), team: this.size(1) < this.size(0) ? 1 : 0 }); this.waiting.delete(m); this.members.push(m);
+      if (this.sim && this.sim.phase !== 'end') this.seat(m); this.changed(); return;
+    }
+    if (q.t === 'kit') { Object.assign(m, cleanKit(q)); const a = this.sim?.actors[m.slot]; if (a) a.next = cleanKit(q); this.changed(); }
+    else if (q.t === 'team') this.swap(m.id); else if (q.t === 'ping') m.link.send(JSON.stringify({ t: 'pong', at: q.at })); else if (q.t === 'bye') this.drop(m);
+  }
+  setKit(kit) { Object.assign(this.members[0], cleanKit(kit)); this.changed(); }
+  swap(id) { const m = this.members.find(q => q.id === id); if (!m || this.playing || this.size(1 - m.team) >= MATCH.perTeam) return; m.team = 1 - m.team; this.changed(); }
+  setDifficulty(d) { if (DIFFICULTY[d]) this.difficulty = d; this.changed(); }
+  get playing() { return !!this.sim && this.sim.phase !== 'end'; }
+  info() { return { code: this.code, difficulty: this.difficulty, playing: this.playing, members: this.members.map(m => ({ id: m.id, name: m.name, team: m.team, cls: m.cls, weapon: m.weapon })) }; }
+  changed() { const i = this.info(); for (const m of this.members) m.link?.send(JSON.stringify({ t: 'lobby', you: m.id, ...i })); this.onChange(); }
+
+  start(emit) {
+    const roster = Array(MATCH.perTeam * 2).fill(null); for (const m of this.members) { m.slot = roster.findIndex((r, i) => !r && (i < MATCH.perTeam ? 0 : 1) === m.team); roster[m.slot] = { name: m.name, cls: m.cls, weapon: m.weapon }; }
+    this.events = []; this.acc = 0;
+    let sim = null; const out = (k, e) => { if (!sim) return; if (this.sim === sim) { const q = packEvent(sim, k, e); if (q) this.events.push(q); } emit(k, e); };
+    sim = this.sim = new Sim({ difficulty: this.difficulty, roster, emit: out }); sim.keepPast = true;
+    for (const m of this.members) if (m.link) { Object.assign(sim.actors[m.slot], { inq: [], tb: 0, dry: 0, ack: 0, last: 0 }); this.tell(m); }
+    this.changed(); return sim;
+  }
+  tell(m) { const s = this.sim; m.link.send(JSON.stringify({ t: 'start', id: m.slot, gen: s.actors[m.slot].gen || 0, actors: s.actors.map(a => ({ name: a.name, cls: a.cls, weapon: a.weapon, human: a.human })) })); }
+  seat(m) { // 試合中の参加。CPUの席をもらう
+    const s = this.sim, free = t => s.actors.find(a => a.team === t && !a.human), a = free(m.team) || free(1 - m.team); if (!a) return; m.team = a.team; m.slot = a.id; a.last = 0; s.takeSeat(a, m); this.flush(); this.tell(m);
+  }
+  drop(m) {
+    this.waiting?.delete(m); if (!this.members.includes(m)) { m.link.close(); return; } this.members = this.members.filter(q => q !== m); m.link.close();
+    const a = this.sim?.actors[m.slot]; if (a && this.playing && a.inq) this.sim.leaveSeat(a); m.slot = -1; this.changed();
+  }
+  flush() { if (!this.events.length) return; const s = JSON.stringify({ t: 'ev', e: this.events }); this.events = []; for (const m of this.members) if (m.link && m.slot >= 0) m.link.send(s); }
+  frame(dt) { // 試合の計算を進めたあとに毎回呼ぶ
+    const t = this.now(); for (const m of [...this.members]) if (m.link && t - m.seen > SILENT) this.drop(m); for (const m of [...(this.waiting || [])]) if (t - m.wait > SILENT) this.drop(m);
+    if (!this.sim) return; this.acc += dt; if (this.sim.phase === 'end') this.flush(); if (this.acc < 1 / SEND_HZ - 1e-4) return; this.acc = Math.min(this.acc - 1 / SEND_HZ, 1 / SEND_HZ); this.flush();
+    for (const m of this.members) if (m.link && m.slot >= 0) m.link.fast(packSnap(this.sim, this.sim.actors[m.slot]));
+  }
+  toLobby() { this.sim = null; this.events = []; for (const m of this.members) m.slot = -1; this.changed(); }
+  close() { for (const m of this.members) if (m.link) { m.link.send(JSON.stringify({ t: 'bye' })); setTimeout(() => m.link.close(), 200); } this.members = this.members.slice(0, 1); this.sim = null; }
+}
+
+export class GuestSession {
+  constructor({ link, name, kit, onChange = () => {}, onStart = () => {}, onClosed = () => {}, now = () => performance.now() / 1000 }) {
+    Object.assign(this, { host: false, link, onChange, onStart, onClosed, now, lobby: null, sim: null, seen: now(), pingT: 0, rtt: null, done: false });
+    link.on.text = s => { this.seen = now(); const q = parse(s); if (q) this.onText(q); }; link.on.bin = b => { this.seen = now(); this.sim?.onSnap(b); }; link.on.close = () => this.end('lost');
+    link.send(JSON.stringify({ t: 'hello', v: PROTO, name: cleanName(name), ...cleanKit(kit) }));
+  }
+  get you() { return this.lobby?.you; } get playing() { return !!this.lobby?.playing; }
+  info() { return this.lobby; }
+  onText(q) {
+    if (q.t === 'lobby' && Array.isArray(q.members)) { q.members = q.members.slice(0, MAX_HUMANS).map(m => ({ id: m.id, name: cleanName(m.name), team: m.team ? 1 : 0, ...cleanKit(m) })); this.lobby = q; this.onChange(); }
+    else if (q.t === 'no') this.end(q.why === 'full' ? 'full' : 'version'); else if (q.t === 'bye') this.end('closed');
+    else if (q.t === 'pong' && Number.isFinite(q.at)) { const r = this.now() - q.at; this.rtt = this.rtt === null ? r : this.rtt * 0.7 + r * 0.3; }
+    else if (q.t === 'ev' && Array.isArray(q.e)) this.sim?.onEvents(q.e);
+    else if (q.t === 'start' && Array.isArray(q.actors) && q.actors.length === MATCH.perTeam * 2 && Number.isInteger(q.id) && q.id >= 0 && q.id < q.actors.length) {
+      const actors = q.actors.map(a => ({ name: cleanName(a?.name), ...cleanKit(a), human: !!a?.human }));
+      this.onStart(emit => this.sim = new RemoteSim({ id: q.id, gen: q.gen | 0, actors, emit, now: this.now, send: b => this.link.fast(b) }));
+    }
+  }
+  setKit(kit) { this.link.send(JSON.stringify({ t: 'kit', ...cleanKit(kit) })); } swap() { this.link.send(JSON.stringify({ t: 'team' })); }
+  frame() { const t = this.now(); if (this.done) return; if (t - this.pingT > 1) { this.pingT = t; this.link.send(JSON.stringify({ t: 'ping', at: t })); } if (t - this.seen > SILENT) this.end('lost'); }
+  toLobby() { this.sim = null; }
+  end(why) { if (this.done) return; this.done = true; this.sim = null; this.link.close(); this.onClosed(why); }
+  close() { if (this.done) return; this.link.send(JSON.stringify({ t: 'bye' })); this.done = true; this.sim = null; setTimeout(() => this.link.close(), 200); }
+}
