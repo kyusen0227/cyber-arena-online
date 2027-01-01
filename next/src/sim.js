@@ -10,13 +10,13 @@ export const TICK = 1 / 60;
 export const newCmd = () => ({ f: 0, r: 0, jump: false, sprint: false, crouch: false, slide: false, fire: false, ads: false, reload: false, skill: false });
 
 export class Sim {
-  constructor({ difficulty = 'normal', playerName = 'PLAYER', human = true, cls: pCls = 'esper', weapon: pWpn = 'rifle', seed = (Math.random() * 1e9) | 0, emit = () => {}, roster = null, remote = false } = {}) {
+  constructor({ difficulty = 'normal', playerName = 'PLAYER', human = true, cls: pCls = 'esper', weapon: pWpn = 'rifle', seed = (Math.random() * 1e9) | 0, emit = () => {}, roster = null, remote = false, stage = 'station' } = {}) {
     this.emit = emit;
     this.seed = seed >>> 0;
     this.diff = DIFFICULTY[difficulty] || DIFFICULTY.normal;
-    this.map = buildMap();
+    this.map = buildMap(stage); this.stage = this.map.stage;
     this.phys = new Physics(this.map.solids);
-    this.nav = remote ? null : new Nav(this.phys); // 参加者の端末ではCPUを動かさない
+    this.nav = remote ? null : new Nav(this.phys, this.map.bounds); // 参加者の端末ではCPUを動かさない
     this.clock = 0;
     this.score = [0, 0];
     this.time = MATCH.time;
@@ -220,7 +220,7 @@ export class Sim {
     for (let i = 0; i < W.pellets; i++) {
       const r = Math.sqrt(this.rand()) * s, t = this.rand() * Math.PI * 2;
       const d = this.aim(a.yaw + Math.cos(t) * r, a.pitch + Math.sin(t) * r), wall = this.phys.ray(o, d, W.range), q = this.domeHit(o, d, a.team);
-      let dist = wall ? wall.t : W.range, n = wall?.n || null, hit = null, head = false, dome = null;
+      let dist = wall ? wall.t : W.range, n = wall && !wall.solid?.air ? wall.n : null, hit = null, head = false, dome = null;
       if (q.t < dist) { dist = q.t; n = null; dome = q.dome; }
       for (const e of this.actors) {
         if (!e.alive || e.team === a.team) continue;

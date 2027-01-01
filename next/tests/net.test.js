@@ -31,7 +31,7 @@ test('壊れた通信や不正な値を受け付けない', () => {
   for (const b of [new ArrayBuffer(0), new ArrayBuffer(3), new Uint8Array([1, 200, 0]).buffer, 'x', null]) { assert.deepEqual(readInputs(b), []); assert.equal(readSnap(b), null); }
   const bad = packInputs([quantInput(new Sim({ seed: 1 }).actors[0], 1, 0, 0)]); new DataView(bad).setFloat32(10, NaN); assert.deepEqual(readInputs(bad), []);
   assert.equal(cleanName('  \u202e長い長い長い長い長い長い長い名前'), '長い長い長い長い長い長い'); assert.equal(cleanName({}), 'PLAYER'); assert.deepEqual(cleanKit({ cls: '__proto__', weapon: 'constructor' }), { cls: 'esper', weapon: 'rifle' });
-  const w = world(); for (const m of ['{', '[]', '{"t":1}', '{"t":"kit","cls":{}}', '{"t":"start"}']) { w.G[0].link.send(m); w.host.members[1].link.send(m); } w.run(0.3); assert.equal(w.host.members.length, 2);
+  const w = world(); for (const m of ['{', '[]', '{"t":1}', '{"t":"kit","cls":{}}', '{"t":"start"}', '{"t":"lobby","members":[],"stage":"__proto__"}']) { w.G[0].link.send(m); w.host.members[1].link.send(m); } w.run(0.3); assert.equal(w.host.members.length, 2);
 });
 test('部屋: 定員、名前、チームの移動', () => {
   const w = world({ guests: 5 }); assert.equal(w.host.members.length, 6); assert.deepEqual([w.host.size(0), w.host.size(1)], [3, 3]);
@@ -79,7 +79,7 @@ test('時間を早送りしようとしても、実時間より速く動けな�
 });
 test('ランダムマッチ: 途中参加の知らせと、次の試合でのチーム分け', () => {
   const w = world({ guests: 0 }); w.host.random = true; w.start(); const late = [w.join('A'), w.join('B'), w.join('C')]; w.run(1); for (const g of late) assert.ok(g.sim && g.late); assert.equal(late[0].s.random, true); assert.equal(late[0].s.lobby.code, '');
-  w.run(3); for (const m of w.host.members) m.team = 0; w.host.sim.time = 0; w.run(0.5); assert.ok(late.every(g => g.sim.phase === 'end')); const old = late[0].sim; w.host.start(() => {}); w.run(0.5); assert.deepEqual([w.host.size(0), w.host.size(1)], [2, 2]); assert.ok(late[0].sim !== old && !late[0].late);
+  w.run(3); for (const m of w.host.members) m.team = 0; w.host.sim.time = 0; w.run(0.5); assert.ok(late.every(g => g.sim.phase === 'end')); const old = late[0].sim; w.host.start(() => {}); w.run(0.5); assert.deepEqual([w.host.size(0), w.host.size(1)], [2, 2]); assert.equal(w.host.sim.stage, 'sea'); assert.ok(late.every(g => g.sim.stage === 'sea' && g.sim.map.bounds.x === 28)); assert.ok(late[0].sim !== old && !late[0].late);
 });
 test('人とCPUが混ざった試合が最後まで進み、全員の得点が一致する', () => {
   const w = world({ guests: 3, lag: 0.06, loss: 0.04 }), s = w.start(); let n = 0; for (const g of w.G) g.sim.me.cmd.f = 1;

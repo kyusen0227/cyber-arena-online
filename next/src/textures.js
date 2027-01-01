@@ -165,6 +165,34 @@ export function signAtlas() {
   const t = tex(c, { srgb: true, repeat: false }); return t;
 }
 
+// 甲板の床（1枚=8m）。滑り止めの凹凸と板の継ぎ目
+export function deck() {
+  const S = 1024, n = 4, c = S / n;
+  const seams = (g, col, w) => { g.strokeStyle = col; g.lineWidth = w; for (let i = 0; i < n; i++) { g.beginPath(); g.moveTo(i * c, 0); g.lineTo(i * c, S); g.stroke(); for (let j = 0; j < 2; j++) { const y = ((j * 2 + (i % 2)) * c) % S; g.beginPath(); g.moveTo(i * c, y); g.lineTo((i + 1) * c, y); g.stroke(); } } };
+  const grip = (g, a, b) => { for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { g.fillStyle = (x + y) % 2 ? a : b; g.save(); g.translate(x * 16 + 8, y * 16 + 8); g.rotate((x + y) % 2 ? 0.785 : -0.785); g.fillRect(-5, -1.3, 10, 2.6); g.restore(); } };
+  const col = canvas(S, S, g => {
+    g.fillStyle = '#a9b2b8'; g.fillRect(0, 0, S, S); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '70,84,96' : '235,240,240'},${rnd(0.03, 0.13)})`; g.fillRect(i * c, j * c, c, c); }
+    grip(g, 'rgba(60,70,80,.13)', 'rgba(255,255,255,.1)'); blotches(g, S, S, 30, 40, 170, 'rgba(64,74,82,0.15)'); blotches(g, S, S, 12, 20, 70, 'rgba(126,84,52,0.14)'); speckle(g, S, S, 12000, 0.05);
+    for (let i = 0; i < 70; i++) { g.strokeStyle = `rgba(40,46,54,${rnd(0.05, 0.2)})`; g.lineWidth = rnd(1, 4); const x = rnd(0, S), y = rnd(0, S); g.beginPath(); g.arc(x, y, rnd(40, 200), rnd(0, 6), rnd(0, 6)); g.stroke(); }
+    seams(g, 'rgba(44,52,62,.85)', 5);
+  });
+  const hgt = canvas(S, S, g => { g.fillStyle = grey(140); g.fillRect(0, 0, S, S); grip(g, grey(178), grey(178)); seams(g, grey(20), 8); });
+  const ro = canvas(S, S, g => { g.fillStyle = grey(165); g.fillRect(0, 0, S, S); blotches(g, S, S, 30, 40, 150, 'rgba(90,90,90,0.35)'); speckle(g, S, S, 6000, 0.08); });
+  return set(col, hgt, ro, 1.3);
+}
+// 海上基地の表示板と床の文字。夜の看板と違い、日光を受けて見える
+export function seaSigns() {
+  const S = 1024, F = '"Hiragino Sans","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",sans-serif';
+  return tex(canvas(S, S, g => {
+    g.clearRect(0, 0, S, S); g.textAlign = 'center'; g.textBaseline = 'middle';
+    const reg = (id, x, y, w, h) => { SIGNS[id] = { u0: (x + 2) / S, v0: 1 - (y + h - 2) / S, u1: (x + w - 2) / S, v1: 1 - (y + 2) / S, a: w / h }; };
+    const H = (id, i, t, sub, bg, fg) => { const x = (i % 2) * 512, y = Math.floor(i / 2) * 132, w = 508, h = 128; g.fillStyle = bg; g.fillRect(x, y, w, h); g.fillStyle = fg; let p = 66; do { g.font = `900 ${p}px ${F}`; p -= 2; } while (g.measureText(t).width > w - 50); g.fillText(t, x + w / 2, y + (sub ? 50 : 66)); if (sub) { g.font = `700 22px ${F}`; g.fillText(sub, x + w / 2, y + 102); } reg(id, x, y, w, h); };
+    H('p0', 0, '第三海上プラント', 'OFFSHORE BASE 03', '#0e5f86', '#ffffff'); H('p1', 1, '制御棟', 'CONTROL', '#ffffff', '#12394e'); H('p2', 2, '救命艇', 'LIFEBOAT', '#f2622e', '#ffffff'); H('p3', 3, '頭上注意', 'クレーン作業中', '#f6c52c', '#20222a');
+    H('p4', 4, '真水タンク', 'FRESH WATER', '#e9f3f6', '#15748f'); H('p5', 5, '発電 142 MW', '風力 72%　太陽光 28%', '#102a36', '#7df0c8'); H('p6', 6, 'もっふぇる食堂', '本日 海鮮丼', '#ffffff', '#d2492a'); H('p7', 7, '03', null, '#1d2a33', '#ffffff');
+    const x = 0, y = 530, w = 490; g.strokeStyle = '#fff'; g.lineWidth = 26; g.beginPath(); g.arc(x + w / 2, y + w / 2, w / 2 - 20, 0, 7); g.stroke(); g.strokeStyle = '#ffc62e'; g.lineWidth = 9; g.beginPath(); g.arc(x + w / 2, y + w / 2, w / 2 - 46, 0, 7); g.stroke(); reg('pad', x, y, w, w); // 塔が中央に立つので、H の字は書かない
+  }), { srgb: true, repeat: false });
+}
+
 export const softDot = () => tex(canvas(64, 64, g => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }), { srgb: true, repeat: false });
 export const smokeTex = () => tex(canvas(128, 128, g => { for (let i = 0; i < 26; i++) { const x = 64 + rnd(-26, 26), y = 64 + rnd(-26, 26), q = rnd(14, 36), r = g.createRadialGradient(x, y, 0, x, y, q); r.addColorStop(0, 'rgba(255,255,255,.16)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); } }), { srgb: true, repeat: false });
 export const flashTex = () => tex(canvas(256, 256, g => { g.translate(128, 128); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 9; i++) { g.save(); g.rotate(i / 9 * 6.283 + rnd(-0.2, 0.2)); const l = rnd(60, 124), w = rnd(8, 18), gr = g.createLinearGradient(0, 0, l, 0); gr.addColorStop(0, 'rgba(255,240,200,.9)'); gr.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(0, -w); g.quadraticCurveTo(l * 0.5, -w * 0.4, l, 0); g.quadraticCurveTo(l * 0.5, w * 0.4, 0, w); g.fill(); g.restore(); } const r = g.createRadialGradient(0, 0, 0, 0, 0, 60); r.addColorStop(0, 'rgba(255,255,245,1)'); r.addColorStop(1, 'rgba(255,170,70,0)'); g.fillStyle = r; g.fillRect(-128, -128, 256, 256); }), { srgb: true, repeat: false });

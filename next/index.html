@@ -31,7 +31,7 @@
 <div id="clickme" hidden>クリックして操作を始める</div><div id="fps"></div><div id="ping"></div>
 
 <main id="menu" hidden>
-  <header><h1>CYBER ARENA<em>NEXT</em></h1><p>雨上がりの駅前で、3対3。</p></header>
+  <header><h1>CYBER ARENA<em>NEXT</em></h1><p>3対3のチーム戦。先に20撃破で勝ち。</p><fieldset id="stages"><legend>ステージ</legend><div class="seg" id="stage"></div></fieldset></header>
   <section>
     <label class="field">名前<input id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
     <button id="kitbtn" data-open="kit"><span>装備</span><b id="kitnow"></b><i>変更</i></button>
@@ -39,7 +39,7 @@
     <div class="row"><button id="play" class="primary">出撃する</button><button id="friends">オンライン</button></div>
     <nav><button data-open="opts">設定</button><button data-open="how">操作方法</button><a href="../">現行版で遊ぶ</a></nav>
   </section>
-  <footer>開発中の新版です。CPU戦とオンライン対戦が遊べます。<span id="ver"></span></footer>
+  <footer>開発中の新版です。<span id="ver"></span></footer>
 </main>
 
 <div id="pause" class="veil" hidden><div class="panel"><h2>一時停止</h2><p class="netnote">オンラインでは、ここを開いている間も試合が進みます。</p><button id="resume" class="primary">試合に戻る</button><button data-open="kit">装備を変える</button><button data-open="opts">設定</button><button data-open="how">操作方法</button><button id="quit">試合をやめる</button></div></div>
@@ -50,7 +50,7 @@
   <label class="field">視野の広さ<output id="fovv"></output><input type="range" id="fov" min="60" max="105" step="1"></label>
   <label class="field">音量<output id="volv"></output><input type="range" id="vol" min="0" max="1" step="0.05"></label>
   <fieldset><legend>画質</legend><div class="seg" id="qual"></div></fieldset>
-  <label class="check"><input type="checkbox" id="asp">自動で走る</label><label class="check"><input type="checkbox" id="inv">上下の視点を反転</label><label class="check"><input type="checkbox" id="wet">雨を降らせる</label><label class="check"><input type="checkbox" id="sfps">FPSを表示</label>
+  <label class="check"><input type="checkbox" id="asp">自動で走る</label><label class="check"><input type="checkbox" id="inv">上下の視点を反転</label><label class="check"><input type="checkbox" id="wet">雨を降らせる（駅前）</label><label class="check"><input type="checkbox" id="sfps">FPSを表示</label>
   <button data-close class="primary">閉じる</button></dialog>
 <dialog id="kit"><h2>装備</h2><p id="kitnote" hidden>変更は、次に復帰したときから使えます。</p>
   <div class="kits"><fieldset><legend>クラス</legend><div class="pick" id="kcls"></div></fieldset><fieldset><legend>武器</legend><div class="pick" id="kwpn"></div></fieldset></div>
@@ -62,7 +62,7 @@
     <button id="make" class="big">部屋を作る</button>
     <form id="joinf"><label class="field">合言葉<input id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="5文字"></label><button class="big">入る</button></form></section></div>
   <div class="lob"><div class="coderow"><div><small>合言葉</small><strong id="roomcode"></strong></div><button id="invite">招待する</button></div>
-    <div id="teams"></div><p>CPUの強さ: <b id="netdiff"></b></p>
+    <div id="teams"></div><p id="netset">ステージ: <b id="netstage"></b><button id="nextstage">変える</button><span>CPUの強さ: <b id="netdiff"></b></span></p>
     <div class="row"><button id="swap">チームを移る</button><button data-open="kit">装備を変える</button></div>
     <button id="netstart" class="primary">試合を始める</button><p id="netwait"></p></div>
   <p id="netmsg" role="status"></p><button id="netclose">閉じる</button></dialog>

@@ -2,7 +2,7 @@
 import { WEAPONS, CLASSES } from './config.js';
 import { newCmd } from './sim.js';
 
-export const PROTO = 1, SEND_HZ = 30, MAX_HUMANS = 6;
+export const PROTO = 2, SEND_HZ = 30, MAX_HUMANS = 6;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), num = v => Number.isFinite(v) ? v : 0;
 const BITS = ['jump', 'sprint', 'crouch', 'slide', 'fire', 'ads', 'reload', 'skill'];
 const PHASES = ['countdown', 'live', 'end'], SK = [null, ['meteor', 'rise'], ['meteor', 'dash'], ['beam', 'charge'], ['beam', 'fire']];

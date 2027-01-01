@@ -111,10 +111,11 @@ function arm(B) { // 手首から肘
 
 const PALM = new THREE.Vector3(-0.3, 0.13, -0.16);
 export class ViewModel {
-  constructor(env, sunDir) {
-    this.scene = new THREE.Scene(); this.scene.environment = env; this.scene.environmentIntensity = 1.0;
+  lightFrom(world) { const L = world.look; this.scene.environment = world.envMap; this.scene.environmentIntensity = L.env * 0.8; this.sun.position.copy(world.sun.position); this.sun.color.set(L.sun); this.sun.intensity = L.sunK; this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.ground); this.hemi.intensity = L.skyK; }
+  constructor() {
+    this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(54, 1, 0.01, 10);
-    const sun = new THREE.DirectionalLight(0xffc09a, 2.2); sun.position.copy(sunDir); this.scene.add(sun, new THREE.HemisphereLight(0xa8b4ff, 0x5a4a58, 1.3));
+    this.sun = new THREE.DirectionalLight(); this.hemi = new THREE.HemisphereLight(); this.scene.add(this.sun, this.hemi);
     this.root = new THREE.Group(); this.scene.add(this.root); this.hold = new THREE.Group(); this.root.add(this.hold);
     this.guns = {};
     this.right = arm(hand(-1, [0.95, 0.95, 0.6])); this.right.position.set(0.006, -0.05, 0.052); this.right.rotation.set(0.5, 0.12, -1.35); this.hold.add(this.right);

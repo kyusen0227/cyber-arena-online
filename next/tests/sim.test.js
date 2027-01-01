@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMap } from '../src/map-data.js';
+import { buildMap, STAGES } from '../src/map-data.js';
 import { Physics } from '../src/physics.js';
 import { Nav } from '../src/nav.js';
 import { Sim } from '../src/sim.js';
@@ -11,15 +11,15 @@ const live = (o = {}) => { const s = new Sim({ seed: 1, ...o }); s.phase = 'live
 const idleBots = s => { for (const a of s.actors) a.brain = null; return s; };
 const run = (s, sec, dt = 1 / 60) => { for (let t = 0; t < sec; t += dt) s.step(dt); };
 
-test('ステージは点対称', () => {
-  const { solids } = buildMap();
+for (const stage of Object.keys(STAGES)) test('ステージは点対称: ' + stage, () => {
+  const { solids } = buildMap(stage);
   const key = (b, s) => [b.w, b.h, b.d, (s * b.x).toFixed(2), b.y.toFixed(2), (s * b.z).toFixed(2)].join().replace(/-0\.00/g, '0.00');
   const all = new Set(solids.map(b => key(b, 1)));
   for (const b of solids) assert.ok(all.has(key(b, -1)), b.k + ' ' + key(b, -1));
 });
 
-test('湧き地点と見回り地点は、どこからでも行き来できる', () => {
-  const m = buildMap(), p = new Physics(m.solids), nav = new Nav(p);
+for (const stage of Object.keys(STAGES)) test('湧き地点と見回り地点は、どこからでも行き来できる: ' + stage, () => {
+  const m = buildMap(stage), p = new Physics(m.solids), nav = new Nav(p, m.bounds);
   const all = [...m.spawns[0], ...m.spawns[1], ...m.points];
   for (const s of all) {
     assert.ok(!p.blocked(s.x, s.z, s.y), 'ふさがっている ' + JSON.stringify(s));
@@ -34,6 +34,12 @@ test('階段を歩いて中央の高台へ上がれる', () => {
   Object.assign(a, { x: -3, y: 0, z: 13, yaw: 0 });
   a.cmd.f = 1; run(s, 1.35);
   assert.ok(Math.abs(a.y - 3) < 0.01, 'y=' + a.y);
+});
+
+test('海上基地: 外階段から屋上へ上がり、橋を渡ってヘリポートに下りられる。海へ撃っても弾の跡は付かない', () => {
+  const s = idleBots(live({ stage: 'sea' })), a = s.actors[0], go = (x, z, t) => { for (let i = 0; i < t * 60 && Math.hypot(x - a.x, z - a.z) > 0.25; i++) { a.yaw = Math.atan2(a.x - x, a.z - z); a.cmd.f = 1; s.step(1 / 60); } assert.ok(Math.hypot(x - a.x, z - a.z) < 0.4, `${x},${z} に着かない ${a.x},${a.z}`); };
+  Object.assign(a, { x: -26.5, y: 0, z: 23, vx: 0, vz: 0 }); go(-26.5, 12, 3); assert.ok(Math.abs(a.y - 3.4) < 0.01); go(-18, 6.5, 3); go(-6.5, 6.5, 3); assert.ok(Math.abs(a.y - 3.4) < 0.01); go(-6.5, 0, 2); assert.ok(Math.abs(a.y - 1) < 0.01, 'y=' + a.y);
+  let n = 1; s.emit = (k, e) => { if (k === 'shot') n = e.rays[0].n; }; Object.assign(a, { x: 27, y: 0, z: 30, yaw: -Math.PI / 2, pitch: 0 }); a.cmd.f = 0; s.shoot(a); assert.equal(n, null);
 });
 
 test('壁を通り抜けない', () => {
@@ -128,17 +134,17 @@ test('高台の縁に立っても、真下の階と取り違えずに道を探�
   const s = new Sim({ seed: 1 });
   for (const [x, z] of [[-19.62, -10.37], [-20.5, -7.5], [19.62, 10.37]]) { const p = s.nav.path({ x, y: 3, z }, { x: 0, y: 0, z: 0 }); assert.ok(p && p[0].y > 2, `${x},${z}`); }
 });
-for (const difficulty of ['easy', 'normal', 'hard'])
-  test('CPUだけの試合が最後まで進む: ' + difficulty, () => {
+for (const stage of Object.keys(STAGES)) for (const difficulty of ['easy', 'normal', 'hard'])
+  test(`CPUだけの試合が最後まで進む: ${stage} ${difficulty}`, () => {
     for (let seed = 1; seed <= 4; seed++) {
       let end = null, casts = 0; const kinds = {};
-      const s = new Sim({ human: false, difficulty, seed, emit: (t, e) => { if (t === 'end') end = e; if (t === 'skill') casts++; if (t === 'kill') kinds[e.kind] = (kinds[e.kind] || 0) + 1; } });
+      const s = new Sim({ human: false, stage, difficulty, seed, emit: (t, e) => { if (t === 'end') end = e; if (t === 'skill') casts++; if (t === 'kill') kinds[e.kind] = (kinds[e.kind] || 0) + 1; } });
       let still = 0, samples = 0;
-      const last = s.actors.map(a => [a.x, a.z]);
+      const last = s.actors.map(() => [99, 99]);
       for (let i = 0; i < 60 * (MATCH.time + 5) && !end; i++) {
         s.step(1 / 60);
-        for (const a of s.actors) assert.ok(Number.isFinite(a.x + a.y + a.z + a.yaw + a.pitch) && Math.abs(a.x) < 25 && Math.abs(a.z) < 38 && a.y >= 0 && a.y < 12);
-        if (i && i % 180 === 0) s.actors.forEach((a, k) => { samples++; if (a.alive && !a.brain.target && Math.hypot(a.x - last[k][0], a.z - last[k][1]) < 0.5) still++; last[k] = [a.x, a.z]; });
+        for (const a of s.actors) assert.ok(Number.isFinite(a.x + a.y + a.z + a.yaw + a.pitch) && Math.abs(a.x) < STAGES[stage].bounds.x && Math.abs(a.z) < STAGES[stage].bounds.z && a.y >= 0 && a.y < 12);
+        if (i > MATCH.countdown * 60 + 1 && i % 180 === 0) s.actors.forEach((a, k) => { samples++; if (a.alive && !a.brain.target && Math.hypot(a.x - last[k][0], a.z - last[k][1]) < 0.5) still++; last[k] = [a.x, a.z]; });
       }
       assert.ok(end, '終わらない'); assert.ok(s.score[0] + s.score[1] >= 10, '撃破が少ない ' + s.score);
       assert.ok(still / samples < 0.05, '立ち止まりが多い ' + still + '/' + samples);

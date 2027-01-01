@@ -3,11 +3,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as T from './textures.js';
-import { BOUNDS } from './map-data.js';
 const { rnd, SIGNS } = T;
 
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
+export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // 同じ材質の形をまとめて1回で描くための入れ物
 export class Bag {
@@ -113,14 +112,19 @@ class Reflection {
 }
 
 export class World {
-  constructor(renderer, scene, solids) {
-    this.scene = scene; this.group = new THREE.Group(); scene.add(this.group);
-    scene.fog = new THREE.FogExp2(FOG, 0.0085);
-    this.sky = skyMesh(); scene.add(this.sky);
-    this.refl = new Reflection();
-    this.anim = [];
+  // look = 画面の仕上げ（露出、光のにじみ、にじみ始める明るさ、手元の銃に当てる光）
+  constructor(renderer, scene, map) {
+    this.scene = scene; this.group = new THREE.Group(); this.bounds = map.bounds; this.anim = []; this.bag = new Bag(); this.boxes = 0;
+    this.build(renderer, map.solids);
+  }
+  // 表示を切り替える。明かりも空も group に入れてあるので、外せば元のステージに影響しない
+  enter() { const s = this.scene; s.add(this.group); s.fog = this.fog; s.environment = this.envMap; s.environmentIntensity = this.look.env; }
+  leave() { this.scene.remove(this.group); }
+  setEnv(renderer, s) { const pm = new THREE.PMREMGenerator(renderer); this.envMap = pm.fromScene(s, 0.02, 0.1, 300).texture; pm.dispose(); }
+  build(renderer, solids) {
+    const BOUNDS = this.bounds, bag = this.bag; this.look = { env: 1.25, exposure: 1.05, bloom: 0.42, threshold: 1, vig: 0.62, sun: 0xffc09a, sunK: 2.2, sky: 0xa8b4ff, ground: 0x5a4a58, skyK: 1.3, menu: [13, 11.6, 22] };
+    this.fog = new THREE.FogExp2(FOG, 0.0085); this.sky = skyMesh(); this.group.add(this.sky); this.refl = new Reflection();
     this.materials(); this.env(renderer); this.lights();
-    const bag = this.bag = new Bag();
     this.solids(solids); this.street(); this.city(); this.props();
     bag.build(this.mats, this.group);
     this.floor = new THREE.Mesh(new THREE.PlaneGeometry(BOUNDS.x * 2 + 8, BOUNDS.z * 2 + 8), this.mats.floor);
@@ -149,15 +153,15 @@ export class World {
     for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283; p(0x0d0f1a, 1, 20, rnd(12, 34), Math.sin(a) * 62, 4, Math.cos(a) * 62); }
     for (const [c, a, y, w, h] of [[0x49dcff, 0.4, 9, 10, 4], [0xff4f7a, 1.5, 12, 4, 13], [0xffb35a, 2.4, 5, 15, 3], [0x8a5cff, 3.3, 14, 9, 7], [0x4affc0, 4.2, 7, 4, 9], [0xff7a4a, 5.1, 9, 13, 4], [0x59a8ff, 5.9, 16, 5, 10]]) p(c, 7, w, h, Math.sin(a) * 55, y, Math.cos(a) * 55);
     const g = new THREE.Mesh(new THREE.CircleGeometry(80, 24), new THREE.MeshBasicMaterial({ color: 0x0c0d16 })); g.rotation.x = -Math.PI / 2; g.position.y = -4; s.add(g);
-    const pm = new THREE.PMREMGenerator(renderer); this.scene.environment = pm.fromScene(s, 0.02, 0.1, 300).texture; this.scene.environmentIntensity = 1.25; pm.dispose();
+    this.setEnv(renderer, s);
   }
   lights() {
     const sun = this.sun = new THREE.DirectionalLight(0xffb48c, 2.1); sun.position.copy(SUN).multiplyScalar(70);
     Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 5, far: 140 });
     sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; sun.shadow.intensity = 0.85;
-    this.scene.add(sun, sun.target, new THREE.HemisphereLight(0xa9b0ff, 0x6a4f62, 2.3));
+    this.group.add(sun, sun.target, new THREE.HemisphereLight(0xa9b0ff, 0x6a4f62, 2.3));
     for (const [c, k, d, x, y, z] of [[0x4fdcff, 46, 20, 0, 4.9, 0], [0xff6a4a, 20, 20, -21.5, 2.3, 9], [0x4fd0ff, 20, 20, 21.5, 2.3, -9], [0xff5ab0, 50, 24, 19, 5.5, 26], [0xffb05a, 50, 24, -19, 5.5, -26]]) {
-      const l = new THREE.PointLight(c, k, d, 1.8); l.position.set(x, y, z); this.scene.add(l);
+      const l = new THREE.PointLight(c, k, d, 1.8); l.position.set(x, y, z); this.group.add(l);
     }
   }
   sign(id, h, x, y, z, ry, { back = true, frame = 0x20232c } = {}) {
@@ -171,7 +175,6 @@ export class World {
 
   solids(solids) {
     const B = this.bag, CY = 0x2fd0ff, OR = 0xff5a34, colors = [0x2f6f8f, 0xa8452c, 0xb98a2e, 0x3e5a4a];
-    let ci = 0;
     for (const b of solids) {
       const { k, w, h, d, x, y, z } = b, side = z > 0 ? CY : OR;
       if (k === 'bound') continue;
@@ -198,15 +201,15 @@ export class World {
         for (const a of [-1, 1]) for (const e of [-1, 1]) B.add('metal', box(0.12, h, 0.12), x + a * (w / 2 - 0.05), y, z + e * (d / 2 - 0.05)); for (const a of [-1, 1]) for (const e of [b.y0 + 0.07, b.y1 - 0.07]) { B.add('metal', box(w, 0.12, 0.1), x, e, z + a * (d / 2 - 0.045)); B.add('metal', box(0.1, 0.12, d), x + a * (w / 2 - 0.045), e, z); }
         if (k === 'crate') for (const a of [-1, 1]) this.strip(0.5, 0.06, 0.02, x, y + 0.3, z + a * (d / 2 + 0.005), 0xffc24a);
       } else if (k === 'container' || k === 'containerZ') {
-        const L = Math.max(w, d), D = Math.min(w, d), ry = d > w ? Math.PI / 2 : 0, c = colors[ci++ % 4], at = (a, yy, q, geo, m, o = {}) => B.add(m, geo, x + (ry ? q : a), yy, z + (ry ? a : q), { ry, ...o });
+        const L = Math.max(w, d), D = Math.min(w, d), ry = d > w ? Math.PI / 2 : 0, c = colors[this.boxes++ % 4], at = (a, yy, q, geo, m, o = {}) => B.add(m, geo, x + (ry ? q : a), yy, z + (ry ? a : q), { ry, ...o });
         B.add('corr', box(w - 0.12, h - 0.16, d - 0.12), x, y, z, { uv: 2, color: c });
         for (const s of [-1, 1]) for (const e of [-1, 1]) at(s * (L / 2 - 0.07), y, e * (D / 2 - 0.07), box(0.15, h, 0.15), 'paint', { color: c });
         for (const e of [-1, 1]) for (const yy of [b.y0 + 0.08, b.y1 - 0.08]) { at(0, yy, e * (D / 2 - 0.05), box(L, 0.16, 0.11), 'paint', { color: c }); at(e * (L / 2 - 0.05), yy, 0, box(0.11, 0.16, D), 'paint', { color: c }); }
         for (const q of [-0.7, -0.3, 0.3, 0.7]) at(L / 2 + 0.02, y, q, new THREE.CylinderGeometry(0.025, 0.025, h - 0.3, 6), 'metal');
       } else if (k === 'barrier') {
         const s = new THREE.Shape(); s.moveTo(-0.3, 0); s.lineTo(0.3, 0); s.lineTo(0.3, 0.25); s.lineTo(0.14, 0.5); s.lineTo(0.1, 1.1); s.lineTo(-0.1, 1.1); s.lineTo(-0.14, 0.5); s.lineTo(-0.3, 0.25); s.closePath();
-        for (const o of [-1, 1]) B.add('concrete', new THREE.ExtrudeGeometry(s, { depth: w / 2 - 0.04, bevelEnabled: false }), x + (o < 0 ? -w / 2 : 0.04), 0, z, { ry: Math.PI / 2, uv: 4, color: 0xe2e2e6 });
-        for (let i = 0; i < 6; i++) B.add('lamp', box(0.34, 0.07, 0.23), x - w / 2 + 0.45 + i * (w - 0.9) / 5, 1.0, z, { color: i % 2 ? 0x5a5a5a : 0xff7a2a });
+        for (const o of [-1, 1]) B.add('concrete', new THREE.ExtrudeGeometry(s, { depth: w / 2 - 0.04, bevelEnabled: false }), x + (o < 0 ? -w / 2 : 0.04), b.y0, z, { ry: Math.PI / 2, uv: 4, color: 0xe2e2e6 });
+        for (let i = 0; i < 6; i++) B.add('lamp', box(0.34, 0.07, 0.23), x - w / 2 + 0.45 + i * (w - 0.9) / 5, b.y0 + 1, z, { color: i % 2 ? 0x5a5a5a : 0xff7a2a });
       } else if (k === 'vending') this.vending(b); else if (k === 'car') this.car(b); else if (k === 'planter') this.planter(b); else if (k === 'kiosk') this.kiosk(b);
       else if (k === 'wall') {
         B.add('panel', box(w, h, d), x, y, z, { uv: 2, color: 0x6a7386 }); B.add('metal', box(w + 0.12, 0.14, d + 0.12), x, b.y1 - 0.02, z); B.add('dark', box(w + 0.1, 0.25, d + 0.1), x, 0.125, z);
@@ -259,7 +262,7 @@ export class World {
       for (let i = -15; i <= 15; i++) B.add('dark', box(0.34, 0.015, 1.7), s * 18.4, 0.008, i * 2); }
   }
   city() {
-    const B = this.bag, hue = [0xffffff, 0xd8dcf0, 0xe8d0c8, 0xc8d8e0];
+    const BOUNDS = this.bounds, B = this.bag, hue = [0xffffff, 0xd8dcf0, 0xe8d0c8, 0xc8d8e0];
     const tower = (x, z, w, d, h, k) => { B.add('f' + k, box(w, h, d), x, h / 2 + 3.6, z, { uv: 12, color: hue[Math.floor(rnd(0, 4))] }); B.add('concrete', box(w + 0.3, 0.5, d + 0.3), x, h + 3.8, z, { uv: 4, color: 0x8a8e9c }); };
     // 1階は店、上はビル。面の向き n はステージの内側
     const front = (x, z, L, nx, nz, i) => {
@@ -289,7 +292,7 @@ export class World {
     for (const [x, z, y] of [[-34, -30, 30], [36, 20, 34], [20, -52, 40]]) { B.add('metal', box(0.5, 16, 0.5), x, y + 8, z); this.strip(0.4, 0.4, 0.4, x, y + 16, z, 0xff3030); }
   }
   props() {
-    const B = this.bag;
+    const BOUNDS = this.bounds, B = this.bag;
     for (const z of [-27, -18.5, 18.5, 27]) { // 道をまたぐ電線と提灯
       const c = this.cable(V(-BOUNDS.x, 9.5, z), V(BOUNDS.x, 9, z + rnd(-2, 2)), 2.6); this.cable(V(-BOUNDS.x, 9.9, z + 0.3), V(BOUNDS.x, 9.3, z + 0.6), 2.2, 0.018);
       for (let i = 1; i < 16; i++) { const p = c.getPoint(i / 16); this.lantern(p.x, p.y - 0.3, p.z, i % 2 ? 0xff7a3a : 0xffb35a); }

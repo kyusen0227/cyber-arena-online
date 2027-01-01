@@ -1,17 +1,16 @@
 // 1m間隔の多層グリッドで経路を探す（階段、橋の上と下、飛び降りに対応）
 import { MOVE } from './config.js';
-import { BOUNDS } from './map-data.js';
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 export class Nav {
-  constructor(phys) {
+  constructor(phys, bounds) {
     this.phys = phys;
     this.nodes = [];
     this.cols = new Map();
     const key = (i, j) => i * 1000 + j;
-    for (let i = -BOUNDS.x; i < BOUNDS.x; i++)
-      for (let j = -BOUNDS.z; j < BOUNDS.z; j++) {
+    for (let i = -bounds.x; i < bounds.x; i++)
+      for (let j = -bounds.z; j < bounds.z; j++) {
         const x = i + 0.5, z = j + 0.5, hs = new Set([0]);
         for (const b of phys.near(x, z))
           if (b.k !== 'bound' && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) hs.add(+b.y1.toFixed(3));

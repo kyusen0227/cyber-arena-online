@@ -9,8 +9,8 @@ const MINE = new Set(['shot', 'jump', 'slide', 'land', 'step', 'reload', 'reload
 const KEEP = new Set(['spawn', 'kill', 'dome', 'domeEnd', 'end']); // 遅れて届いても必ず反映するもの
 
 export class RemoteSim extends Sim {
-  constructor({ id, gen = 0, actors, send, emit, now = () => performance.now() / 1000 }) {
-    super({ remote: true, human: false, emit: () => {} });
+  constructor({ id, stage, gen = 0, actors, send, emit, now = () => performance.now() / 1000 }) {
+    super({ stage, remote: true, human: false, emit: () => {} });
     Object.assign(this, { remote: true, out: emit, id, send, now, snaps: [], evq: [], hist: [], seq: 0, acc: 0, unsent: 0, off: null, jit: 0.02, rt: 0, gen, pend: {}, ex: 0, ey: 0, ez: 0, silent: false, predicted: 0 });
     actors.forEach((q, i) => Object.assign(this.actors[i], cleanKit(q), { name: q.name, human: q.human }));
     for (const a of this.actors) { a.maxHp = CLASSES[a.cls].hp; a.rstep = 0; }

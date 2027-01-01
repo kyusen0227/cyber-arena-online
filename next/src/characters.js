@@ -52,7 +52,7 @@ export class Character {
   constructor(scene, a, friendly) {
     this.a = a; this.scene = scene; const g = this.g = new THREE.Group(), MD = MODELS[a.cls], col = new THREE.Color(TEAM[a.team].color);
     this.U = { uTeam: { value: col }, uHit: { value: 0 }, uGone: { value: 0 }, uBase: { value: 0 }, uRim: { value: friendly ? 0.7 : 1.5 }, uGuard: { value: 0 }, uVis: { value: 1 } }; this.friendly = friendly; this.cast = [];
-    const M = [bodyMaterial(this.U, false), bodyMaterial(this.U, true)], J = this.J = [];
+    const M = this.mats = [bodyMaterial(this.U, false), bodyMaterial(this.U, true)], J = this.J = [];
     for (const j of MD.joints) { const o = new THREE.Group(); o.position.fromArray(j.pos); o.rotation.set(...j.ref); (j.parent < 0 ? g : J[j.parent]).add(o); J.push(o); }
     for (const p of MD.groups) { const o = new THREE.Mesh(p.geo, M[p.kind ? 1 : 0]); o.castShadow = !p.kind; if (!p.kind) this.cast.push(o); o.receiveShadow = true; J[p.joint].add(o); }
     const r = this.rifle = buildGun(a.weapon, TEAM[a.team].color); J[8].add(r.group); r.group.traverse(o => { if (o.isMesh) o.castShadow = !o.material.userData.glow && !o.material.transparent; });
@@ -92,5 +92,6 @@ export class Character {
     const G = this.rifle.group; J[8].updateWorldMatrix(true, false); J[8].getWorldQuaternion(Q1).invert(); E1.set(this.pitch - this.sw * 0.45 - R * 0.5 + this.fl * 0.05, a.yaw + this.sw * 0.5 + R * 0.35, 0, 'YXZ'); G.quaternion.copy(Q1.multiply(Q2.setFromEuler(E1)));
     this.shadow.material.opacity = a.air ? 0.15 : 0.5;
   }
-  dispose() { this.scene.remove(this.g); this.g.traverse(o => { if (o.isSprite) o.material.dispose(); }); }
+  // 銃と影と材質は1人ずつ作るので片付ける。体の形は全員で共有しているので残す
+  dispose() { this.scene.remove(this.g); this.g.traverse(o => { if (o.isSprite) o.material.dispose(); }); this.rifle.group.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); this.shadow.geometry.dispose(); this.shadow.material.dispose(); for (const m of this.mats) m.dispose(); }
 }

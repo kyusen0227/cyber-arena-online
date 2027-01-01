@@ -1,7 +1,7 @@
 // 効果音と環境音をすべてその場で合成する
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Audio3 {
-  constructor() { this.vol = 0.7; this.raining = false; this.ctx = null; this.n = 0; }
+  constructor() { this.vol = 0.7; this.raining = false; this.place = 'station'; this.ctx = null; this.n = 0; }
   start() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.ctx = new C();
@@ -9,13 +9,19 @@ export class Audio3 {
     const len = c.sampleRate * 2; this.noise = c.createBuffer(1, len, c.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     // ビルの谷間の残響
     const ir = c.createBuffer(2, c.sampleRate * 1.5, c.sampleRate); for (let k = 0; k < 2; k++) { const b = ir.getChannelData(k); for (let i = 0; i < b.length; i++) { const t = i / c.sampleRate; b[i] = (Math.random() * 2 - 1) * Math.exp(-t * 5.5) * (t < 0.012 ? 0 : 1) * (1 + (Math.abs(t - 0.11 - k * 0.02) < 0.006 ? 3 : 0)); } }
-    this.verb = c.createConvolver(); this.verb.buffer = ir; const vg = c.createGain(); vg.gain.value = 0.5; this.verb.connect(vg); vg.connect(this.master);
+    this.verb = c.createConvolver(); this.verb.buffer = ir; const vg = c.createGain(); vg.gain.value = 0.5; this.vg = vg.gain; this.verb.connect(vg); vg.connect(this.master);
     this.ambient();
   }
   set volume(v) { this.vol = v; if (this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
   set rain(on) { this.raining = on; if (this.rainGain) this.rainGain.setTargetAtTime(on ? 0.35 : 0, this.ctx.currentTime, 0.3); }
+  // ステージごとの環境音。街は低いうなり、海は波と風。開けた海では残響を減らす
+  stage(id) { this.place = id; if (!this.ctx) return; const t = this.ctx.currentTime, sea = id === 'sea'; this.cityG.setTargetAtTime(sea ? 0 : 0.05, t, 0.4); this.seaG.setTargetAtTime(sea ? 0.11 : 0, t, 0.4); this.vg.setTargetAtTime(sea ? 0.14 : 0.5, t, 0.2); }
+  waves() {
+    const c = this.ctx, g = c.createGain(); g.gain.value = 0; g.connect(this.master); this.seaG = g.gain;
+    for (const [type, f, v, hz] of [['lowpass', 420, 1, 0.13], ['bandpass', 1100, 0.5, 0.087], ['highpass', 3800, 0.1, 0.13]]) { const n = c.createBufferSource(), l = c.createBiquadFilter(), q = c.createGain(), o = c.createOscillator(), k = c.createGain(); n.buffer = this.noise; n.loop = true; l.type = type; l.frequency.value = f; q.gain.value = v; o.frequency.value = hz; k.gain.value = v * 0.7; o.connect(k); k.connect(q.gain); n.connect(l); l.connect(q); q.connect(g); n.start(); o.start(); }
+  }
   ambient() {
-    const c = this.ctx, g = c.createGain(); g.gain.value = 0.05; g.connect(this.master);
+    this.waves(); const c = this.ctx, g = c.createGain(); g.gain.value = 0; g.connect(this.master); this.cityG = g.gain; this.stage(this.place);
     const src = (type, f, v) => { const n = c.createBufferSource(); n.buffer = this.noise; n.loop = true; const l = c.createBiquadFilter(); l.type = type; l.frequency.value = f; const q = c.createGain(); q.gain.value = v; n.connect(l); l.connect(q); q.connect(g); n.start(); return q; }; this.rainGain = src('highpass', 5200, this.raining ? 0.35 : 0).gain; src('lowpass', 170, 2.4);
     for (const [f, v] of [[55, 0.35], [82.4, 0.2], [110.3, 0.12]]) { const o = c.createOscillator(), q = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sawtooth'; o.frequency.value = f; const lp = c.createBiquadFilter(); lp.frequency.value = 260; l.frequency.value = 0.05 + Math.random() * 0.06; lg.gain.value = v * 0.5; q.gain.value = v; l.connect(lg); lg.connect(q.gain); o.connect(lp); lp.connect(q); q.connect(g); o.start(); l.start(); }
   }
