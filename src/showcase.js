@@ -1,7 +1,7 @@
 // 画面の主役。選んだキャラクターや銃をステージに立たせ、画面の空いた枠に収まるようにカメラを合わせる。
 import * as THREE from 'three';
 import { Character } from './characters.js';
-import { buildGun } from './weapon.js';
+import { buildGun } from './gun.js';
 import { TEAM } from './config.js';
 
 // 立つ場所 [x,y,z]、カメラのある向き(ラジアン)、手前から当てる明かりの強さ

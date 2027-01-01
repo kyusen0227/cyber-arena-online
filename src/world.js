@@ -13,8 +13,8 @@ export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export class Bag {
   constructor() { this.m = new Map(); }
   // scale を渡すと、世界座標からUVを作る（どの大きさの箱でも模様の密度がそろう）
-  add(name, geo, x = 0, y = 0, z = 0, { ry = 0, rx = 0, rz = 0, uv = 0, color } = {}) {
-    let g = geo.index ? geo.toNonIndexed() : geo.clone();
+  add(name, geo, x = 0, y = 0, z = 0, { ry = 0, rx = 0, rz = 0, uv = 0, color, edge = 0 } = {}) {
+    let g = geo.index ? geo.toNonIndexed() : geo.clone(); const N = edge && g.attributes.normal.array.slice(); // edge = 面取りした角を明るくして、使い込んだ縁に見せる
     g.applyMatrix4(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(1, 1, 1)));
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
     const p = g.attributes.position, n = g.attributes.normal;
@@ -28,7 +28,7 @@ export class Bag {
       g.setAttribute('uv', new THREE.BufferAttribute(a, 2));
     }
     const c = new THREE.Color(color ?? 0xffffff), ca = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) { ca[i * 3] = c.r; ca[i * 3 + 1] = c.g; ca[i * 3 + 2] = c.b; }
+    for (let i = 0; i < p.count; i++) { const a = N ? Math.abs(N[i * 3]) : 0, k = a > 0.15 && a < 0.97 ? 1 + edge : 1; ca[i * 3] = c.r * k; ca[i * 3 + 1] = c.g * k; ca[i * 3 + 2] = c.b * k; }
     g.setAttribute('color', new THREE.BufferAttribute(ca, 3));
     if (!this.m.has(name)) this.m.set(name, []);
     this.m.get(name).push(g);

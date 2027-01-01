@@ -1,138 +1,32 @@
-// 4種類の銃の形と、自分視点での構え・反動・リロードの動き
+// 自分視点での銃と手。構え・反動・リロードの動き
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Bag } from './world.js';
-import { canvas, tex, flashTex, panel } from './textures.js';
+import { canvas, tex, flashTex } from './textures.js';
+import { buildGun, mesh, box, facet, SIGHT_Y } from './gun.js';
 import { MechView } from './mech.js';
 import { WEAPONS } from './config.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-// 横から見た輪郭(前方, 高さ)を左右に押し出す
-function side(pts, w, bevel = 0.003, hole) {
-  const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))); if (hole) s.holes.push(new THREE.Path(hole.map(p => new THREE.Vector2(p[0], p[1]))));
-  const g = new THREE.ExtrudeGeometry(s, { depth: w - bevel * 2, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 8 });
-  g.translate(0, 0, -(w - bevel * 2) / 2); g.rotateY(Math.PI / 2); return g;
-}
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, l, s = 18) => { const g = new THREE.CylinderGeometry(a, b, l, s); g.rotateX(-Math.PI / 2); return g; };
-
-let MATS;
-function mats() {
-  if (MATS) return MATS;
-  const p = panel(), std = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
-  const glow = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.2, 2.2, 2.2) }); glow.userData.glow = true;
-  return MATS = { shell: std({ color: 0xd9dde4, roughness: 0.42, metalness: 0.25, roughnessMap: p.roughnessMap }), poly: std({ color: 0x23262e, roughness: 0.62, metalness: 0.15, roughnessMap: p.roughnessMap }),
-    steel: std({ color: 0x8c93a0, roughness: 0.3, metalness: 0.95 }), glove: std({ color: 0x59606f, roughness: 0.8 }), sleeve: std({ color: 0x2b3142, roughness: 0.92 }), glow };
-}
-const mesh = bag => { const g = new THREE.Group(); bag.build(mats(), g); return g; };
-
-const SIGHT_Y = 0.136;
-// 銃ごとの違い。hg=ハンドガードの先端、tip=銃口の位置、left=左手を添える位置
-const LOOK = {
-  rifle: { shell: 0xffffff, accent: 0x38d9ff, hg: 0.51, tip: 0.72, left: -0.345 },
-  scatter: { shell: 0xff9a52, accent: 0xffb04a, hg: 0.43, tip: 0.6, left: -0.31 },
-  smg: { shell: 0x6f86ad, accent: 0x6dffa8, hg: 0.34, tip: 0.53, left: -0.265 },
-  burst: { shell: 0xd9ccff, accent: 0xb794ff, hg: 0.56, tip: 0.84, left: -0.37 },
-};
-export function buildGun(type = 'rifle', team) {
-  const K0 = LOOK[type], accent = team ?? K0.accent, E = K0.hg, c = { color: K0.shell };
-  const B = new Bag(), G = new THREE.Group(), OR = 0xff8a3a;
-  // 下部フレーム、上部フレーム、白い外装
-  B.add('poly', side([[-0.07, -0.005], [-0.075, 0.035], [0.215, 0.035], [0.215, -0.02], [0.15, -0.04], [0.06, -0.04], [0.04, -0.015]], 0.046));
-  B.add('steel', side([[-0.1, 0.035], [-0.1, 0.07], [-0.085, 0.086], [0.25, 0.086], [0.25, 0.035]], 0.04));
-  B.add('shell', side([[-0.095, 0.03], [-0.095, 0.058], [-0.06, 0.082], [0.1, 0.082], [0.125, 0.064], [0.23, 0.064], [0.23, 0.02], [0.17, 0.02], [0.15, 0.0], [0.03, 0.0], [0.0, 0.022]], 0.054, 0.004), 0, 0, 0, c);
-  B.add('poly', box(0.058, 0.02, 0.075), 0, 0.069, -0.165); // 排莢口
-  // ハンドガード
-  const wide = type === 'scatter' ? 0.066 : 0.056, fins = Math.floor((E - 0.285) / 0.043);
-  B.add('shell', side([[0.235, 0.012], [0.235, 0.07], [0.25, 0.082], [E - 0.02, 0.082], [E, 0.068], [E, 0.034], [E - 0.04, 0.012]], wide, 0.006), 0, 0, 0, c);
-  B.add('poly', side([[0.24, 0.0], [0.24, 0.02], [E - 0.04, 0.02], [E - 0.06, 0.0]], 0.046, 0.004));
-  for (const q of [-1, 1]) for (let i = 0; i < fins; i++) B.add('poly', box(0.004, 0.014, 0.03), q * wide * 0.49, 0.056, -0.275 - i * 0.043, { rx: 0.35 });
-  for (const q of [-1, 1]) { B.add('glow', box(0.003, 0.005, E - 0.29), q * wide * 0.508, 0.031, -(0.25 + E) / 2 + 0.01, { color: accent }); B.add('poly', box(0.004, 0.018, 0.045), q * 0.0285, 0.035, -0.07); B.add('steel', new THREE.CylinderGeometry(0.006, 0.006, 0.062, 12), 0, 0.012, q > 0 ? -0.02 : -0.19, { rz: Math.PI / 2 }); B.add('glow', box(0.003, 0.012, 0.012), q * 0.0285, 0.05, -0.02, { color: OR }); }
-  // 銃身と銃口
-  const hole = (x, y, rad) => B.add('poly', cyl(rad, rad, 0.004), x, y, -K0.tip + 0.0105, { color: 0x000000 });
-  const pipe = (x, y, rad, from = E - 0.01) => B.add('steel', cyl(rad, rad, K0.tip - 0.012 - from), x, y, -(from + K0.tip - 0.012) / 2);
-  if (type === 'scatter') { // 横並びの太い2本の銃身
-    for (const x of [-0.0175, 0.0175]) { pipe(x, 0.052, 0.0165); B.add('poly', cyl(0.02, 0.02, 0.03, 14), x, 0.052, -K0.tip + 0.028); hole(x, 0.052, 0.0135); }
-    B.add('poly', box(0.05, 0.016, 0.1), 0, 0.03, -E - 0.045); B.add('glow', box(0.04, 0.004, 0.02), 0, 0.074, -E - 0.06, { color: accent });
-  } else if (type === 'smg') { // 太い消音器
-    B.add('poly', cyl(0.026, 0.026, K0.tip - E - 0.02, 10), 0, 0.05, -(E + K0.tip) / 2); for (let i = 0; i < 3; i++) B.add('steel', cyl(0.0272, 0.0272, 0.006, 10), 0, 0.05, -E - 0.045 - i * 0.045); hole(0, 0.05, 0.011);
-    B.add('poly', side([[0.27, 0.005], [0.31, 0.005], [0.306, -0.075], [0.28, -0.078]], 0.028, 0.005)); // 前の握り
-  } else {
-    pipe(0, 0.05, type === 'burst' ? 0.0095 : 0.011); B.add('steel', cyl(0.016, 0.016, 0.02), 0, 0.05, -E - 0.01);
-    B.add('poly', cyl(0.019, 0.021, 0.085, 8), 0, 0.05, -K0.tip + 0.055); for (let i = 0; i < 3; i++) B.add('steel', box(0.044, 0.007, 0.009), 0, 0.05, -K0.tip + 0.08 - i * 0.021); hole(0, 0.05, 0.0095);
-    if (type === 'burst') { for (const q of [-1, 1]) B.add('steel', cyl(0.0035, 0.0035, 0.2, 8), q * 0.017, 0.066, -E - 0.08); B.add('poly', box(0.046, 0.03, 0.022), 0, 0.055, -E - 0.17); B.add('glow', box(0.05, 0.005, 0.008), 0, 0.055, -E - 0.17, { color: accent }); }
-  }
-  // 上部レール
-  B.add('poly', box(0.022, 0.008, E + 0.05), 0, 0.09, -(E - 0.11) / 2); for (let i = 0; i < Math.floor((E + 0.05) / 0.02); i++) B.add('poly', box(0.026, 0.006, 0.011), 0, 0.0965, 0.07 - i * 0.02);
-  // 銃床は別部品。自分視点では肩の後ろに隠れるので表示しない
-  const Q = new Bag();
-  Q.add('steel', cyl(0.014, 0.014, 0.12), 0, 0.05, 0.14);
-  Q.add('shell', side([[-0.14, 0.075], [-0.31, 0.078], [-0.325, 0.07], [-0.33, -0.05], [-0.315, -0.058], [-0.285, -0.052], [-0.2, 0.0], [-0.14, 0.015]], 0.042, 0.005, [[-0.19, 0.022], [-0.29, -0.022], [-0.29, 0.03], [-0.2, 0.034]]), 0, 0, 0, c); Q.add('poly', side([[-0.326, 0.077], [-0.342, 0.072], [-0.346, -0.05], [-0.33, -0.058]], 0.044, 0.004));
-  const stock = mesh(Q); G.add(stock);
-  // グリップ、用心金
-  B.add('poly', side([[0.01, -0.005], [-0.045, -0.005], [-0.082, -0.1], [-0.078, -0.112], [-0.032, -0.118], [-0.018, -0.06]], 0.034, 0.007)); B.add('poly', side([[-0.005, -0.012], [0.062, -0.018], [0.058, -0.052], [0.045, -0.058], [0.0, -0.05]], 0.014, 0.002, [[0.004, -0.02], [0.006, -0.043], [0.044, -0.05], [0.052, -0.046], [0.054, -0.024]])); B.add('steel', side([[0.018, -0.015], [0.027, -0.015], [0.026, -0.04], [0.02, -0.042]], 0.008, 0.001));
-  // 光学照準器: 枠・台座・つまみ
-  const fr = new THREE.Shape(); const rr = (p, w, h, r) => { p.moveTo(-w + r, -h); p.lineTo(w - r, -h); p.quadraticCurveTo(w, -h, w, -h + r); p.lineTo(w, h - r); p.quadraticCurveTo(w, h, w - r, h); p.lineTo(-w + r, h); p.quadraticCurveTo(-w, h, -w, h - r); p.lineTo(-w, -h + r); p.quadraticCurveTo(-w, -h, -w + r, -h); };
-  rr(fr, 0.0265, 0.0225, 0.008); const ho = new THREE.Path(); rr(ho, 0.0225, 0.0185, 0.006); fr.holes.push(ho);
-  B.add('poly', new THREE.ExtrudeGeometry(fr, { depth: 0.05, bevelSize: 0.0012, bevelThickness: 0.0012, bevelSegments: 1 }), 0, SIGHT_Y, -0.1); B.add('poly', box(0.036, 0.014, 0.085), 0, 0.104, -0.075); B.add('steel', new THREE.CylinderGeometry(0.008, 0.008, 0.008, 14), 0.023, 0.104, -0.06, { rz: Math.PI / 2 });
-  G.add(mesh(B));
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.045, 0.037), new THREE.MeshStandardMaterial({ color: 0x6fd0ff, transparent: true, opacity: 0.09, roughness: 0.05, metalness: 0.4, depthWrite: false })); glass.position.set(0, SIGHT_Y, -0.085); G.add(glass);
-  const M = new Bag(); // 弾倉
-  if (type === 'scatter') { // ドラム弾倉
-    M.add('poly', side([[0.075, 0.0], [0.14, 0.0], [0.14, -0.05], [0.075, -0.05]], 0.034, 0.003)); M.add('poly', new THREE.CylinderGeometry(0.062, 0.062, 0.064, 28), 0, -0.098, -0.108, { rz: Math.PI / 2 }); M.add('steel', new THREE.CylinderGeometry(0.03, 0.03, 0.07, 20), 0, -0.098, -0.108, { rz: Math.PI / 2 });
-    for (let i = 0; i < 6; i++) { const t = i / 6 * Math.PI * 2; M.add('glow', box(0.0665, 0.01, 0.01), 0, -0.098 + Math.sin(t) * 0.045, -0.108 + Math.cos(t) * 0.045, { color: OR }); }
-  } else if (type === 'smg') { // まっすぐ長い弾倉
-    M.add('poly', side([[0.085, 0.0], [0.135, 0.0], [0.143, -0.195], [0.095, -0.2]], 0.028, 0.003)); M.add('glow', side([[0.108, -0.03], [0.116, -0.03], [0.124, -0.18], [0.116, -0.18]], 0.0295, 0.0005), 0, 0, 0, { color: OR });
-  } else {
-    M.add('poly', side([[0.068, 0.0], [0.145, 0.0], [0.158, -0.09], [0.178, -0.15], [0.108, -0.162], [0.085, -0.09]], 0.032, 0.004)); M.add('glow', side([[0.118, -0.03], [0.128, -0.03], [0.15, -0.13], [0.14, -0.132]], 0.0335, 0.0005), 0, 0, 0, { color: OR }); M.add('steel', side([[0.104, -0.158], [0.184, -0.146], [0.186, -0.156], [0.106, -0.169]], 0.037, 0.002));
-  }
-  const mag = mesh(M); mag.position.y = -0.03; G.add(mag);
-  const K = new Bag(); K.add('steel', box(0.012, 0.018, 0.06), 0.027, 0.069, -0.16); K.add('steel', box(0.022, 0.01, 0.012), 0.04, 0.069, -0.14); const bolt = mesh(K); G.add(bolt);
-  return { group: G, mag, bolt, stock, left: K0.left, muzzle: new THREE.Vector3(0, 0.05, -K0.tip), eject: new THREE.Vector3(0.035, 0.07, -0.16) };
-}
-
-// 遠くから見る銃。同じ形のまま、本体と弾倉の2つにまとめる。aMat=[粗さ, 金属らしさ, 発光]。同じ銃と色なら形を使い回す
-const SLIM = {}; let slimMat;
-function slimMaterial() {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
-  m.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMat;varying vec3 vMt;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvMt=aMat;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMt;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vMt.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMt.y;')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vColor.rgb*vMt.z;diffuseColor.rgb*=1.-step(.01,vMt.z);');
-  };
-  return m;
-}
-function slimGeo(root, skip) {
-  const list = [], c = new THREE.Color(); root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert();
-  root.traverse(o => {
-    if (!o.isMesh || o.material.transparent) return; for (let p = o; p; p = p.parent) if (p === skip) return;
-    const g = o.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)), m = o.material, n = g.attributes.position.count, glow = m.userData.glow, C = g.attributes.color, a = new Float32Array(n * 3); g.deleteAttribute('uv');
-    for (let i = 0; i < n; i++) { c.setRGB(C.getX(i), C.getY(i), C.getZ(i)); if (!glow) c.multiply(m.color); C.setXYZ(i, c.r, c.g, c.b); a.set(glow ? [1, 0, m.color.r] : [m.roughness * (m.roughnessMap ? 0.5 : 1), m.metalness, 0], i * 3); } g.setAttribute('aMat', new THREE.BufferAttribute(a, 3)); list.push(g);
-  });
-  return list.length ? mergeGeometries(list) : null;
-}
-export function buildSlimGun(type, team) {
-  const S = SLIM[type + team] ||= (() => { const r = buildGun(type, team), q = { body: slimGeo(r.group, r.mag), mag: slimGeo(r.mag), at: r.mag.position.clone(), r: { left: r.left, muzzle: r.muzzle, eject: r.eject } }; r.group.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); return q; })();
-  const G = new THREE.Group(), mk = g => { const m = new THREE.Mesh(g, slimMat ||= slimMaterial()); m.userData.keep = true; return m; }, mag = mk(S.mag); mag.position.copy(S.at); G.add(mk(S.body), mag); return { group: G, mag, ...S.r };
-}
-
 // 手袋をした手。指は関節ごとに角度を付ける
 function hand(s, curl, spread = 0) {
   const B = new Bag(), cap = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10);
   B.add('glove', new RoundedBoxGeometry(0.084, 0.03, 0.088, 3, 0.013)); B.add('poly', new RoundedBoxGeometry(0.066, 0.012, 0.05, 2, 0.005), 0, 0.017, 0.006);
   for (let i = 0; i < 4; i++) {
     const x = (i - 1.5) * 0.0205, l = [0.032, 0.036, 0.034, 0.027][i]; let y = 0, z = -0.042, a = curl[0] + i * spread;
-    for (let k = 0; k < 3; k++) { const L = l * (k ? 0.72 : 1), r = 0.0105 - k * 0.0009; const dy = -Math.sin(a) * L, dz = -Math.cos(a) * L; B.add('glove', cap(r, L * 0.8), x, y + dy / 2, z + dz / 2, { rx: Math.PI / 2 - a }); if (!k) B.add('poly', new RoundedBoxGeometry(0.017, 0.007, 0.02, 1, 0.003), x, y + dy / 2 + Math.cos(a) * 0.01, z + dz / 2 - Math.sin(a) * 0.01, { rx: -a }); y += dy; z += dz; a += curl[k + 1] ?? curl[1]; }
+    for (let k = 0; k < 3; k++) { const L = l * (k ? 0.72 : 1), r = 0.0105 - k * 0.0009; const dy = -Math.sin(a) * L, dz = -Math.cos(a) * L; B.add('glove', cap(r, L * 0.8), x, y + dy / 2, z + dz / 2, { rx: Math.PI / 2 - a }); if (k < 2) B.add('poly', new RoundedBoxGeometry(0.017 - k * 0.002, 0.007, L * (k ? 0.72 : 0.6), 1, 0.003), x, y + dy / 2 + Math.cos(a) * 0.01, z + dz / 2 - Math.sin(a) * 0.01, { rx: -a }); if (k < 2) B.add('sleeve', new THREE.TorusGeometry(r * 0.98, 0.0022, 5, 12), x, y + dy, z + dz, { rx: -a }); y += dy; z += dz; a += curl[k + 1] ?? curl[1]; }
   }
-  B.add('glove', cap(0.0125, 0.035), s * 0.045, -0.012, -0.004, { rz: s * 0.5, rx: 0.7 }); B.add('glove', cap(0.011, 0.028), s * 0.056, -0.034, -0.03, { rx: 1.15, rz: s * 0.15 });
+  B.add('glove', cap(0.0125, 0.035), s * 0.045, -0.012, -0.004, { rz: s * 0.5, rx: 0.7 }); B.add('glove', cap(0.011, 0.028), s * 0.056, -0.034, -0.03, { rx: 1.15, rz: s * 0.15 }); B.add('poly', new RoundedBoxGeometry(0.01, 0.026, 0.018, 1, 0.004), s * 0.0605, -0.03, -0.026, { rx: 1.15, rz: s * 0.15 }); B.add('poly', new RoundedBoxGeometry(0.05, 0.007, 0.018, 1, 0.003), 0, 0.0165, -0.032);
   return B;
 }
 function arm(B) { // 手首から肘
   B.add('glove', new THREE.CylinderGeometry(0.036, 0.033, 0.05, 18), 0, -0.002, 0.065, { rx: Math.PI / 2 }); B.add('poly', new THREE.CylinderGeometry(0.0385, 0.0385, 0.014, 18), 0, -0.002, 0.085, { rx: Math.PI / 2 });
-  B.add('sleeve', new THREE.CylinderGeometry(0.052, 0.034, 0.42, 20), 0, -0.006, 0.3, { rx: Math.PI / 2 }); for (const z of [0.13, 0.2, 0.3]) B.add('sleeve', new THREE.TorusGeometry(0.036 + (z - 0.1) * 0.045, 0.004, 6, 20), 0, -0.006, z);
-  // 前腕の防具。どの向きから見えても形が分かるよう、面取りした筒にする
-  B.add('shell', new THREE.CylinderGeometry(0.05, 0.0425, 0.13, 8), 0, -0.004, 0.19, { rx: Math.PI / 2 }); B.add('poly', new THREE.CylinderGeometry(0.0435, 0.0435, 0.012, 8), 0, -0.004, 0.13, { rx: Math.PI / 2 }); B.add('poly', new THREE.CylinderGeometry(0.0515, 0.0515, 0.014, 8), 0, -0.004, 0.254, { rx: Math.PI / 2 }); B.add('glow', new THREE.CylinderGeometry(0.0462, 0.0466, 0.006, 8), 0, -0.004, 0.17, { rx: Math.PI / 2, color: 0x38d9ff });
+  B.add('sleeve', new THREE.CylinderGeometry(0.052, 0.034, 0.42, 20), 0, -0.006, 0.3, { rx: Math.PI / 2 }); for (const z of [0.29, 0.33, 0.37]) B.add('sleeve', new THREE.TorusGeometry(0.036 + (z - 0.1) * 0.045, 0.004, 6, 20), 0, -0.006, z);
+  // 前腕の防具。前後2枚の面取りした筒と、上に重ねた板。どの向きから見えても形が分かるようにする
+  const X = { rx: Math.PI / 2 }, ring = (m, r, l, z, o) => B.add(m, facet(r, r, l, 8), 0, -0.004, z, { ...X, ...o });
+  B.add('shell', facet(0.0455, 0.0435, 0.03, 8), 0, -0.004, 0.146, X); B.add('shell', facet(0.052, 0.0475, 0.07, 8), 0, -0.004, 0.213, X); B.add('poly', facet(0.0455, 0.044, 0.06, 8), 0, -0.004, 0.175, X); ring('poly', 0.0445, 0.01, 0.13); ring('poly', 0.0535, 0.012, 0.252); ring('glow', 0.0468, 0.005, 0.169, { color: 0x38d9ff });
+  for (let i = 0; i < 8; i++) { const t = (i + 0.5) / 8 * Math.PI * 2, C = Math.cos(t), S = Math.sin(t), at = r => [S * r, -0.004 + C * r]; if (i % 2) { const [x, y] = at(0.0468); B.add('shell', new RoundedBoxGeometry(0.026, 0.006, 0.046, 1, 0.002), x, y, 0.214, { rz: -t, color: 0xaeb6c4 }); const [a, b] = at(0.0503); B.add('poly', box(0.014, 0.0015, 0.004), a, b, 0.202, { rz: -t }); B.add('poly', box(0.014, 0.0015, 0.004), a, b, 0.21, { rz: -t }); } else for (const z of [0.19, 0.236]) { const [x, y] = at(z > 0.2 ? 0.0471 : 0.0455); B.add('steel', new THREE.CylinderGeometry(0.0034, 0.0034, 0.004, 6), x, y, z, { rz: -t }); } }
   return mesh(B);
 }
 
@@ -148,7 +42,7 @@ export class ViewModel {
     this.right = arm(hand(-1, [0.95, 0.95, 0.6])); this.right.position.set(0.006, -0.05, 0.052); this.right.rotation.set(0.5, 0.12, -1.35); this.hold.add(this.right);
     this.left = arm(hand(1, [0.5, 1.15, 0.9])); this.left.scale.setScalar(1.12); this.right.scale.setScalar(1.08); this.leftHome = { p: new THREE.Vector3(-0.012, -0.024, 0), r: new THREE.Euler(0.42, -0.62, 0.42 + Math.PI) }; this.hold.add(this.left);
     // 残弾を表示する小さな画面
-    this.dc = canvas(128, 64, () => {}); this.dt = tex(this.dc, { srgb: true, repeat: false }); const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.02), new THREE.MeshBasicMaterial({ map: this.dt, color: new THREE.Color(1.7, 1.7, 1.7) })); scr.position.set(-0.031, 0.056, 0.012); scr.rotation.set(0, -Math.PI / 2 + 0.55, 0); this.ammoShown = -1;
+    this.dc = canvas(128, 64, () => {}); this.dt = tex(this.dc, { srgb: true, repeat: false }); const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.02), new THREE.MeshBasicMaterial({ map: this.dt, color: new THREE.Color(1.7, 1.7, 1.7) })); scr.position.set(-0.0365, 0.056, 0.01); scr.rotation.set(0, -Math.PI / 2 + 0.55, 0); this.ammoShown = -1;
     const ret = canvas(128, 128, g => { g.strokeStyle = g.fillStyle = '#ff5a3a'; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 44, 0, 7); g.stroke(); for (let i = 0; i < 4; i++) { g.save(); g.translate(64, 64); g.rotate(i * Math.PI / 2); g.fillRect(-3, 40, 6, 16); g.restore(); } g.beginPath(); g.arc(64, 64, 5.5, 0, 7); g.fill(); });
     this.reticle = new THREE.Mesh(new THREE.PlaneGeometry(0.0195, 0.0195), new THREE.MeshBasicMaterial({ map: tex(ret, { srgb: true, repeat: false }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(2, 2, 2) })); this.reticle.position.set(0, SIGHT_Y, -0.084);
     this.flash = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: flashTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(3, 2.4, 1.7) })); 
