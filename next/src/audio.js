@@ -23,7 +23,7 @@ export class Audio3 {
   ambient() {
     this.waves(); const c = this.ctx, g = c.createGain(); g.gain.value = 0; g.connect(this.master); this.cityG = g.gain; this.stage(this.place);
     const src = (type, f, v) => { const n = c.createBufferSource(); n.buffer = this.noise; n.loop = true; const l = c.createBiquadFilter(); l.type = type; l.frequency.value = f; const q = c.createGain(); q.gain.value = v; n.connect(l); l.connect(q); q.connect(g); n.start(); return q; }; this.rainGain = src('highpass', 5200, this.raining ? 0.35 : 0).gain; src('lowpass', 170, 2.4);
-    for (const [f, v] of [[55, 0.35], [82.4, 0.2], [110.3, 0.12]]) { const o = c.createOscillator(), q = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sawtooth'; o.frequency.value = f; const lp = c.createBiquadFilter(); lp.frequency.value = 260; l.frequency.value = 0.05 + Math.random() * 0.06; lg.gain.value = v * 0.5; q.gain.value = v; l.connect(lg); lg.connect(q.gain); o.connect(lp); lp.connect(q); q.connect(g); o.start(); l.start(); }
+    for (const [f, v] of [[41.2, 0.35], [82.4, 0.2], [123.5, 0.1]]) { const o = c.createOscillator(), q = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sawtooth'; o.frequency.value = f; const lp = c.createBiquadFilter(); lp.frequency.value = 260; l.frequency.value = 0.05 + Math.random() * 0.06; lg.gain.value = v * 0.5; q.gain.value = v; l.connect(lg); lg.connect(q.gain); o.connect(lp); lp.connect(q); q.connect(g); o.start(); l.start(); }
   }
   listener(cam, yaw) { this.lp = cam.position; this.ly = yaw; }
   out(at, vol, wet, far = 45) { // 位置から左右と距離を付ける
@@ -68,7 +68,7 @@ export class Audio3 {
       case 'kill': o = this.out(null, 0.42, 0.2); this.tn(o, 'sine', 110, 42, 0.22, 1); this.tn(o, 'triangle', 660, 660, 0.09, 0.35, 0.03); this.tn(o, 'triangle', 990, 990, 0.2, 0.35, 0.1); break;
       case 'hurt': o = this.out(null, 0.5); this.ns(o, 'lowpass', 900, 200, 0.12, 1); this.tn(o, 'sine', 130, 60, 0.13, 0.9); break;
       case 'die': o = this.out(null, 0.6, 0.5); this.tn(o, 'sawtooth', 220, 32, 0.9, 0.5); this.ns(o, 'lowpass', 1200, 90, 0.8, 0.8); break;
-      case 'step': o = this.out(at, me ? 0.1 : 0.34, 0.1, 26); this.ns(o, 'lowpass', 520 * r, 180, 0.07, 1); this.ns(o, 'bandpass', 2600 * r, 1700, 0.05, 0.32, 0.012, 1.2); break;
+      case 'step': o = this.out(at, me ? 0.1 : 0.7, 0.1, 26); this.ns(o, 'lowpass', 520 * r, 180, 0.07, 1); this.ns(o, 'bandpass', 2600 * r, 1700, 0.05, 0.32, 0.012, 1.2); break;
       case 'jump': o = this.out(at, me ? 0.14 : 0.2); this.ns(o, 'bandpass', 700, 1500, 0.09, 0.5); break;
       case 'land': o = this.out(at, me ? 0.3 : 0.3); this.tn(o, 'sine', 105, 45, 0.11, 0.8); this.ns(o, 'lowpass', 1500, 300, 0.1, 0.7); break;
       case 'slide': o = this.out(at, me ? 0.26 : 0.34, 0.1); this.ns(o, 'bandpass', 2200, 700, 0.5, 0.8, 0, 0.8); break;

@@ -53,6 +53,7 @@
   <label class="field">視点の速さ<output id="sensv"></output><input type="range" id="sens" min="0.2" max="3" step="0.05"></label>
   <label class="field">視野の広さ<output id="fovv"></output><input type="range" id="fov" min="60" max="105" step="1"></label>
   <label class="field">音量<output id="volv"></output><input type="range" id="vol" min="0" max="1" step="0.05"></label>
+  <label class="field">BGMの音量<output id="bgmv"></output><input type="range" id="bgm" min="0" max="1" step="0.05"></label>
   <fieldset><legend>画質</legend><div class="seg" id="qual"></div></fieldset>
   <label class="check"><input type="checkbox" id="asp">自動で走る</label><label class="check"><input type="checkbox" id="inv">上下の視点を反転</label><label class="check"><input type="checkbox" id="wet">雨を降らせる（駅前）</label><label class="check"><input type="checkbox" id="sfps">FPSを表示</label><label class="check"><input type="checkbox" id="hidef">ほかの人の顔画像を隠す</label>
   <button data-close class="primary">閉じる</button></dialog>
@@ -79,7 +80,7 @@
     <button id="netstart" class="primary">試合を始める</button><p id="netwait"></p></div>
   <p id="netmsg" role="status"></p><button id="netclose">閉じる</button></dialog>
 <dialog id="how"><h2>操作方法</h2>
-  <dl class="keys"><dt>移動</dt><dd>W A S D</dd><dt>視点</dt><dd>マウス（矢印キーでも可）</dd><dt>撃つ</dt><dd>左クリック / F</dd><dt>狙う</dt><dd>右クリック / V</dd><dt>走る</dt><dd>Shift</dd><dt>しゃがむ</dt><dd>C</dd><dt>スライディング</dt><dd>走りながら C</dd><dt>ジャンプ</dt><dd>Space</dd><dt>リロード</dt><dd>R</dd><dt>スキル</dt><dd>Q（ゲームパッドは RB）</dd><dt>戦績</dt><dd>Tab</dd><dt>一時停止</dt><dd>Esc</dd></dl>
+  <dl class="keys"><dt>移動</dt><dd>W A S D</dd><dt>視点</dt><dd>マウス（矢印キーでも可）</dd><dt>撃つ</dt><dd>左クリック / F</dd><dt>狙う</dt><dd>右クリック / V</dd><dt>走る</dt><dd>Shift</dd><dt>しゃがむ</dt><dd>C</dd><dt>スライディング</dt><dd>走りながら C</dd><dt>ジャンプ</dt><dd>Space</dd><dt>リロード</dt><dd>R</dd><dt>スキル</dt><dd>Q（ゲームパッドは RB）</dd><dt>戦績</dt><dd>Tab</dd><dt>BGM の入り切り</dt><dd>M</dd><dt>一時停止</dt><dd>Esc</dd></dl>
   <p>スキルは時間でたまり、銃を当てると早くたまります。体力は、しばらく撃たれなければ回復します。スマホでは左側をなぞって移動、右側をなぞって視点を動かします。ゲームパッドも使えます。</p>
   <p>試合の途中で、ステージの中央にオーバーコアが出ます。光の輪に入った人が、大型機のメックに乗れます。メックは撃つとキャノン、狙うかスキルでパンチ。リロードを長押しすると降ります。</p>
   <button data-close class="primary">閉じる</button></dialog>
