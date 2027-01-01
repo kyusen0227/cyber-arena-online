@@ -130,3 +130,6 @@ kbd{font:700 13px var(--num);background:rgba(16,12,24,.66);padding:2px 7px;margi
 #how a{color:var(--amber)}
 
 @media(max-width:820px) and (orientation:portrait){#rstats{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px 12px}}
+/* 画面の小さいスマホ。ボタンを一回り小さくして、親指の場所を空ける */
+@media(max-width:360px) and (orientation:portrait){#touch button:not([data-b=pause]){zoom:.84}#stick{left:70px;top:calc(100% - 118px);width:100px;height:100px;margin:-50px}#knob{inset:28px}.touch #coach{bottom:226px;font-size:13px}.touch #vital{margin-left:-148px;width:130px}.touch #banner.kill strong{font-size:24px}}
+@media(max-width:700px) and (orientation:landscape){.touch #coach{left:auto;right:258px;bottom:54px;transform:none;font-size:13px;gap:7px;padding:5px 10px 5px 5px}.touch #banner.kill strong{font-size:22px}.touch #feed div:nth-child(n+3){display:none}}
