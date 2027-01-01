@@ -96,6 +96,7 @@ function floorMaterial(refl, lite) {
       float gPud;vec2 gRip;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\ngPud=puddle(vW.xz);gRip=uRain>.5?ripple(vW.xz):vec2(0.);roughnessFactor=mix(roughnessFactor*.72,.07,gPud);diffuseColor.rgb*=mix(.85,.42,gPud);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec3 flatN=normalize((viewMatrix*vec4(gRip.x*.16,1.,gRip.y*.16,0.)).xyz);normal=normalize(mix(normal,flatN,gPud));')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(.9));') // 街灯の照り返しが白く飛ばないようにする
       .replace('#include <opaque_fragment>', `
       #ifndef LITE
       if(uOn>.5){vec3 wn=inverseTransformDirection(normal,viewMatrix);vec2 uv=vRefl.xy/vRefl.w+wn.xz*mix(.045,.05,gPud);
@@ -192,7 +193,7 @@ export class World {
     Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 5, far: 140 });
     sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; sun.shadow.intensity = 0.85;
     this.group.add(sun, sun.target, new THREE.HemisphereLight(0xa9b0ff, 0x6a4f62, 2.3));
-    for (const [c, k, d, x, y, z] of [[0x4fdcff, 46, 20, 0, 4.9, 0], [0xff6a4a, 20, 20, -21.5, 2.3, 9], [0x4fd0ff, 20, 20, 21.5, 2.3, -9], [0xff5ab0, 50, 24, 19, 5.5, 26], [0xffb05a, 50, 24, -19, 5.5, -26]]) {
+    for (const [c, k, d, x, y, z] of [[0x4fdcff, 46, 20, 0, 4.9, 0], [0xff6a4a, 20, 20, -21.5, 2.3, 9], [0x4fd0ff, 20, 20, 21.5, 2.3, -9], [0xff5ab0, 34, 24, 19, 5.5, 26], [0xffb05a, 34, 24, -19, 5.5, -26]]) {
       const l = new THREE.PointLight(c, k, d, 1.8); l.position.set(x, y, z); this.group.add(l);
     }
   }
