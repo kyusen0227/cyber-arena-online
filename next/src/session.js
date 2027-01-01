@@ -4,15 +4,15 @@ import { MATCH, DIFFICULTY } from './config.js';
 import { cleanStage, nextStage } from './map-data.js';
 import { Sim } from './sim.js';
 import { RemoteSim } from './remote.js';
-import { PROTO, SEND_HZ, MAX_HUMANS, cleanName, cleanKit, readInputs, packSnap, packEvent } from './protocol.js';
+import { PROTO, SEND_HZ, MAX_HUMANS, cleanName, cleanKit, cleanFace, readInputs, packSnap, packEvent } from './protocol.js';
 
 const parse = s => { try { const m = typeof s === 'string' && s.length < 2e5 ? JSON.parse(s) : null; return m && typeof m.t === 'string' ? m : null; } catch { return null; } };
 const SILENT = 8; // 秒。これだけ音沙汰がなければ切れたとみなす
 
 export class HostSession {
-  constructor({ code, random = false, name, kit, difficulty = 'normal', stage, onChange = () => {}, now = () => performance.now() / 1000 }) {
+  constructor({ code, random = false, name, kit, face, difficulty = 'normal', stage, onChange = () => {}, now = () => performance.now() / 1000 }) {
     Object.assign(this, { host: true, code, random, difficulty, stage: cleanStage(stage), played: 0, onChange, now, sim: null, acc: 0, events: [], next: 1 });
-    this.members = [{ id: 0, name: cleanName(name), ...cleanKit(kit), team: 0, slot: -1 }];
+    this.members = [{ id: 0, name: cleanName(name), ...cleanKit(kit), team: 0, slot: -1 }]; this.faces = new Map(); this.setFace(face);
   }
   get you() { return 0; }
   size(t) { return this.members.filter(m => m.team === t).length; }
@@ -28,17 +28,20 @@ export class HostSession {
       if (q.t !== 'hello') return; const no = why => { m.link.send(JSON.stringify({ t: 'no', why })); this.waiting.delete(m); setTimeout(() => m.link.close(), 300); };
       if (q.v !== PROTO) return no('version'); if (this.members.length >= MAX_HUMANS) return no('full');
       Object.assign(m, { ready: true, name: cleanName(q.name), ...cleanKit(q), team: this.size(1) < this.size(0) ? 1 : 0 }); this.waiting.delete(m); this.members.push(m);
-      if (this.sim && this.sim.phase !== 'end') this.seat(m); this.changed(); return;
+      if (this.sim && this.sim.phase !== 'end') this.seat(m); this.changed(); if (!this.random) for (const [id, d] of this.faces) m.link.send(JSON.stringify({ t: 'face', id, d })); return;
     }
     if (q.t === 'kit') { Object.assign(m, cleanKit(q)); const a = this.sim?.actors[m.slot]; if (a) a.next = cleanKit(q); this.changed(); }
-    else if (q.t === 'team') this.swap(m.id); else if (q.t === 'ping') m.link.send(JSON.stringify({ t: 'pong', at: q.at })); else if (q.t === 'bye') this.drop(m);
+    else if (q.t === 'face') { if ((m.faceN = (m.faceN || 0) + 1) <= 60) this.putFace(m.id, q.d); } else if (q.t === 'team') this.swap(m.id); else if (q.t === 'ping') m.link.send(JSON.stringify({ t: 'pong', at: q.at })); else if (q.t === 'bye') this.drop(m);
   }
   setKit(kit) { Object.assign(this.members[0], cleanKit(kit)); this.changed(); }
+  // 顔の画像は合言葉の部屋だけで配る。ランダムマッチは知らない人どうしなので扱わない
+  setFace(d) { this.putFace(0, d); }
+  putFace(id, v) { const d = cleanFace(v); if (this.random || d === (this.faces.get(id) || '')) return; if (d) this.faces.set(id, d); else this.faces.delete(id); for (const m of this.members) if (m.link && m.id !== id) m.link.send(JSON.stringify({ t: 'face', id, d })); this.onChange(); }
   swap(id) { const m = this.members.find(q => q.id === id); if (!m || this.playing || this.size(1 - m.team) >= MATCH.perTeam) return; m.team = 1 - m.team; this.changed(); }
   setDifficulty(d) { if (DIFFICULTY[d]) this.difficulty = d; this.changed(); }
   setStage(s) { if (!this.playing) { this.stage = cleanStage(s); this.changed(); } }
   get playing() { return !!this.sim && this.sim.phase !== 'end'; }
-  info() { return { code: this.random ? '' : this.code, random: this.random, stage: this.stage, difficulty: this.difficulty, playing: this.playing, members: this.members.map(m => ({ id: m.id, name: m.name, team: m.team, cls: m.cls, weapon: m.weapon })) }; }
+  info() { return { code: this.random ? '' : this.code, random: this.random, stage: this.stage, difficulty: this.difficulty, playing: this.playing, members: this.members.map(m => ({ id: m.id, name: m.name, team: m.team, slot: m.slot, cls: m.cls, weapon: m.weapon })) }; }
   changed() { const i = this.info(); for (const m of this.members) m.link?.send(JSON.stringify({ t: 'lobby', you: m.id, ...i })); this.onChange(); }
 
   balance() { // ランダムマッチでは、始める前に人数の差を1人以内にそろえる
@@ -58,7 +61,7 @@ export class HostSession {
     const s = this.sim, free = t => s.actors.find(a => a.team === t && !a.human), a = free(m.team) || free(1 - m.team); if (!a) return; m.team = a.team; m.slot = a.id; a.last = 0; s.takeSeat(a, m); this.flush(); this.tell(m, true);
   }
   drop(m) {
-    this.waiting?.delete(m); if (!this.members.includes(m)) { m.link.close(); return; } this.members = this.members.filter(q => q !== m); m.link.close();
+    this.waiting?.delete(m); if (!this.members.includes(m)) { m.link.close(); return; } this.members = this.members.filter(q => q !== m); this.faces.delete(m.id); m.link.close();
     const a = this.sim?.actors[m.slot]; if (a && this.playing && a.inq) this.sim.leaveSeat(a); m.slot = -1; this.changed();
   }
   flush() { if (!this.events.length) return; const s = JSON.stringify({ t: 'ev', e: this.events }); this.events = []; for (const m of this.members) if (m.link && m.slot >= 0) m.link.send(s); }
@@ -72,8 +75,8 @@ export class HostSession {
 }
 
 export class GuestSession {
-  constructor({ link, name, kit, onChange = () => {}, onStart = () => {}, onClosed = () => {}, now = () => performance.now() / 1000 }) {
-    Object.assign(this, { host: false, link, onChange, onStart, onClosed, now, lobby: null, sim: null, seen: now(), pingT: 0, rtt: null, done: false });
+  constructor({ link, name, kit, face, onChange = () => {}, onStart = () => {}, onClosed = () => {}, now = () => performance.now() / 1000 }) {
+    Object.assign(this, { host: false, link, onChange, onStart, onClosed, now, lobby: null, sim: null, seen: now(), pingT: 0, rtt: null, done: false, faces: new Map(), face: cleanFace(face), faceSent: '' });
     link.on.text = s => { this.seen = now(); const q = parse(s); if (q) this.onText(q); }; link.on.bin = b => { this.seen = now(); this.sim?.onSnap(b); }; link.on.close = () => this.end('lost');
     link.send(JSON.stringify({ t: 'hello', v: PROTO, name: cleanName(name), ...cleanKit(kit) }));
   }
@@ -81,7 +84,8 @@ export class GuestSession {
   get random() { return !!this.lobby?.random; }
   info() { return this.lobby; }
   onText(q) {
-    if (q.t === 'lobby' && Array.isArray(q.members)) { q.members = q.members.slice(0, MAX_HUMANS).map(m => ({ id: m.id, name: cleanName(m.name), team: m.team ? 1 : 0, ...cleanKit(m) })); q.random = !!q.random; q.stage = cleanStage(q.stage); this.lobby = q; this.onChange(); }
+    if (q.t === 'lobby' && Array.isArray(q.members)) { q.members = q.members.slice(0, MAX_HUMANS).map(m => ({ id: m.id, name: cleanName(m.name), team: m.team ? 1 : 0, slot: Number.isInteger(m.slot) ? m.slot : -1, ...cleanKit(m) })); q.random = !!q.random; q.stage = cleanStage(q.stage); this.lobby = q; for (const id of this.faces.keys()) if (!q.members.some(m => m.id === id)) this.faces.delete(id); this.sendFace(); this.onChange(); }
+    else if (q.t === 'face') { if (!this.lobby || this.random || !this.lobby.members.some(m => m.id === q.id)) return; const d = cleanFace(q.d); if (d) this.faces.set(q.id, d); else this.faces.delete(q.id); this.onChange(); }
     else if (q.t === 'no') this.end(q.why === 'full' ? 'full' : 'version'); else if (q.t === 'bye') this.end('closed');
     else if (q.t === 'pong' && Number.isFinite(q.at)) { const r = this.now() - q.at; this.rtt = this.rtt === null ? r : this.rtt * 0.7 + r * 0.3; }
     else if (q.t === 'ev' && Array.isArray(q.e)) this.sim?.onEvents(q.e);
@@ -91,6 +95,8 @@ export class GuestSession {
     }
   }
   setKit(kit) { this.link.send(JSON.stringify({ t: 'kit', ...cleanKit(kit) })); } swap() { this.link.send(JSON.stringify({ t: 'team' })); }
+  setFace(d) { this.face = cleanFace(d); this.sendFace(); }
+  sendFace() { if (!this.lobby || this.random || this.face === this.faceSent) return; this.faceSent = this.face; this.link.send(JSON.stringify({ t: 'face', d: this.face })); }
   frame() { const t = this.now(); if (this.done) return; if (t - this.pingT > 1) { this.pingT = t; this.link.send(JSON.stringify({ t: 'ping', at: t })); } if (t - this.seen > SILENT) this.end('lost'); }
   toLobby() { this.sim = null; }
   end(why) { if (this.done) return; this.done = true; this.sim = null; this.link.close(); this.onClosed(why); }

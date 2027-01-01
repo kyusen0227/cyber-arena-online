@@ -1,6 +1,7 @@
 // キャラクター用の材質。aMat=[粗さ, 金属らしさ, 発光, チーム色] を頂点から受け取り、1回の描画で全部の質感を出す。
 // 輪郭のチーム色、被弾、無敵、透明化、撃破の演出もここで付ける。
 import * as THREE from 'three';
+import { withAO } from './ao.js';
 
 export const suitUniforms = (color, rim) => ({ uTeam: { value: new THREE.Color(color) }, uHit: { value: 0 }, uGone: { value: 0 }, uBase: { value: 0 }, uRim: { value: rim }, uGuard: { value: 0 }, uVis: { value: 1 } });
 export function suitMaterial(U) {
@@ -28,5 +29,5 @@ if(fab>0.)diffuseColor.rgb*=1.-fab*near*.3*(.5+.5*sin((vBp.y+vBp.x*.6)*720.))*(.
       .replace('#include <opaque_fragment>', `float fr=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),rm=fr*fr*fr;outgoingLight+=diffuseColor.rgb*fab*fr*fr*.35;outgoingLight+=uTeam*rm*uRim;outgoingLight+=vec3(1.3,1.,.9)*uHit*(.25+rm);outgoingLight+=vec3(.5,.9,1.6)*uGuard*(rm*1.6+.12);
 if(uGone>0.)outgoingLight+=uTeam*4.*smoothstep(.14,0.,dq);\n#include <opaque_fragment>`);
   };
-  return m;
+  return withAO(m, false);
 }

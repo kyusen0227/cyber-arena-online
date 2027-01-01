@@ -53,14 +53,19 @@
   <label class="field">視野の広さ<output id="fovv"></output><input type="range" id="fov" min="60" max="105" step="1"></label>
   <label class="field">音量<output id="volv"></output><input type="range" id="vol" min="0" max="1" step="0.05"></label>
   <fieldset><legend>画質</legend><div class="seg" id="qual"></div></fieldset>
-  <label class="check"><input type="checkbox" id="asp">自動で走る</label><label class="check"><input type="checkbox" id="inv">上下の視点を反転</label><label class="check"><input type="checkbox" id="wet">雨を降らせる（駅前）</label><label class="check"><input type="checkbox" id="sfps">FPSを表示</label>
+  <label class="check"><input type="checkbox" id="asp">自動で走る</label><label class="check"><input type="checkbox" id="inv">上下の視点を反転</label><label class="check"><input type="checkbox" id="wet">雨を降らせる（駅前）</label><label class="check"><input type="checkbox" id="sfps">FPSを表示</label><label class="check"><input type="checkbox" id="hidef">ほかの人の顔画像を隠す</label>
   <button data-close class="primary">閉じる</button></dialog>
 <dialog id="kit" data-view="cls">
-  <header><h2>装備</h2><p id="kitnote" hidden>変更は、次に復帰したときから使えます。</p></header>
+  <header><h2>装備</h2><p id="kitnote" hidden>変更は、次に復帰したときから使えます。</p><button id="facebtn">顔の画像を貼る</button></header>
   <fieldset class="kc"><legend>クラス</legend><div class="pick" id="kcls"></div><div class="tag" id="tcls"></div></fieldset>
   <div class="figure"><div id="kstand" class="stand" tabindex="0" role="img"></div><p>左右になぞると回せます</p><div class="seg" id="kview"></div></div>
   <fieldset class="kw"><legend>武器</legend><div class="pick" id="kwpn"></div><div class="tag" id="twpn"></div></fieldset>
   <button data-close class="primary">決定</button></dialog>
+<dialog id="face"><h2>顔の画像</h2>
+  <p>写真や絵を、キャラクターの顔に貼ります。合言葉の部屋では相手にも見えます。ランダムマッチでは送りません。</p>
+  <canvas id="facecv" tabindex="0" role="img" aria-label="顔の位置。なぞるか、矢印キーで動かせます"></canvas><label class="field" id="facez">大きさ<input type="range" id="facezoom" min="1" max="4" step="0.02" value="1"></label>
+  <input type="file" id="facefile" accept="image/*" hidden><div class="row"><button id="facepick">画像を選ぶ</button><button id="faceoff">はずす</button></div><p id="facemsg" role="status"></p>
+  <button data-close class="primary">閉じる</button></dialog>
 <dialog id="net"><h2>オンライン</h2>
   <div class="entry"><section><button id="quick" class="primary">ランダムマッチ</button>
     <p>空いている部屋にすぐ入ります。人が足りない間はCPUと戦います。端末どうしが直接つながるため、同じ部屋の知らない人にIPアドレスが伝わることがあります。</p>

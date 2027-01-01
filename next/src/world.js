@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as T from './textures.js';
+import { bakeAO, aoTexture, useAO, withAO } from './ao.js';
 const { rnd, SIGNS } = T;
 
 export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -111,18 +112,21 @@ class Reflection {
   }
 }
 
+const SURFACE = ['concrete', 'panel', 'corr', 'floor', 'f0', 'f1', 'f2'], METAL = new Set(['core', 'rail', 'crate', 'crateS', 'car', 'vending', 'container', 'containerZ', 'tower', 'cover', 'hwall', 'sill', 'roof', 'lowwall', 'desk', 'ac', 'bridge', 'tank', 'solar', 'boat', 'pad']);
 export class World {
   // look = 画面の仕上げ（露出、光のにじみ、にじみ始める明るさ、手元の銃に当てる光）
   constructor(renderer, scene, map) {
-    this.scene = scene; this.group = new THREE.Group(); this.bounds = map.bounds; this.anim = []; this.bag = new Bag(); this.boxes = 0;
-    this.build(renderer, map.solids);
+    this.scene = scene; this.group = new THREE.Group(); this.bounds = map.bounds; this.anim = []; this.bag = new Bag(); this.boxes = 0; this.list = map.solids; this.ao = aoTexture(bakeAO(map.solids, map.bounds));
+    this.build(renderer, map.solids); for (const k in this.mats) { const m = this.mats[k]; if (m.isMeshStandardMaterial && !m.transparent) withAO(m, SURFACE.includes(k), k === 'corr' || k === 'panel' ? 0.2 : 1); }
   }
   // 表示を切り替える。明かりも空も group に入れてあるので、外せば元のステージに影響しない
-  enter() { const s = this.scene; s.add(this.group); s.fog = this.fog; s.environment = this.envMap; s.environmentIntensity = this.look.env; }
+  enter() { const s = this.scene; useAO(this.ao, this.look.grime); s.add(this.group); s.fog = this.fog; s.environment = this.envMap; s.environmentIntensity = this.look.env; }
+  // 弾の当たった所の材質。火花か粉じんかを決める
+  kindAt(p) { const b = this.list.find(b => !b.air && p.x > b.x0 - 0.04 && p.x < b.x1 + 0.04 && p.y > b.y0 - 0.04 && p.y < b.y1 + 0.04 && p.z > b.z0 - 0.04 && p.z < b.z1 + 0.04); return b && METAL.has(b.k) || !b && this.look.steel ? 'metal' : 'stone'; }
   leave() { this.scene.remove(this.group); }
   setEnv(renderer, s) { const pm = new THREE.PMREMGenerator(renderer); this.envMap = pm.fromScene(s, 0.02, 0.1, 300).texture; pm.dispose(); }
   build(renderer, solids) {
-    const BOUNDS = this.bounds, bag = this.bag; this.look = { env: 1.25, exposure: 1.05, bloom: 0.42, threshold: 1, vig: 0.62, sun: 0xffc09a, sunK: 2.2, sky: 0xa8b4ff, ground: 0x5a4a58, skyK: 1.3, menu: [13, 11.6, 22] };
+    const BOUNDS = this.bounds, bag = this.bag; this.look = { env: 1.25, exposure: 1.05, bloom: 0.42, threshold: 1, vig: 0.62, sun: 0xffc09a, sunK: 2.2, sky: 0xa8b4ff, ground: 0x5a4a58, skyK: 1.3, menu: [13, 11.6, 22], grime: 0x6a5648, air: [0.62, 0.55, 0.7] };
     this.fog = new THREE.FogExp2(FOG, 0.0085); this.sky = skyMesh(); this.group.add(this.sky); this.refl = new Reflection();
     this.materials(); this.env(renderer); this.lights();
     this.solids(solids); this.street(); this.city(); this.props();

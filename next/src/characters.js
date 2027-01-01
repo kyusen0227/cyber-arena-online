@@ -5,9 +5,10 @@ import { buildSuit } from './suit.js';
 import { suitMaterial, suitUniforms } from './suit-mat.js';
 import { Pose, makeBones } from './pose.js';
 import { softDot } from './textures.js';
+import { FacePlate } from './face.js';
 import { TEAM, SKILL, CLASSES } from './config.js';
 
-const SUITS = {}, lerp = (a, b, k, dt) => a + (b - a) * Math.min(1, dt * k), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rest = () => new Promise(r => setTimeout(r));
+const tmp = new THREE.Vector3(), SUITS = {}, lerp = (a, b, k, dt) => a + (b - a) * Math.min(1, dt * k), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rest = () => new Promise(r => setTimeout(r));
 export const suitOf = (cls, detail) => SUITS[cls + detail] ||= buildSuit(cls, detail);
 export async function loadSuits(detail) { for (const c of Object.keys(CLASSES)) { suitOf(c, detail); await rest(); } }
 
@@ -19,22 +20,26 @@ export class Character {
     const r = this.rifle = buildGun(a.weapon, color); g.add(r.group); r.group.traverse(o => { if (o.isMesh) o.castShadow = !o.material.userData.glow && !o.material.transparent; });
     this.flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: Character.dot ||= softDot(), color: new THREE.Color(5, 3.4, 1.8), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); this.flash.position.copy(r.muzzle); r.group.add(this.flash);
     this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshBasicMaterial({ map: Character.dot, color: 0, transparent: true, opacity: 0.5, depthWrite: false })); this.shadow.rotation.x = -Math.PI / 2; this.shadow.position.y = 0.02; g.add(this.shadow);
+    // 左右の足の真下に置く濃い影。足が地面から離れると薄くなる
+    this.feet = [11, 14].map(j => { const s = new THREE.Mesh(this.shadow.geometry, new THREE.MeshBasicMaterial({ map: Character.dot, color: 0, transparent: true, depthWrite: false })); s.rotation.x = -Math.PI / 2; s.scale.set(0.24, 0.38, 1); s.userData.j = j; g.add(s); return s; });
     this.pose = new Pose(a.cls, this.J, suit, r); scene.add(g); this.update(0.016);
   }
   fire() { this.fl = 1; this.pose.fire(); } hurt() { this.hit = 1; }
   kill(from) { this.dead = 0.0001; const a = this.a, dx = a.x - from.x, dz = a.z - from.z, sn = Math.sin(a.yaw), cs = Math.cos(a.yaw); this.g.rotation.set(0, a.yaw, 0, 'YXZ'); this.pose.kill(-sn * dx - cs * dz, cs * dx - sn * dz); }
   revive() { this.dead = 0; this.U.uVis.value = 1; this.U.uGone.value = 0; this.g.visible = true; this.pose.revive(); }
+  setFace(url) { if (!url && !this.face) return; this.face ||= new FacePlate(this.J[2], this.suit.face, this.U); this.face.set(url); }
   palmWorld(out) { return this.J[5].localToWorld(out.set(0.05, -0.08, 0)); }
   muzzleWorld(out) { this.rifle.group.updateWorldMatrix(true, false); return this.rifle.group.localToWorld(out.copy(this.rifle.muzzle)); }
   update(dt) {
     const a = this.a, g = this.g, U = this.U; this.t += dt; const t = this.t; if (!g.visible) return;
     this.fl = Math.max(0, this.fl - dt * 16); this.hit = Math.max(0, this.hit - dt * 7); U.uHit.value = this.hit; U.uGuard.value = a.protect > 0 && !this.dead ? 0.6 + Math.sin(t * 12) * 0.25 : 0; this.flash.visible = this.fl > 0.1; this.flash.material.opacity = this.fl; this.flash.scale.setScalar(0.35 + this.fl * 0.35);
-    if (this.dead > 0) { this.dead += dt; this.pose.die(dt); this.shadow.visible = false; U.uBase.value = a.y; U.uGone.value = clamp((this.dead - 0.8) / 0.8, 0, 1.2); this.rifle.group.visible = this.dead < 1.1; if (this.dead > 1.8) g.visible = false; return; }
+    if (this.dead > 0) { this.dead += dt; this.pose.die(dt); this.shadow.visible = this.feet[0].visible = this.feet[1].visible = false; U.uBase.value = a.y; U.uGone.value = clamp((this.dead - 0.8) / 0.8, 0, 1.2); this.rifle.group.visible = this.dead < 1.1; if (this.dead > 1.8) g.visible = false; return; }
     // 姿を消している間。味方には半透明、敵には近くでだけうっすら見える
-    const ck = a.cloak > 0, vis = !ck ? 1 : this.friendly ? 0.45 : this.near < SKILL.cloak.near ? 0.3 : 0.05; U.uVis.value = lerp(U.uVis.value, vis, 9, dt); if (!ck && U.uVis.value > 0.98) U.uVis.value = 1; this.mesh.castShadow = !ck; this.rifle.group.visible = this.shadow.visible = !ck;
+    const ck = a.cloak > 0, vis = !ck ? 1 : this.friendly ? 0.45 : this.near < SKILL.cloak.near ? 0.3 : 0.05; U.uVis.value = lerp(U.uVis.value, vis, 9, dt); if (!ck && U.uVis.value > 0.98) U.uVis.value = 1; this.mesh.castShadow = !ck; this.rifle.group.visible = this.shadow.visible = this.feet[0].visible = this.feet[1].visible = !ck;
     this.dash = lerp(this.dash, a.sk?.k === 'meteor' && a.sk.phase === 'dash' ? 1 : 0, 14, dt); g.position.set(a.x, a.y, a.z); g.rotation.set(-this.dash * 1.05, a.yaw, 0, 'YXZ');
     this.pose.update(dt, a, this.hit); this.shadow.material.opacity = a.air ? 0.15 : 0.5;
+    if (!ck) for (const s of this.feet) { const p = g.worldToLocal(this.J[s.userData.j].getWorldPosition(tmp)); s.position.set(p.x, 0.023, p.z - 0.055); s.material.opacity = a.air ? 0 : clamp(1.05 - (p.y - 0.09) * 6, 0, 1) * 0.85; }
   }
   // 体の形は同じクラスの全員で共有しているので残し、1人ずつ作ったものだけ片付ける
-  dispose() { this.scene.remove(this.g); this.flash.material.dispose(); this.rifle.group.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); this.shadow.geometry.dispose(); this.shadow.material.dispose(); this.mesh.skeleton.dispose(); this.mesh.material.dispose(); }
+  dispose() { this.face?.dispose(); for (const s of this.feet) s.material.dispose(); this.scene.remove(this.g); this.flash.material.dispose(); this.rifle.group.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); this.shadow.geometry.dispose(); this.shadow.material.dispose(); this.mesh.skeleton.dispose(); this.mesh.material.dispose(); }
 }

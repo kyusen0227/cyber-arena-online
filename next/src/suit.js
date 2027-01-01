@@ -103,6 +103,7 @@ const KNEE = 0.49, ELBOW = 1.11, WRIST = 0.84, SHO = 1.4, HIPY = 0.9;
 export function buildSuit(cls, detail = 1) {
   const F = new Forge(detail), K = BODY[cls], sh = K.sh, k = K.bulk, l = K.limb, hx = K.hip;
   const bones = [[-1, 0, 0.94, 0], [0, 0, 1.04, 0], [1, 0, 1.49, 0.005], [1, -sh, SHO, 0], [3, -sh, ELBOW, 0], [4, -sh, WRIST, 0], [1, sh, SHO, 0], [6, sh, ELBOW, 0], [7, sh, WRIST, 0], [0, -hx, HIPY, 0], [9, -hx, KNEE, 0], [10, -hx, 0.09, 0], [0, hx, HIPY, 0], [12, hx, KNEE, 0], [13, hx, 0.09, 0], [1, -sh, SHO, 0], [1, sh, SHO, 0]].map(([parent, ...at]) => ({ parent, at }));
+  let faceH = null; const faceAt = { tank: { y: 1.615, s: 0.225, off: 0.032 }, assassin: { y: 1.61, s: 0.2, off: 0.018 }, support: { y: 1.62, s: 0.235, off: 0.02 }, esper: { y: 1.61, s: 0.215, off: 0.022 } }[cls];
   const cloth = []; // 揺れる布。根元から先へ並んだ骨の組
   const chain = (parent, pts, o) => { const ids = pts.map((p, i) => bones.push({ parent: i ? bones.length - 1 : parent, at: p }) - 1); cloth.push({ ids, ...o }); return ids; };
   // 体の断面
@@ -241,9 +242,13 @@ export function buildSuit(cls, detail = 1) {
     F.at(new THREE.OctahedronGeometry(0.045), ...o, glow(d)); for (const [r, rx, rz] of [[0.085, 1.2, 0.3], [0.105, 0.35, 0.9]]) F.ring(r, 0.006, ...o, mark(d), rx, 0, rz); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; F.box(0.022, 0.06, 0.01, o[0] + Math.cos(a) * 0.105, o[1], o[2] + Math.sin(a) * 0.105, armor(d), 0, -a + Math.PI / 2, 0, 0.004); }
   }
 
-  function helmet(rings, parts, white, c) { const H = profile(rings); F.tube(H, white ? armor(2) : M('armor', c ?? PAL.sub, 2), 26, 20); parts(H); }
+  function helmet(rings, parts, white, c) { const H = faceH = profile(rings); F.tube(H, white ? armor(2) : M('armor', c ?? PAL.sub, 2), 26, 20); parts(H); }
   function kneecap(t, r, f = armor) { const Q = profile([[KNEE - 0.075, hx, -0.006, 0.03, r * 0.9 * l, 0.02], [KNEE, hx, -0.006, r * l, (r + 0.016) * l, 0.03], [KNEE + 0.075, hx, -0.006, 0.03, r * 1.05 * l, 0.02]]); F.plate(Q, { y: [KNEE - 0.06, KNEE + 0.066], a: 0, w: [50, 78, 50], off: 0.004, t, nu: 8, nv: 6 }, f(13)); }
 
+  // 顔の画像を貼る面。頭の骨から見た位置で作り、正面から見た向きに画像を合わせる
+  const face = (() => { const q = faceAt, g = new THREE.PlaneGeometry(1, 1, 16, 16), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const y = q.y + p.getY(i) * q.s, x = -p.getX(i) * q.s, lim = Math.abs(faceH(y, 1.35)[0]), th = Math.abs(x) >= lim ? Math.sign(x) * 1.35 : solve(y, x); const r = faceH(y, th, q.off); u.setXY(i, 0.5 - r[0] / q.s, 0.5 + p.getY(i)); p.setXYZ(i, r[0], r[1] - 1.49, r[2] - 0.005); } g.computeVertexNormals(); return g; })();
+  function solve(y, x) { let a = -1.35, b = 1.35; for (let i = 0; i < 22; i++) { const m = (a + b) / 2; if (faceH(y, m)[0] < x) a = m; else b = m; } return (a + b) / 2; }
+
   const geometry = F.build(bones); bones.forEach(b => { const p = b.parent < 0 ? [0, 0, 0] : bones[b.parent].at; b.pos = b.at.map((v, i) => v - p[i]); });
-  return { cls, geometry, bones, cloth, float: bones.findIndex(b => b.float), size: { sh, hx } };
+  return { cls, geometry, face, bones, cloth, float: bones.findIndex(b => b.float), size: { sh, hx } };
 }

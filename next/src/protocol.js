@@ -10,6 +10,9 @@ const PHASES = ['countdown', 'live', 'end'], SK = [null, ['meteor', 'rise'], ['m
 export const cleanName = s => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, 12) : '') || 'PLAYER';
 export const cleanKit = o => ({ cls: Object.hasOwn(CLASSES, o?.cls) ? o.cls : 'esper', weapon: Object.hasOwn(WEAPONS, o?.weapon) ? o.weapon : 'rifle' });
 
+// 顔の画像。自分たちの画面が作る形（小さな JPEG）だけを通し、ほかの形式や長すぎるものは捨てる
+export const FACE_SIZE = 128, cleanFace = s => typeof s === 'string' && s.length <= 16000 && /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(s) ? s : '';
+
 // 送る前に丸めておくと、参加者の予測とホストの計算が同じ値から始まる
 export function quantInput(a, s, vt, g) {
   const cmd = newCmd(); for (const k of BITS) cmd[k] = !!a.cmd[k];

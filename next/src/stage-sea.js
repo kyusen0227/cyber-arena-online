@@ -49,7 +49,7 @@ function seaMesh() {
 
 export class SeaWorld extends World {
   build(renderer, solids) {
-    this.look = { env: 0.75, exposure: 0.95, bloom: 0.14, threshold: 1.6, vig: 0.22, sun: 0xfff0d6, sunK: 2.9, sky: 0xbfe2ff, ground: 0x9a9a90, skyK: 0.9, menu: [24, 13, 27] };
+    this.look = { env: 0.75, exposure: 0.95, bloom: 0.14, threshold: 1.6, vig: 0.22, sun: 0xfff0d6, sunK: 2.9, sky: 0xbfe2ff, ground: 0x9a9a90, skyK: 0.9, menu: [24, 13, 27], grime: 0x8a5a3c, steel: true, air: [1.25, 1.25, 1.22] };
     this.fog = new THREE.FogExp2(HAZE, 0.0032); this.sky = skyMesh(); this.refl = { on: false }; this.sea = seaMesh(); this.group.add(this.sky, this.sea);
     this.anim.push(t => { this.sea.material.uniforms.t.value = t; });
     this.materials(); this.env(renderer); this.lights();
