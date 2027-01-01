@@ -13,7 +13,7 @@ export class Radar {
   }
   update(dt, sim, me) {
     for (const [k, v] of this.seen) if (v - dt > 0) this.seen.set(k, v - dt); else this.seen.delete(k); if ((this.t -= dt) > 0) return; this.t = 1 / 32;
-    const r = this.cv.clientWidth, n = Math.round(r * Math.min(2, devicePixelRatio)); if (!n) return; if (this.cv.width !== n) this.cv.width = this.cv.height = n; const g = this.g, R = n / 2, s = R / RANGE, u = n / r; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, n, n);
+    const r = this.cv.clientWidth, n = Math.round(r * Math.min(2, devicePixelRatio)); if (!n) return; if (this.cv.width !== n || this.cv.height !== n) this.cv.width = this.cv.height = n; const g = this.g, R = n / 2, s = R / RANGE, u = n / r; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, n, n);
     g.save(); g.beginPath(); g.arc(R, R, R - u, 0, TAU); g.fillStyle = 'rgba(16,12,24,.6)'; g.fill(); g.clip(); const map = sim.map, c = Math.cos(me.yaw), q0 = Math.sin(me.yaw);
     g.translate(R, R); g.rotate(me.yaw); g.scale(s, s); g.translate(-me.x, -me.z); g.drawImage(this.plan(map), -map.bounds.x, -map.bounds.z, map.bounds.x * 2, map.bounds.z * 2); g.restore();
     const at = (x, z, keep) => { const dx = (x - me.x) * s, dz = (z - me.z) * s; let px = dx * c - dz * q0, py = dx * q0 + dz * c; const l = Math.hypot(px, py), m = R - 7 * u; if (l > m) { if (!keep) return false; px *= m / l; py *= m / l; } g.setTransform(1, 0, 0, 1, R + px, R + py); return true; };
