@@ -1,5 +1,5 @@
 // 試合そのもの。画面・音・通信に依存せず、起きたことは emit() で知らせる。
-import { MOVE, WEAPONS, CLASSES, SKILL, MECH, MATCH, DIFFICULTY, BOT_NAMES } from './config.js';
+import { MOVE, WEAPONS, CLASSES, SKILL, MECH, MATCH, MODES, ZONE, cleanMode, DIFFICULTY, BOT_NAMES } from './config.js';
 import { buildMap } from './map-data.js';
 import { Physics } from './physics.js';
 import { Nav } from './nav.js';
@@ -11,13 +11,16 @@ const STILL = Object.freeze({ f: 0, r: 0 });
 export const newCmd = () => ({ f: 0, r: 0, jump: false, sprint: false, crouch: false, slide: false, fire: false, ads: false, reload: false, skill: false });
 
 export class Sim {
-  constructor({ difficulty = 'normal', playerName = 'PLAYER', human = true, cls: pCls = 'esper', weapon: pWpn = 'rifle', seed = (Math.random() * 1e9) | 0, emit = () => {}, roster = null, remote = false, stage = 'station' } = {}) {
+  constructor({ difficulty = 'normal', playerName = 'PLAYER', human = true, cls: pCls = 'esper', weapon: pWpn = 'rifle', seed = (Math.random() * 1e9) | 0, emit = () => {}, roster = null, remote = false, stage = 'station', mode = 'team' } = {}) {
+    this.mode = cleanMode(mode); this.target = MODES[this.mode].target;
     this.emit = emit;
     this.seed = seed >>> 0;
     this.diff = DIFFICULTY[difficulty] || DIFFICULTY.normal;
     this.map = buildMap(stage); this.stage = this.map.stage;
     this.phys = new Physics(this.map.solids);
     this.nav = remote ? null : new Nav(this.phys, this.map.bounds); // 参加者の端末ではCPUを動かさない
+    this.zone = this.mode === 'zone' ? { i: 0, t: ZONE.first, own: -1, both: false, open: false } : null; // i=場所 open=得点できる own=制圧中のチーム both=取り合い中
+    if (this.zone && this.nav) this.stand = this.map.zones.map(q => this.nav.nodes.filter(n => Math.abs(n.y - q.y) < 0.6 && Math.hypot(n.x - q.x, n.z - q.z) < q.r - 0.8));
     this.clock = 0;
     this.score = [0, 0];
     this.time = MATCH.time;
@@ -30,7 +33,7 @@ export class Sim {
       const P = roster ? roster[i] : human && i === 0 ? { name: playerName, cls: pCls, weapon: pWpn } : null, me = !!P;
       const a = { id: i, team: i < MATCH.perTeam ? 0 : 1, human: me, cls: me && Object.hasOwn(CLASSES, P.cls) ? P.cls : cls[i], weapon: me && Object.hasOwn(WEAPONS, P.weapon) ? P.weapon : wpn[i], charge: 0,
         name: me ? P.name : (BOT_NAMES[human && !roster ? i - 1 : i] || 'CPU' + i), cmd: newCmd(),
-        kills: 0, deaths: 0, shots: 0, hits: 0, heads: 0, streak: 0, best: 0 };
+        kills: 0, deaths: 0, shots: 0, hits: 0, heads: 0, streak: 0, best: 0, cap: 0 };
       this.actors.push(a);
       if (!me && !remote) a.brain = new BotBrain(this, a);
     }
@@ -63,7 +66,7 @@ export class Sim {
   }
   // 途中参加はCPUと交代し、抜けた席はCPUが引き継ぐ
   takeSeat(a, { name, cls, weapon }) {
-    Object.assign(a, { brain: null, human: true, name, inq: [], ack: 0, tb: 0, dry: 0, cmd: newCmd(), kills: 0, deaths: 0, shots: 0, hits: 0, heads: 0, streak: 0, best: 0, charge: 0, next: { cls, weapon } });
+    Object.assign(a, { brain: null, human: true, name, inq: [], ack: 0, tb: 0, dry: 0, cmd: newCmd(), kills: 0, deaths: 0, shots: 0, hits: 0, heads: 0, streak: 0, best: 0, cap: 0, charge: 0, next: { cls, weapon } });
     this.spawn(a);
   }
   leaveSeat(a) {
@@ -114,7 +117,7 @@ export class Sim {
       if (this.phase === 'end') return;
     }
     if (this.keepPast) for (const a of this.actors) { const H = a.hist ||= []; H.push({ t: this.clock, x: a.x, y: a.y, z: a.z, low: a.low, mech: a.mech }); while (H[0].t < this.clock - 0.5) H.shift(); }
-    this.coreStep(dt); if (this.time <= 0) this.finish();
+    this.coreStep(dt); if (this.zone) this.zoneStep(dt); if (this.phase !== 'end' && this.time <= 0) this.finish();
   }
   tick(a, dt) {
     if (a.mech > 0) return this.mechTick(a, dt);
@@ -125,7 +128,7 @@ export class Sim {
   }
   finish() {
     this.phase = 'end';
-    this.emit('end', { winner: this.score[0] === this.score[1] ? -1 : this.score[0] > this.score[1] ? 0 : 1 });
+    this.score = this.score.map(Math.floor); this.emit('end', { winner: this.score[0] === this.score[1] ? -1 : this.score[0] > this.score[1] ? 0 : 1 });
   }
 
   move(a, dt) {
@@ -284,9 +287,21 @@ export class Sim {
     this.emit('hit', { a, e, v, head, at, dead });
     if (!dead) return;
     Object.assign(e, { hp: 0, alive: false, streak: 0, respawn: MATCH.respawn, reload: 0, slide: 0, sk: null, cloak: 0, burstN: 0 }); e.deaths++;
-    a.kills++; a.streak++; a.best = Math.max(a.best, a.streak); this.score[a.team]++;
+    a.kills++; a.streak++; a.best = Math.max(a.best, a.streak); if (this.mode === 'team') this.score[a.team]++;
     this.emit('kill', { a, e, head, kind });
-    if (this.score[a.team] >= MATCH.target) this.finish();
+    if (this.mode === 'team' && this.score[a.team] >= this.target) this.finish();
+  }
+
+  // ---- エリア制圧 ----
+  get zones() { return this.zone ? [this.map.zones[this.zone.i]] : null; } // いまのエリア
+  inZone(a, q = this.map.zones[this.zone.i]) { return Math.abs(a.y - q.y) < ZONE.up && Math.hypot(a.x - q.x, a.z - q.z) < q.r; }
+  zoneStep(dt) {
+    const Z = this.zone; Z.t -= dt;
+    if (Z.t <= 0) { Z.t += ZONE.stay; if (Z.open) Z.i = (Z.i + 1) % this.map.zones.length; Z.open = true; Z.own = -1; Z.both = false; this.emit('zone', { i: Z.i }); for (const a of this.actors) a.brain?.zoneMoved(); }
+    if (!Z.open) return;
+    const here = this.actors.filter(a => a.alive && this.inZone(a)), n = [0, 1].map(t => here.some(a => a.team === t)), both = n[0] && n[1], own = both || !n[0] && !n[1] ? -1 : n[0] ? 0 : 1;
+    if (own !== Z.own || both !== Z.both) { Z.own = own; Z.both = both; this.emit('zoneOwn', { own, both }); }
+    if (own < 0) return; this.score[own] = Math.min(this.target, this.score[own] + ZONE.perSec * dt); for (const a of here) a.cap += dt; if (this.score[own] >= this.target) this.finish();
   }
 
   // ---- スキル ----

@@ -14,11 +14,11 @@ export class Radar {
   update(dt, sim, me) {
     for (const [k, v] of this.seen) if (v - dt > 0) this.seen.set(k, v - dt); else this.seen.delete(k); if ((this.t -= dt) > 0) return; this.t = 1 / 32;
     const r = this.cv.clientWidth, n = Math.round(r * Math.min(2, devicePixelRatio)); if (!n) return; if (this.cv.width !== n) this.cv.width = this.cv.height = n; const g = this.g, R = n / 2, s = R / RANGE, u = n / r; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, n, n);
-    g.save(); g.beginPath(); g.arc(R, R, R - u, 0, TAU); g.fillStyle = 'rgba(16,12,24,.6)'; g.fill(); g.clip(); const map = sim.map, c = Math.cos(me.yaw), q = Math.sin(me.yaw);
+    g.save(); g.beginPath(); g.arc(R, R, R - u, 0, TAU); g.fillStyle = 'rgba(16,12,24,.6)'; g.fill(); g.clip(); const map = sim.map, c = Math.cos(me.yaw), q0 = Math.sin(me.yaw);
     g.translate(R, R); g.rotate(me.yaw); g.scale(s, s); g.translate(-me.x, -me.z); g.drawImage(this.plan(map), -map.bounds.x, -map.bounds.z, map.bounds.x * 2, map.bounds.z * 2); g.restore();
-    const at = (x, z, keep) => { const dx = (x - me.x) * s, dz = (z - me.z) * s; let px = dx * c - dz * q, py = dx * q + dz * c; const l = Math.hypot(px, py), m = R - 7 * u; if (l > m) { if (!keep) return false; px *= m / l; py *= m / l; } g.setTransform(1, 0, 0, 1, R + px, R + py); return true; };
+    const at = (x, z, keep) => { const dx = (x - me.x) * s, dz = (z - me.z) * s; let px = dx * c - dz * q0, py = dx * q0 + dz * c; const l = Math.hypot(px, py), m = R - 7 * u; if (l > m) { if (!keep) return false; px *= m / l; py *= m / l; } g.setTransform(1, 0, 0, 1, R + px, R + py); return true; };
     const arrow = (yaw, k) => { g.rotate(me.yaw - yaw); g.beginPath(); g.moveTo(0, -6.2 * k); g.lineTo(4.4 * k, 4.6 * k); g.lineTo(0, 2.4 * k); g.lineTo(-4.4 * k, 4.6 * k); g.closePath(); g.fill(); };
-    for (const z of sim.zones || []) if (at(z.x, z.z, true)) this.zone?.(g, z, u);
+    for (const z of sim.zones || []) { const q = sim.zone, x = (z.x - me.x) * s, y = (z.z - me.z) * s, px = x * c - y * q0, py = x * q0 + y * c, far = Math.hypot(px, py) > R - 6 * u; g.globalAlpha = q.open ? 1 : 0.5; g.strokeStyle = g.fillStyle = q.both ? '#ffb454' : q.own < 0 ? '#fff' : TEAM[q.own].css; if (far) { at(z.x, z.z, true); g.beginPath(); g.arc(0, 0, 5 * u, 0, TAU); g.fill(); } else { g.setTransform(1, 0, 0, 1, R + px, R + py); g.lineWidth = 1.8 * u; g.beginPath(); g.arc(0, 0, z.r * s, 0, TAU); g.stroke(); g.globalAlpha *= 0.25; g.fill(); } g.globalAlpha = 1; }
     if (sim.core?.on && at(map.mech.x, map.mech.z, true)) { g.rotate(Math.PI / 4); g.fillStyle = '#ffb454'; g.fillRect(-4 * u, -4 * u, 8 * u, 8 * u); }
     for (const a of sim.actors) {
       if (a === me || !a.alive) continue; const ally = a.team === me.team, big = a.mech > 0; if (ally) { if (at(a.x, a.z, true)) { g.fillStyle = TEAM[a.team].css; arrow(a.yaw, u * (big ? 1.5 : 1)); } continue; }

@@ -72,6 +72,8 @@ export class Audio3 {
       case 'sk_assassin': o = this.out(at, 0.4, 0.6, 40); this.tn(o, 'sine', 620, 90, 0.5, 0.7); this.ns(o, 'bandpass', 3200, 300, 0.5, 0.6, 0, 1.4); break;
       case 'uncloak': o = this.out(at, 0.34, 0.5, 40); this.tn(o, 'sine', 120, 640, 0.22, 0.6); this.ns(o, 'bandpass', 500, 3000, 0.2, 0.5, 0, 1.4); break;
       case 'sk_support': o = this.out(at, 0.5, 0.6, 60); [330, 495, 660].forEach((f, n) => this.tn(o, 'triangle', f, f * 1.01, 0.8, 0.4, n * 0.07)); this.tn(o, 'sine', 90, 180, 0.5, 0.7); break;
+      case 'zone': o = this.out(null, 0.36, 0.5); [392, 523, 784].forEach((f, i) => this.tn(o, 'triangle', f, f, 0.4, 0.4, i * 0.09)); this.tn(o, 'sine', 98, 98, 0.5, 0.6); break;
+      case 'zoneGet': o = this.out(null, 0.3, 0.3); this.tn(o, 'triangle', 587, 587, 0.1, 0.5); this.tn(o, 'triangle', 880, 880, 0.24, 0.5, 0.08); break; case 'zoneLost': o = this.out(null, 0.3, 0.3); this.tn(o, 'triangle', 440, 440, 0.1, 0.5); this.tn(o, 'triangle', 311, 311, 0.28, 0.5, 0.1); break;
       case 'domeEnd': o = this.out(at, 0.34, 0.5, 50); this.tn(o, 'triangle', 660, 220, 0.4, 0.5); break;
       case 'sk_esper': o = this.out(at, 0.5, 0.4, 70); this.tn(o, 'sawtooth', 90, 820, 0.45, 0.35); this.tn(o, 'sine', 300, 1900, 0.45, 0.4); break;
       case 'beam': o = this.out(at, 0.8, 0.6, 90); this.tn(o, 'sawtooth', 130, 88, 1.1, 0.6); this.tn(o, 'square', 262, 176, 1.1, 0.22); this.ns(o, 'bandpass', 1900, 900, 1.1, 1, 0, 0.8); this.tn(o, 'sine', 70, 34, 0.5, 1.2); break;

@@ -1,13 +1,20 @@
 // 画面表示。戦闘中は必要なものだけを出す
 import { Radar } from './radar.js';
-import { WEAPONS, CLASSES, SKILL, MATCH, TEAM, MECH } from './config.js';
+import { WEAPONS, CLASSES, SKILL, ZONE, TEAM, MECH } from './config.js';
+import { worth } from './kit.js';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export class Hud {
   constructor() { this.last = {}; this.dirs = []; this.hmT = 0; this.pops = []; this.radar = new Radar($('radar')); }
   set(id, v) { if (this.last[id] !== v) { this.last[id] = v; $(id).textContent = v; } }
   show(on) { $('hud').hidden = !on; }
-  reset() { this.radar.reset(); $('dmg').innerHTML = ''; this.pops = []; $('feed').innerHTML = ''; $('dirs').innerHTML = ''; this.dirs = []; $('banner').className = ''; this.last = {}; $('tips').classList.remove('gone'); clearTimeout(this.tipT); this.tipT = setTimeout(() => $('tips').classList.add('gone'), 12000); }
+  reset() { this.zoned = false; this.radar.reset(); $('dmg').innerHTML = ''; this.pops = []; $('feed').innerHTML = ''; $('dirs').innerHTML = ''; this.dirs = []; $('banner').className = ''; this.last = {}; $('tips').classList.remove('gone'); clearTimeout(this.tipT); this.tipT = setTimeout(() => $('tips').classList.add('gone'), 12000); }
   kit(me) { const W = WEAPONS[me.weapon]; this.W = W; $('mag').textContent = '/ ' + W.mag; $('wname').textContent = W.label; $('skname').textContent = CLASSES[me.cls].skill; $('skveil').className = ''; }
+  // エリア制圧の様子と、次に移るまでの時間
+  area(sim, me) {
+    const Z = sim.zone, el = $('area'); if (!Z || sim.phase !== 'live') { if (this.last.area !== '') { this.last.area = ''; el.hidden = true; } return; }
+    const w = !Z.open ? 'wait' : Z.both ? 'both' : Z.own < 0 ? 'none' : 't' + Z.own, s = Math.max(1, Math.ceil(Z.t)); if (this.last.area !== w) { this.last.area = w; el.hidden = false; el.className = w + (Z.open && Z.own === me.team ? ' ours' : ''); $('areas').textContent = !Z.open ? 'まもなく開始' : Z.both ? '取り合い中' : Z.own < 0 ? 'だれもいない' : Z.own === me.team ? '制圧中' : '敵が制圧中'; }
+    this.set('areat', Z.open ? `移動まで ${s}秒` : `${s}秒`); el.classList.toggle('soon', s <= ZONE.warn);
+  }
   // メックに乗っている間の表示。体力の所に装甲、残弾の所に残り時間を出す
   ride(me) {
     const on = me.mech > 0 && me.alive, was = this.last.ride; if (was !== on) {
@@ -23,7 +30,7 @@ export class Hud {
     const v = !me.alive ? '' : me.cloak > 0 ? 'cloak' : me.sk?.phase === 'dash' ? 'dash' : ''; if (this.last.veil !== v) { this.last.veil = v; $('skveil').className = v; }
   }
   update(sim, me, dt, spreadPx, ads) {
-    this.set('s0', sim.score[0]); this.set('s1', sim.score[1]); const t = Math.ceil(sim.time); this.set('time', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`); $('b0').style.transform = `scaleX(${sim.score[0] / MATCH.target})`; $('b1').style.transform = `scaleX(${sim.score[1] / MATCH.target})`;
+    this.set('s0', Math.floor(sim.score[0])); this.set('s1', Math.floor(sim.score[1])); this.area(sim, me); const t = Math.ceil(sim.time); this.set('time', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`); $('b0').style.transform = `scaleX(${sim.score[0] / sim.target})`; $('b1').style.transform = `scaleX(${sim.score[1] / sim.target})`;
     const big = this.ride(me); if (!big) { this.set('hp', Math.ceil(me.hp)); $('hpbar').style.transform = `scaleX(${me.hp / me.maxHp})`; $('vital').classList.toggle('low', me.hp <= me.maxHp * 0.35 && me.alive); this.skill(me); this.set('ammo', me.ammo); $('gunbox').classList.toggle('low', me.ammo <= this.W.mag * 0.27 && !me.reload); $('gunbox').classList.toggle('rl', me.reload > 0); $('rlbar').style.transform = `scaleX(${me.reload > 0 ? 1 - me.reload / this.W.reload : 0})`; }
     const x = $('cross'); x.style.setProperty('--g', spreadPx.toFixed(1) + 'px'); x.style.opacity = !me.alive || me.boot > 0 ? 0 : big ? me.fireT > 0 ? 0.35 : 1 : Math.max(0, 1 - ads * 2.2); this.hmT = Math.max(0, this.hmT - dt); $('hm').style.opacity = Math.min(1, this.hmT * 7); $('hm').style.setProperty('--s', (1 + this.hmT * 1.6).toFixed(2));
     for (const d of this.dirs) { d.t -= dt; const a = Math.atan2(-(d.x - me.x), -(d.z - me.z)) - me.yaw; d.el.style.transform = `rotate(${-a}rad)`; d.el.style.opacity = Math.max(0, d.t); if (d.t <= 0) d.el.remove(); } this.dirs = this.dirs.filter(d => d.t > 0);
@@ -40,5 +47,5 @@ export class Hud {
   feed(a, e, head, me, kind) { const d = document.createElement('div'); d.className = a === me || e === me ? 'mine' : ''; d.innerHTML = `<b class="t${a.team}">${esc(a.name)}</b><svg viewBox="0 0 44 14"><path d="M2 4h22l2 2h15v2H27l-2 2h-7l-2 4h-4l1-4H7l-2 2H2z"/></svg>${kind === 'beam' ? '<em>サイコキャノン</em>' : kind === 'meteor' ? '<em>メテオ</em>' : kind === 'shell' ? '<em>メックキャノン</em>' : kind === 'punch' ? '<em>パンチ</em>' : head ? '<em>HEAD</em>' : ''}<b class="t${e.team}">${esc(e.name)}</b>`; $('feed').prepend(d); while ($('feed').children.length > 5) $('feed').lastChild.remove(); setTimeout(() => d.classList.add('out'), 4500); setTimeout(() => d.remove(), 5000); }
   note(t) { const d = document.createElement('div'); d.textContent = t; $('feed').prepend(d); while ($('feed').children.length > 5) $('feed').lastChild.remove(); setTimeout(() => d.remove(), 5000); }
   banner(t, sub = '', cls = '', ms = 1300) { const b = $('banner'); b.innerHTML = `<strong>${esc(t)}</strong><span>${esc(sub)}</span>`; b.className = ''; void b.offsetWidth; b.className = 'on ' + cls; clearTimeout(this.bt); this.bt = setTimeout(() => b.className = '', ms); }
-  table(sim, me) { const row = a => `<tr class="${a === me ? 'me' : ''}"><td>${esc(a.name)}</td><td>${a.kills}</td><td>${a.deaths}</td><td>${a.shots ? Math.round(a.hits / a.shots * 100) : 0}%</td></tr>`; return [0, 1].map(t => `<table class="t${t}"><caption>${TEAM[t].name}<b>${sim.score[t]}</b></caption><thead><tr><th>プレイヤー</th><th>撃破</th><th>被撃破</th><th>命中</th></tr></thead><tbody>${sim.actors.filter(a => a.team === t).sort((a, b) => b.kills - a.kills || a.deaths - b.deaths).map(row).join('')}</tbody></table>`).join(''); }
+  table(sim, me) { const Z = !!sim.zone, row = a => `<tr class="${a === me ? 'me' : ''}"><td>${esc(a.name)}</td>${Z ? `<td>${Math.floor(a.cap)}秒</td>` : ''}<td>${a.kills}</td><td>${a.deaths}</td>${Z ? '' : `<td>${a.shots ? Math.round(a.hits / a.shots * 100) : 0}%</td>`}</tr>`; return [0, 1].map(t => `<table class="t${t}"><caption>${TEAM[t].name}<b>${Math.floor(sim.score[t])}</b></caption><thead><tr><th>プレイヤー</th>${Z ? '<th>制圧</th>' : ''}<th>撃破</th><th>被撃破</th>${Z ? '' : '<th>命中</th>'}</tr></thead><tbody>${sim.actors.filter(a => a.team === t).sort((a, b) => worth(b) - worth(a) || a.deaths - b.deaths).map(row).join('')}</tbody></table>`).join(''); }
 }

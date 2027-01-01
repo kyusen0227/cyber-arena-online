@@ -44,9 +44,13 @@ export class BotBrain {
     this.alert = { yaw: Math.atan2(-(e.x - this.a.x), -(e.z - this.a.z)), t: 0.9 };
   }
   coreOn() { if (this.sim.coreFor(this.a)) { this.path = null; this.repathT = 0; } }
+  zoneMoved() { if (!this.sim.coreFor(this.a)) { this.path = null; this.repathT = 0; this.lastSeen = null; this.lostT = 9; } }
   goal() {
     const a = this.a, sim = this.sim;
     if (sim.coreFor(a)) { this.seek = true; return sim.map.mech; }
+    if (sim.zone && (a.hp > 35 || a.mech > 0 || sim.inZone(a))) { // エリアへ向かう。着いたら中を動きながら守り、近くで見失った敵だけ追う
+      const q = sim.zones[0], L = this.lastSeen; if (L && this.lostT < 3 && Math.hypot(L.x - q.x, L.z - q.z) < q.r + 5) return L; const S = sim.stand[sim.zone.i]; return S[Math.floor(sim.rand() * S.length)];
+    }
     if (this.lastSeen && this.lostT < 6 && (a.hp > 35 || a.mech > 0)) return this.lastSeen;
     if (a.hp <= 35 && !a.mech) { // 体力が減ったら味方側へ下がって回復を待つ
       const back = sim.map.points.filter(p => (a.team === 0 ? p.z > a.z - 2 : p.z < a.z + 2));
@@ -90,7 +94,8 @@ export class BotBrain {
       else if (l > 0.01) { mx = dx / l; mz = dz / l; wantYaw = Math.atan2(-mx, -mz); }
     }
 
-    let sprint = !t && (a.hp > 35 || big);
+    const post = sim.zone && !(a.hp <= 35 && !big) ? sim.zones[0] : null, held = post && sim.inZone(a); // エリア制圧の持ち場
+    let sprint = !t && (a.hp > 35 || big) && !(held && this.lostT < 4);
     if (t) {
       this.seenT += dt;
       const eye = sim.eye(a), ty = t.y + (big ? 0.35 : t.mech > 0 ? 1.7 : t.low ? 0.65 : 1.2); // メックは足元を狙って爆風を当てる
@@ -103,12 +108,13 @@ export class BotBrain {
       const fx = (t.x - a.x) / (dist || 1), fz = (t.z - a.z) / (dist || 1);
       const push = a.hp < 35 && !big ? -0.8 : dist > W.pref[1] ? 0.8 : dist < W.pref[0] ? -0.5 : 0.1;
       // 壁や段差の外へは動かない。だめなら逆向き、真横だけ、の順に試す
-      const far = this.seek || W.fall && dist > W.fall[1], px = mx, pz = mz; mx = mz = 0;
+      const far = this.seek || post && !held && (dist > 14 || a.id % 3 === 0) || W.fall && dist > W.fall[1], px = mx, pz = mz; mx = mz = 0;
       if (far && a.hp >= 35) { mx = px; mz = pz; } // 射程の外なら経路どおりに近づく
       else for (const [s, p] of [[1, push], [-1, push], [1, 0], [-1, 0]]) {
         let sx = -fz * this.strafe * s + fx * p, sz = fx * this.strafe * s + fz * p;
         const sl = Math.hypot(sx, sz) || 1; sx /= sl; sz /= sl;
         const nx = a.x + sx * 0.9, nz = a.z + sz * 0.9;
+        if (held && !sim.inZone({ x: nx, y: a.y, z: nz })) continue; // 守っている間は外へ出ない
         if (sim.phys.blocked(nx, nz, a.y, big ? MECH.height : undefined, big ? MECH.radius : undefined) || a.y - sim.phys.ground(nx, nz, a.y) > 1) continue;
         this.strafe *= s; mx = sx; mz = sz; break;
       }

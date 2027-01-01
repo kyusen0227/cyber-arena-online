@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { VERSION, WEAPONS, CLASSES, SKILL, MECH, MATCH, DIFFICULTY, TEAM } from './config.js';
+import { VERSION, WEAPONS, CLASSES, SKILL, MECH, MATCH, MODES, ZONE, cleanMode, DIFFICULTY, TEAM } from './config.js';
 import { Sim, newCmd } from './sim.js';
 import { buildMap, STAGES, cleanStage, nextStage } from './map-data.js';
 import { World } from './world.js';
@@ -7,6 +7,7 @@ import { SeaWorld } from './stage-sea.js';
 import { ViewModel } from './weapon.js';
 import { Character, loadSuits } from './characters.js';
 import { MechBody, CoreView, mechModel } from './mech.js';
+import { ZoneView } from './zone.js';
 import { Fx } from './fx.js';
 import { Audio3 } from './audio.js';
 import { Music } from './music.js';
@@ -25,7 +26,7 @@ import { openRoom, joinRoom, scanRooms, normCode, netError, CODE_LEN } from './n
 
 const $ = id => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const opt = Object.assign({ sens: 1, fov: 78, vol: 0.7, bgm: 0.6, bgmOn: 0.6, quality: COARSE ? 'low' : 'high', difficulty: 'normal', autoSprint: false, invert: false, assist: 'mid', buzz: true, radar: true, dmg: true, fps: false, rain: false, hideFaces: false, name: 'PLAYER', cls: 'esper', weapon: 'rifle', stage: 'station' }, load()); opt.stage = cleanStage(opt.stage);
+const opt = Object.assign({ sens: 1, fov: 78, vol: 0.7, bgm: 0.6, bgmOn: 0.6, quality: COARSE ? 'low' : 'high', difficulty: 'normal', autoSprint: false, invert: false, assist: 'mid', buzz: true, radar: true, dmg: true, fps: false, rain: false, hideFaces: false, name: 'PLAYER', cls: 'esper', weapon: 'rifle', stage: 'station', mode: 'team' }, load()); opt.stage = cleanStage(opt.stage); opt.mode = cleanMode(opt.mode);
 if (!QUALITY[opt.quality]) opt.quality = 'mid'; if (!DIFFICULTY[opt.difficulty]) opt.difficulty = 'normal'; if (!CLASSES[opt.cls]) opt.cls = 'esper'; if (!WEAPONS[opt.weapon]) opt.weapon = 'rifle'; if (!ASSIST[opt.assist]) opt.assist = 'mid';
 function load() { try { return JSON.parse(localStorage.getItem('ca-next') || '{}'); } catch { return {}; } }
 function save() { try { localStorage.setItem('ca-next', JSON.stringify(opt)); } catch { /* 保存できなくても遊べる */ } }
@@ -37,12 +38,12 @@ const sound = () => { audio.start(); if (audio.ctx) music.open(audio.ctx); };
 const step = (t, n) => new Promise(ok => { $('loadtxt').textContent = t; $('loadbar').style.transform = `scaleX(${n})`; setTimeout(ok, 30); });
 
 let wrecks = [], timed = []; // 乗り捨てられた機体と、少し後に起こす演出
-let coreView, renderer, scene, cam, world, vm, fx, post, input, hero, kview = 'cls', best = null, netTeam = 0;
+let coreView, zoneView, renderer, scene, cam, world, vm, fx, post, input, hero, kview = 'cls', best = null, netTeam = 0;
 async function boot() {
   await step('ステージを組み立てています', 0.15);
   renderer = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: opt.quality === 'low' && !COARSE, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(opt.fov, 1, 0.05, 700); cam.rotation.order = 'YXZ'; scene.add(cam);
-  vm = new ViewModel(); fx = new Fx(scene); coreView = new CoreView(scene); hero = new Showcase(scene, fx.light); post = new Post(renderer, scene, cam, vm); setStage(opt.stage); await step('装備を準備しています', 0.5); await step('キャラクターを準備しています', 0.7); await loadSuits(detail()); mechModel(detail());
+  vm = new ViewModel(); fx = new Fx(scene); coreView = new CoreView(scene); zoneView = new ZoneView(scene); hero = new Showcase(scene, fx.light); post = new Post(renderer, scene, cam, vm); setStage(opt.stage); await step('装備を準備しています', 0.5); await step('キャラクターを準備しています', 0.7); await loadSuits(detail()); mechModel(detail());
   input = new Input($('cv'), opt, { onPause: () => state === 'play' && pause(), onTab: on => { if (state !== 'play') return; $('board').hidden = !on; if (on) $('board').innerHTML = hud.table(sim, me); } });
   ui(weather); quality(); addEventListener('resize', size); await step('仕上げています', 0.9); newSim(false); frame(0.016); renderer.compile(vm.scene, vm.cam);
   $('load').hidden = true; $('menu').hidden = false; last = performance.now(); requestAnimationFrame(loop);
@@ -64,9 +65,9 @@ const kitOf = a => a.cls + a.weapon, detail = () => opt.quality === 'low' ? 0 : 
 function faceOf(a) { if (a === me) return face; const m = net?.info()?.members.find(m => m.slot === a.id); return !m ? '' : m.id === net.you ? face : opt.hideFaces ? '' : net.faces.get(m.id) || ''; }
 const refaces = () => { for (const c of chars) c?.setFace(faceOf(c.a)); };
 function attach(s, m) { for (const c of chars) c?.dispose(); setStage(s.stage); sim = s; me = m; chars = s.actors.map(a => a === me ? null : body(a)); fx.clear(); for (const w of wrecks) w.dispose(); wrecks = []; timed = []; }
-function newSim(human) { let s0 = null; const s = new Sim({ stage: opt.stage, difficulty: opt.difficulty, playerName: opt.name || 'PLAYER', human, cls: opt.cls, weapon: opt.weapon, emit: (k, e) => s0 && s0 === sim && onEvent(k, e) }); s0 = s; attach(s, human ? s.actors[0] : null); }
+function newSim(human) { let s0 = null; const s = new Sim({ stage: opt.stage, mode: human ? opt.mode : 'team', difficulty: opt.difficulty, playerName: opt.name || 'PLAYER', human, cls: opt.cls, weapon: opt.weapon, emit: (k, e) => s0 && s0 === sim && onEvent(k, e) }); s0 = s; attach(s, human ? s.actors[0] : null); }
 function startMatch() { sound(); newSim(true); begin(); }
-function begin(late) { state = 'play'; paused = false; killer = null; hurt = 0; $('menu').hidden = $('result').hidden = $('pause').hidden = true; hud.reset(); hud.show(true); hud.kit(me); vm.spawn(me.weapon); input.start(); $('pause').classList.toggle('net', !!net); stir = 0.75; music.play(sim.stage, { hold: sim.phase === 'countdown', fade: 0.5 }); if (late) return hud.banner('途中から参加', '', '', 1400); hud.banner('3', `${STAGES[sim.stage].label}　先に ${MATCH.target} 撃破したチームの勝ち`, 'count', 1100); audio.play('count'); }
+function begin(late) { state = 'play'; paused = false; killer = null; hurt = 0; $('menu').hidden = $('result').hidden = $('pause').hidden = true; hud.reset(); hud.show(true); hud.kit(me); vm.spawn(me.weapon); input.start(); $('pause').classList.toggle('net', !!net); stir = 0.75; music.play(sim.stage, { hold: sim.phase === 'countdown', fade: 0.5 }); if (late) return hud.banner('途中から参加', '', '', 1400); hud.banner('3', `${STAGES[sim.stage].label}　${MODES[sim.mode].goal}`, 'count', 1100); audio.play('count'); }
 function pause() { if (state !== 'play') return; paused = true; if (net) Object.assign(me.cmd, newCmd()); state = 'pause'; input.stop(); $('pause').hidden = false; $('board').hidden = true; }
 function resume() { state = 'play'; paused = false; $('pause').hidden = true; input.start(); }
 function toMenu() { leave(); idle(); }
@@ -82,7 +83,7 @@ function mood(k, e, mine) {
 }
 function tune(dt) {
   const live = state === 'play' || state === 'pause'; if (live && sim.phase !== 'countdown') music.drop();
-  music.feel(dt, { add: stir, final: live && sim.phase === 'live' && (sim.time <= 60 || Math.max(...sim.score) >= MATCH.target - 5), mech: live && me?.mech > 0, soft: state === 'pause' || state === 'play' && !me.alive }); stir = 0;
+  music.feel(dt, { add: stir, final: live && sim.phase === 'live' && (sim.time <= 60 || Math.max(...sim.score) >= sim.target * 0.75), mech: live && me?.mech > 0, soft: state === 'pause' || state === 'play' && !me.alive }); stir = 0;
 }
 function onEvent(k, e) {
   const mine = e.a && e.a === me, inPlay = state === 'play' || !!net && state === 'pause';
@@ -106,6 +107,8 @@ function onEvent(k, e) {
     if (mine) { audio.play('kill'); input.buzz(30, 0.35); const s = me.streak; hud.banner(s >= 2 ? `${s}連続撃破` : e.head ? 'ヘッドショット' : '撃破', e.e.name, 'kill', 1100); } if (e.e === me) { killer = e.a; audio.play('die'); input.buzz(140, 1); $('kinfo').textContent = e.a.mech > 0 ? `メック、残りの装甲 ${Math.ceil(e.a.armor)}` : `${WEAPONS[e.a.weapon].label}、残り体力 ${Math.max(1, Math.ceil(e.a.hp))}`; $('killer').textContent = e.a.name; $('killer').className = 't' + e.a.team; }
   } else if (k === 'spawn') { if (e.a === me) { killer = null; hurt = 0; vm?.spawn(me.weapon); hud.kit(me); if (input) input.dx = input.dy = 0; } else { const i = e.a.id, c = chars[i]; if (c && c.kit !== kitOf(e.a)) { c.dispose(); chars[i] = body(e.a); } chars[i]?.revive(); } }
   else if (mechEvent(k, e, mine, inPlay)) return;
+  else if (k === 'zone') { if (!me || !inPlay) return; audio.play('zone'); hud.banner(hud.zoned ? 'エリアが移動' : 'エリア出現', '光る範囲に入って守ろう', 'skill', 1900); hud.zoned = true; }
+  else if (k === 'zoneOwn') { if (!me || !inPlay) return; if (e.own === me.team) audio.play('zoneGet'); else if (e.own >= 0) audio.play('zoneLost'); if (e.both) stir += 0.2; }
   else if (k === 'land') { if (mine) { vm.land = vm.mech.land = Math.min(1, e.v / 9); } if (e.a.mech > 0) { stomp(e.a, 1.4); if (inPlay) audio.play('mland', mine ? null : e.a, mine); return; } if (inPlay) audio.play('land', mine ? null : e.a, mine); }
   else if (k === 'step' && e.a.mech > 0) { stomp(e.a, mine ? 0.34 : 0.5); if (inPlay) audio.play('mstep', mine ? null : e.a, mine); }
   else if (k === 'skill') {
@@ -119,7 +122,7 @@ function onEvent(k, e) {
   else if (k === 'beam') { if (inPlay) audio.play('beam', mine ? null : e.a, mine); }
   else if (k === 'uncloak') { fx.burst({ x: e.a.x, y: e.a.y + 1, z: e.a.z }, null, 14, 0xa070ff, 4); if (inPlay) audio.play('uncloak', mine ? null : e.a, mine); }
   else if (k === 'skillReady') { if (mine && inPlay) audio.play('ready'); }
-  else if (k === 'count') { if (!me) return; if (e.n > 0) { hud.banner(String(e.n), `先に ${MATCH.target} 撃破したチームの勝ち`, 'count', 1100); audio.play('count'); } else { hud.banner('GO', '', 'count', 800); audio.play('go'); } }
+  else if (k === 'count') { if (!me) return; if (e.n > 0) { hud.banner(String(e.n), MODES[sim.mode].goal, 'count', 1100); audio.play('count'); } else { hud.banner('GO', '', 'count', 800); audio.play('go'); } }
   else if (k === 'end') { if (!me) { setTimeout(() => state === 'menu' && newSim(false), 1500); return; } finish(e.winner); }
   else if (['step', 'jump', 'slide', 'reload'].includes(k) && inPlay) audio.play(k, mine ? null : e.a, mine, e.a.weapon);
 }
@@ -150,12 +153,12 @@ function mechEvent(k, e, mine, inPlay) {
 }
 // 壊れかけの機体から煙を出す
 let fume = 0; function mechFx(dt) {
-  for (const q of timed) if ((q.t -= dt) <= 0) q.f(); timed = timed.filter(q => q.t > 0); wrecks = wrecks.filter(w => w.update(dt) || (w.dispose(), false)); coreView.update(dt, time, sim.core, sim.map.mech, sim.phase === 'live' && !(state === 'menu' && heroAt()), world.id === 'sea', cam);
+  for (const q of timed) if ((q.t -= dt) <= 0) q.f(); timed = timed.filter(q => q.t > 0); wrecks = wrecks.filter(w => w.update(dt) || (w.dispose(), false)); coreView.update(dt, time, sim.core, sim.map.mech, sim.phase === 'live' && !(state === 'menu' && heroAt()), world.id === 'sea', cam); zoneView.update(dt, time, sim, !!me && sim.phase !== 'end' && !heroAt(), world.id === 'sea');
   const r = sim.actors[sim.core.rider]; if (!r || !(r.mech > 0) || r === me || r.armor > MECH.armor * 0.45 || (fume -= dt) > 0) return; fume = r.armor < MECH.armor * 0.2 ? 0.07 : 0.16; const s = Math.random() < 0.5 ? 1 : -1; fx.smoke({ x: r.x + Math.cos(r.yaw) * 0.3 * s + Math.sin(r.yaw) * 0.5, y: r.y + 2.4, z: r.z - Math.sin(r.yaw) * 0.3 * s + Math.cos(r.yaw) * 0.5 }, { x: 0, y: 1.6, z: 0 }, 0.7, 0.34, 0x3a3634); if (r.armor < MECH.armor * 0.2) fx.burst({ x: r.x, y: r.y + 1.7, z: r.z }, null, 2, 0xffc060, 5, 1, 0.3);
 }
 function finish(w) {
-  state = 'result'; input.stop(); $('board').hidden = $('pause').hidden = true; const won = w === me.team; if (music.silent) audio.play(won ? 'win' : 'lose'); music.play(w < 0 ? 'title' : won ? 'win' : 'lose', { fade: 0.4 }); $('rtitle').textContent = w < 0 ? '引き分け' : won ? '勝利' : '敗北'; $('result').dataset.w = w < 0 ? -1 : won ? 0 : 1; $('again').textContent = net ? 'ロビーに戻る' : 'もう一度'; $('again').hidden = !!net?.random; $('rnext').hidden = !net?.random; if (net?.random) nextMatch(); $('home').textContent = net ? '部屋を出る' : 'タイトルへ'; $('rscore').innerHTML = `<b class="t0">${sim.score[0]}</b><i>—</i><b class="t1">${sim.score[1]}</b>`;
-  $('rstats').innerHTML = [['撃破', me.kills], ['被撃破', me.deaths], ['命中率', (me.shots ? Math.round(me.hits / me.shots * 100) : 0) + '%'], ['ヘッドショット', me.heads], ['最大連続', me.best]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); $('rtable').innerHTML = hud.table(sim, me); best = mvp(sim.actors); tag('rmvp', { top: '一番活躍した人', title: best.name + (best === me ? '（あなた）' : ''), sub: `${CLASSES[best.cls].label} / ${WEAPONS[best.weapon].label}`, note: `${best.kills}人を倒し、${best.deaths}回倒された` }, best.cls); setTimeout(() => { if (state === 'result') { $('result').hidden = false; $('result').scrollTop = 0; hud.show(false); hero.reveal(); } }, 1100);
+  state = 'result'; input.stop(); $('board').hidden = $('pause').hidden = true; const won = w === me.team; if (music.silent) audio.play(won ? 'win' : 'lose'); music.play(w < 0 ? 'title' : won ? 'win' : 'lose', { fade: 0.4 }); $('rtitle').textContent = w < 0 ? '引き分け' : won ? '勝利' : '敗北'; $('result').dataset.w = w < 0 ? -1 : won ? 0 : 1; $('again').textContent = net ? 'ロビーに戻る' : 'もう一度'; $('again').hidden = !!net?.random; $('rnext').hidden = !net?.random; if (net?.random) nextMatch(); $('home').textContent = net ? '部屋を出る' : 'タイトルへ'; $('rscore').innerHTML = `<b class="t0">${Math.floor(sim.score[0])}</b><i>—</i><b class="t1">${Math.floor(sim.score[1])}</b>`;
+  $('rstats').innerHTML = [...(sim.zone ? [['制圧', Math.floor(me.cap) + '秒']] : []), ['撃破', me.kills], ['被撃破', me.deaths], ['命中率', (me.shots ? Math.round(me.hits / me.shots * 100) : 0) + '%'], ['ヘッドショット', me.heads], ['最大連続', me.best]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); $('rtable').innerHTML = hud.table(sim, me); best = mvp(sim.actors); tag('rmvp', { top: '一番活躍した人', title: best.name + (best === me ? '（あなた）' : ''), sub: `${CLASSES[best.cls].label} / ${WEAPONS[best.weapon].label}`, note: `${sim.zone ? `${Math.floor(best.cap)}秒守り、` : ''}${best.kills}人を倒し、${best.deaths}回倒された` }, best.cls); setTimeout(() => { if (state === 'result') { $('result').hidden = false; $('result').scrollTop = 0; hud.show(false); hero.reveal(); } }, 1100);
 }
 
 let last = 0, slow = 0, fast = 0, fpsA = 0, fpsN = 0;
@@ -210,12 +213,18 @@ const tagEls = []; const pv = V(), project = (x, y, z) => { pv.set(x, y, z).proj
 function tags() { // 味方の名前を頭上に出す
   sim.actors.forEach((a, i) => { const el = tagEls[i] ||= $('tags').appendChild(document.createElement('div')); if (a === me || a.team !== me.team) { el.hidden = true; return; } el.className = 't' + a.team; pv.set(a.x, a.y + (a.mech > 0 ? 3.05 : 2.15), a.z).project(cam); const on = a.alive && pv.z < 1 && Math.abs(pv.x) < 1.05 && state === 'play'; el.hidden = !on; if (!on) return; if (el.textContent !== a.name) el.textContent = a.name; el.style.transform = `translate(${((pv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - pv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; }); mark();
 }
-function mark() { // オーバーコアの方向と距離。画面の外にあるときは端に出す
-  const C = sim.core, M = sim.map.mech, soon = !C.on && C.rider < 0 && C.t <= MECH.warn && sim.time > C.t + MECH.last, on = (C.on || soon) && state === 'play' && me.alive && sim.phase === 'live', el = $('mark'); el.hidden = !on; if (!on) return;
-  pv.set(M.x, M.y + 2.6, M.z).applyMatrix4(cam.matrixWorldInverse); const back = pv.z > -0.1, h = Math.tan(cam.fov * Math.PI / 360), d = Math.max(0.1, Math.abs(pv.z)); let x = pv.x / d / h / cam.aspect, y = pv.y / d / h; if (back) { x = pv.x < 0 ? -9 : 9; y = 0; } const k = Math.max(Math.abs(x) / 0.86, Math.abs(y) / 0.62, 1); x /= k; y /= k;
-  el.firstChild.textContent = C.on ? 'オーバーコア' : `オーバーコアまで ${Math.ceil(C.t)}秒`; el.lastChild.textContent = `${Math.round(Math.hypot(me.x - M.x, me.z - M.z))}m`; el.className = k > 1 ? 'edge' : ''; el.style.transform = `translate(${((x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-50%)`;
+// 場所の方向と距離。画面の外にあるときは端に出す
+function point(el, x0, y0, z0, name) {
+  pv.set(x0, y0, z0).applyMatrix4(cam.matrixWorldInverse); const back = pv.z > -0.1, h = Math.tan(cam.fov * Math.PI / 360), d = Math.max(0.1, Math.abs(pv.z)); let x = pv.x / d / h / cam.aspect, y = pv.y / d / h; if (back) { x = pv.x < 0 ? -9 : 9; y = 0; } const k = Math.max(Math.abs(x) / 0.86, Math.abs(y) / 0.62, 1); x /= k; y /= k;
+  if (el.firstChild.textContent !== name) el.firstChild.textContent = name; el.lastChild.textContent = `${Math.round(Math.hypot(me.x - x0, me.z - z0))}m`; el.classList.toggle('edge', k > 1); el.style.transform = `translate(${((x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-50%)`;
+}
+function mark() {
+  const live = state === 'play' && me.alive && sim.phase === 'live', C = sim.core, M = sim.map.mech, soon = !C.on && C.rider < 0 && C.t <= MECH.warn && sim.time > C.t + MECH.last, on = live && (C.on || soon); $('mark').hidden = !on; if (on) point($('mark'), M.x, M.y + 2.6, M.z, C.on ? 'オーバーコア' : `オーバーコアまで ${Math.ceil(C.t)}秒`);
+  const Z = sim.zone; if (!Z) { $('zmark').hidden = true; return; } const L = sim.map.zones, go = Z.open && Z.t < ZONE.warn, q = L[go ? (Z.i + 1) % L.length : Z.i], near = live && (go || !sim.inZone(me, q)); $('zmark').hidden = !near; if (!near) return; // 移る少し前から、次の場所を教える
+  const w = go || !Z.open ? '' : Z.both ? 'both' : Z.own < 0 ? '' : 't' + Z.own; if (hud.last.zm !== w) { hud.last.zm = w; $('zmark').className = w; } point($('zmark'), q.x, q.y + 2.2, q.z, go || !Z.open ? '次のエリア' : Z.both ? '取り合い中' : Z.own === me.team ? '守る' : Z.own < 0 ? 'エリア' : '奪い返す');
 }
 
+const rule = () => { $('goal').innerHTML = opt.mode === 'zone' ? '光るエリアを守る。<br>先に100点で勝ち。' : '3対3のチーム戦。<br>先に20撃破で勝ち。'; };
 function ui() {
   // 装備の選択。試合中に変えたら次の復帰で切り替わる。選んだものを真ん中に出す
   const radios = (id, map, on) => { $(id).innerHTML = Object.entries(map).map(([k, v]) => `<label><input type="radio" name="${id}" value="${k}"${on === k ? ' checked' : ''}><span>${v.label}</span></label>`).join(''); };
@@ -231,12 +240,12 @@ function ui() {
     el.addEventListener('keydown', e => { const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (d) { e.preventDefault(); hero.spin(d * 0.12); } });
   }
   const click = (id, f) => $(id).addEventListener('click', () => { sound(); audio.play('ui'); f(); }); click('play', startMatch); click('again', () => net ? lobby() : startMatch()); click('resume', resume); click('quit', toMenu); click('home', toMenu); for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => $(b.dataset.open).showModal()); for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => b.closest('dialog').close());
-  const seg = (id, map, key, f) => { $(id).innerHTML = Object.entries(map).map(([k, v]) => `<label><input type="radio" name="${id}" value="${k}"${opt[key] === k ? ' checked' : ''}><span>${v.label}</span></label>`).join(''); $(id).addEventListener('change', e => { opt[key] = e.target.value; save(); f?.(); }); }; seg('diff', DIFFICULTY, 'difficulty'); seg('stage', STAGES, 'stage', () => { if (state === 'menu') newSim(false); }); seg('qual', QUALITY, 'quality', quality); seg('aid', ASSIST, 'assist');
+  const seg = (id, map, key, f) => { $(id).innerHTML = Object.entries(map).map(([k, v]) => `<label><input type="radio" name="${id}" value="${k}"${opt[key] === k ? ' checked' : ''}><span>${v.short ? `<i class="long">${v.label}</i><i class="short">${v.short}</i>` : v.label}</span></label>`).join(''); $(id).addEventListener('change', e => { opt[key] = e.target.value; save(); f?.(); }); }; seg('mode', MODES, 'mode', rule); seg('diff', DIFFICULTY, 'difficulty'); seg('stage', STAGES, 'stage', () => { if (state === 'menu') newSim(false); }); seg('qual', QUALITY, 'quality', quality); seg('aid', ASSIST, 'assist');
   const range = (id, key, show, f) => { const i = $(id), o = $(id + 'v'); i.value = opt[key]; o.textContent = show(opt[key]); i.addEventListener('input', () => { opt[key] = +i.value; o.textContent = show(opt[key]); save(); f?.(); }); }; range('sens', 'sens', v => v.toFixed(2)); range('fov', 'fov', v => v + '°'); range('vol', 'vol', v => Math.round(v * 100) + '%', () => { audio.volume = opt.vol; music.set({ all: opt.vol }); }); range('bgm', 'bgm', v => v ? Math.round(v * 100) + '%' : 'なし', () => { if (opt.bgm) opt.bgmOn = opt.bgm; music.set({ vol: opt.bgm }); });
   addEventListener('keydown', e => { if (e.code !== 'KeyM' || e.repeat || e.ctrlKey || e.metaKey || e.target.matches?.('input:not([type=range]):not([type=radio]):not([type=checkbox]),select')) return; opt.bgm = opt.bgm ? 0 : opt.bgmOn || 0.6; $('bgm').value = opt.bgm; $('bgm').dispatchEvent(new Event('input')); hud.note(opt.bgm ? 'BGM を入れた' : 'BGM を切った'); });
   const TOUCH = ['pointerup', 'keydown', 'click'], wake = () => { sound(); if (audio.ctx?.state === 'running') for (const t of TOUCH) removeEventListener(t, wake); }; for (const t of TOUCH) addEventListener(t, wake); // ブラウザは、触るまで音を出させてくれない
   for (const [id, key] of [['asp', 'autoSprint'], ['inv', 'invert'], ['sfps', 'fps'], ['wet', 'rain'], ['hidef', 'hideFaces'], ['bz', 'buzz'], ['srad', 'radar'], ['sdmg', 'dmg']]) { $(id).checked = opt[key]; $(id).addEventListener('change', () => { opt[key] = $(id).checked; save(); if (key === 'rain') weather(); if (key === 'hideFaces') refaces(); $('radar').hidden = !opt.radar; }); } $('radar').hidden = !opt.radar; $('name').value = opt.name; $('name').addEventListener('input', () => { opt.name = $('name').value.trim().slice(0, 12); save(); }); $('ver').textContent = VERSION; document.body.classList.toggle('touch', COARSE);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); music.hide(document.hidden); background(); }); addEventListener('pagehide', leave); netUi(); faceUi();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); music.hide(document.hidden); background(); }); addEventListener('pagehide', leave); netUi(); faceUi(); rule();
 }
 // 顔の画像。選ぶとすぐキャラクターに貼り、画面を閉じたときに部屋の相手へ送る
 function faceUi() {
@@ -262,7 +271,7 @@ async function connect(f, t = 'つないでいます…') { const me0 = ++busy; 
 const kit = () => ({ cls: opt.cls, weapon: opt.weapon });
 const makeRoom = () => connect(async live => {
   let h = null; const r = await openRoom(l => h ? h.accept(l) : l.close()); if (!live()) return r.close();
-  room = r; net = h = new HostSession({ code: r.code, face, name: opt.name, kit: kit(), difficulty: opt.difficulty, stage: opt.stage, onChange: drawNet }); say('');
+  room = r; net = h = new HostSession({ code: r.code, face, name: opt.name, kit: kit(), difficulty: opt.difficulty, stage: opt.stage, mode: opt.mode, onChange: drawNet }); say('');
 });
 const enterRoom = code => connect(async live => {
   if (code.length !== CODE_LEN) { say(`合言葉は${CODE_LEN}文字です。`, true); return; }
@@ -300,11 +309,11 @@ function news(i) { // 出入りを画面の隅に知らせる
 function drawNet() {
   const i = net?.info(); netTeam = i?.members.find(q => q.id === net.you)?.team ?? 0; refaces(); const D = $('net'); D.classList.toggle('in', !!i && !i.random); if (i) news(i); $('netclose').textContent = net ? '部屋を出る' : '閉じる'; if (!i) return;
   $('roomcode').textContent = i.code; const list = [0, 1].map(t => { const d = document.createElement('div'), h = document.createElement('h3'); h.className = 't' + t; h.textContent = TEAM[t].name; d.append(h); const m = i.members.filter(q => q.team === t); for (let n = 0; n < MATCH.perTeam; n++) { const p = document.createElement('p'), q = m[n], b = document.createElement('b'), s = document.createElement('small'); if (q) { b.textContent = q.name + (q.id === net.you ? '（あなた）' : ''); s.textContent = `${CLASSES[q.cls].label} / ${WEAPONS[q.weapon].label}${q.id === 0 ? '・ホスト' : ''}`; } else { p.className = 'cpu'; b.textContent = 'CPU'; } p.append(b, s); d.append(p); } return d; });
-  $('teams').replaceChildren(...list); $('netstage').textContent = STAGES[i.stage].label; $('nextstage').hidden = !net.host; $('netdiff').textContent = DIFFICULTY[i.difficulty]?.label || ''; $('netstart').hidden = !net.host; $('netwait').hidden = net.host; $('netwait').textContent = i.playing ? '試合中です。まもなく入ります…' : 'ホストが始めるのを待っています'; $('swap').disabled = i.playing;
+  $('teams').replaceChildren(...list); $('netstage').textContent = STAGES[i.stage].label; $('nextstage').hidden = $('nextmode').hidden = !net.host; $('netmode').textContent = MODES[i.mode].label; $('netdiff').textContent = DIFFICULTY[i.difficulty]?.label || ''; $('netstart').hidden = !net.host; $('netwait').hidden = net.host; $('netwait').textContent = i.playing ? '試合中です。まもなく入ります…' : 'ホストが始めるのを待っています'; $('swap').disabled = i.playing;
 }
 function netUi() {
   const click = (id, f) => $(id).addEventListener('click', () => { sound(); audio.play('ui'); f(); }), D = $('net'); click('friends', () => { say(''); drawNet(); D.showModal(); }); click('make', makeRoom); $('joinf').addEventListener('submit', e => { e.preventDefault(); enterRoom(normCode($('code').value)); });
-  click('netclose', () => { leave(); D.classList.remove('busy'); drawNet(); D.close(); }); D.addEventListener('cancel', e => { if (net || D.classList.contains('busy')) e.preventDefault(); }); click('swap', () => net?.swap(net.you)); click('netstart', hostStart); click('quick', () => quickMatch()); click('nextstage', () => net?.setStage(nextStage(net.stage)));
+  click('netclose', () => { leave(); D.classList.remove('busy'); drawNet(); D.close(); }); D.addEventListener('cancel', e => { if (net || D.classList.contains('busy')) e.preventDefault(); }); click('swap', () => net?.swap(net.you)); click('netstart', hostStart); click('quick', () => quickMatch()); click('nextstage', () => net?.setStage(nextStage(net.stage))); click('nextmode', () => net?.setMode(net.mode === 'zone' ? 'team' : 'zone'));
   $('diff').addEventListener('change', () => net?.host && !net.random && net.setDifficulty(opt.difficulty)); click('invite', async () => { const url = `${location.origin}${location.pathname}?room=${net.info().code}`; try { if (COARSE && navigator.share) await navigator.share({ title: 'CYBER ARENA NEXT', text: `合言葉 ${net.info().code} で一緒に遊ぼう`, url }); else { await navigator.clipboard.writeText(url); say('招待リンクをコピーしました。友達に送ってください。'); } } catch (e) { if (e.name !== 'AbortError') say(url); } });
   const q = normCode(new URLSearchParams(location.search).get('room')); if (q) { $('code').value = q; say('「入る」を押すと、この合言葉の部屋に入ります。'); setTimeout(() => D.showModal(), 900); }
 }

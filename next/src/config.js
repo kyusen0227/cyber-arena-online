@@ -42,8 +42,17 @@ export const MECH = {
   fist: { label: 'パンチ', cd: 2.4, wind: 0.12, range: 3.9, cos: 0.574, dy: 2.3, dmg: 50, push: 23, up: 8.5, stun: 0.45 },
 };
 
+// 試合のルール。target=勝ちに必要な得点
+export const MODES = {
+  team: { label: 'チーム戦', target: 20, goal: '先に20人倒したチームの勝ち' },
+  zone: { label: 'エリア制圧', target: 100, goal: '光るエリアを守り、先に100点で勝ち' },
+};
+export const cleanMode = m => typeof m === 'string' && Object.hasOwn(MODES, m) ? m : 'team';
+// エリア制圧。エリアに片方のチームだけがいる間、1秒ごとに得点が入る
+export const ZONE = { stay: 45, first: 10, warn: 8, perSec: 1, up: 1.7 };
+
 export const MATCH = {
-  target: 20, time: 300, countdown: 3, respawn: 3, protect: 1.5,
+  time: 300, countdown: 3, respawn: 3, protect: 1.5,
   regenDelay: 4, regenRate: 28, perTeam: 3,
 };
 

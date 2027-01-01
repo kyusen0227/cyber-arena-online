@@ -9,8 +9,8 @@ const MINE = new Set(['shot', 'jump', 'slide', 'land', 'step', 'reload', 'reload
 const KEEP = new Set(['spawn', 'kill', 'dome', 'domeEnd', 'end']); // 遅れて届いても必ず反映するもの
 
 export class RemoteSim extends Sim {
-  constructor({ id, stage, gen = 0, actors, send, emit, now = () => performance.now() / 1000 }) {
-    super({ stage, remote: true, human: false, emit: () => {} });
+  constructor({ id, stage, mode, gen = 0, actors, send, emit, now = () => performance.now() / 1000 }) {
+    super({ stage, mode, remote: true, human: false, emit: () => {} });
     Object.assign(this, { remote: true, out: emit, id, send, now, snaps: [], evq: [], hist: [], seq: 0, acc: 0, unsent: 0, off: null, jit: 0.02, rt: 0, gen, pend: {}, ex: 0, ey: 0, ez: 0, silent: false, predicted: 0 });
     actors.forEach((q, i) => Object.assign(this.actors[i], cleanKit(q), { name: q.name, human: q.human }));
     for (const a of this.actors) { a.maxHp = CLASSES[a.cls].hp; a.rstep = 0; }
@@ -22,8 +22,8 @@ export class RemoteSim extends Sim {
     const d = s.t - this.now(); // 到着のばらつきを測り、遅らせる量を決める
     if (this.off === null || Math.abs(d - this.off) > 0.5) this.off = d; else { this.jit = mix(this.jit, Math.abs(d - this.off), 0.05); this.off = mix(this.off, d, 0.06); }
     this.snaps.push(s); while (this.snaps.length > 2 && this.snaps[1].t < this.rt - 0.3) this.snaps.shift();
-    Object.assign(this, { phase: this.ended ? 'end' : s.phase === 'end' ? 'live' : s.phase, count: s.count, time: s.time, score: s.score, core: s.core });
-    s.actors.forEach((q, i) => { const a = this.actors[i]; for (const k of ['kills', 'deaths', 'heads', 'best', 'streak', 'shots', 'hits', 'human']) a[k] = q[k]; });
+    Object.assign(this, { phase: this.ended ? 'end' : s.phase === 'end' ? 'live' : s.phase, count: s.count, time: s.time, score: s.score, core: s.core }); if (this.zone && s.zone) this.zone = { ...s.zone, i: Math.min(s.zone.i, this.map.zones.length - 1) };
+    s.actors.forEach((q, i) => { const a = this.actors[i]; for (const k of ['kills', 'deaths', 'heads', 'best', 'streak', 'shots', 'hits', 'human', 'cap']) a[k] = q[k]; });
     if (!this.began) { this.began = true; this.me.yaw = s.actors[this.id].yaw; }
     if (s.own) this.reconcile(s.own);
   }
@@ -92,7 +92,7 @@ export class RemoteSim extends Sim {
   pump() {
     const keep = []; const q = this.evq; this.evq = [];
     for (const m of q) {
-      let e; try { const [t, k, id, d] = m, mine = id === this.id || ['hit', 'guard', 'kill'].includes(k) && d?.[0] === this.id || ['count', 'end', 'dome', 'domeEnd'].includes(k);
+      let e; try { const [t, k, id, d] = m, mine = id === this.id || ['hit', 'guard', 'kill'].includes(k) && d?.[0] === this.id || ['count', 'end', 'dome', 'domeEnd', 'zone', 'zoneOwn'].includes(k);
         if (!mine && t > this.rt) { keep.push(m); continue; } if (id === this.id && MINE.has(k)) continue; if (!mine && t < this.rt - 1.5 && !KEEP.has(k)) continue;
         e = readEvent(this, m);
         if (k === 'spawn') { const a = e.a; Object.assign(a, cleanKit(e), { name: e.name }); a.maxHp = CLASSES[a.cls].hp;
