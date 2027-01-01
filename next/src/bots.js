@@ -1,0 +1,138 @@
+// CPU の判断。人間と同じ入力(cmd)を作るだけで、特別な能力は持たせない。
+import { DIFFICULTY, RIFLE } from './config.js';
+
+const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.PI * 2 : a) - Math.PI; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+export class BotBrain {
+  constructor(sim, actor) { this.sim = sim; this.a = actor; this.reset(); }
+  reset() {
+    Object.assign(this, { path: null, pi: 0, target: null, seenT: 0, lostT: 9, thinkT: 0, repathT: 0,
+      burst: 0, restT: 0, strafe: 1, strafeT: 0, ex: 0, ey: 0, stuckT: 0, lx: 0, lz: 0, lastSeen: null });
+  }
+  rnd(a, b) { return a + this.sim.rand() * (b - a); }
+
+  visible(e) {
+    const a = this.a, sim = this.sim;
+    const dx = e.x - a.x, dz = e.z - a.z, d = Math.hypot(dx, dz);
+    if (d > 70) return false;
+    const off = Math.abs(wrap(Math.atan2(-dx, -dz) - a.yaw));
+    if (off > 1.15 && !(d < 5) && this.target !== e) return false;
+    return sim.phys.clear(sim.eye(a), { x: e.x, y: e.y + (e.low ? 0.7 : 1.35), z: e.z });
+  }
+  think() {
+    const a = this.a, sim = this.sim;
+    let best = null, bs = Infinity;
+    for (const e of sim.actors) {
+      if (!e.alive || e.team === a.team || !this.visible(e)) continue;
+      const s = Math.hypot(e.x - a.x, e.z - a.z) * (e === this.target ? 0.7 : 1);
+      if (s < bs) { bs = s; best = e; }
+    }
+    if (best !== this.target) {
+      if (best) { this.seenT = 0; const k = sim.diff.err * 2.5; this.ex = this.rnd(-k, k); this.ey = this.rnd(-k, k) * 0.6; }
+      this.target = best;
+    }
+    if (best) { this.lastSeen = { x: best.x, y: best.y, z: best.z }; this.lostT = 0; }
+  }
+  hear(p) {
+    if (this.target) return;
+    if (Math.hypot(p.x - this.a.x, p.z - this.a.z) < 30 && this.sim.rand() < 0.3) { this.lastSeen = { ...p }; this.lostT = 0.5; this.repathT = 0; }
+  }
+  hurtBy(e) {
+    if (this.target || !e.alive) return;
+    this.lastSeen = { x: e.x, y: e.y, z: e.z }; this.lostT = 0.2; this.repathT = 0;
+    this.alert = { yaw: Math.atan2(-(e.x - this.a.x), -(e.z - this.a.z)), t: 0.9 };
+  }
+  goal() {
+    const a = this.a, sim = this.sim;
+    if (this.lastSeen && this.lostT < 6 && a.hp > 35) return this.lastSeen;
+    if (a.hp <= 35) { // 体力が減ったら味方側へ下がって回復を待つ
+      const back = sim.map.points.filter(p => (a.team === 0 ? p.z > a.z - 2 : p.z < a.z + 2));
+      if (back.length) return back[Math.floor(sim.rand() * back.length)];
+    }
+    const ps = sim.map.points;
+    return ps[Math.floor(sim.rand() * ps.length)];
+  }
+  update(dt) {
+    const a = this.a, sim = this.sim, D = sim.diff, c = a.cmd;
+    c.f = c.r = 0; c.fire = c.ads = c.sprint = c.jump = c.crouch = c.slide = c.reload = false;
+    this.thinkT -= dt; this.repathT -= dt; this.restT -= dt; this.strafeT -= dt; this.lostT += dt;
+    if (this.thinkT <= 0) { this.thinkT = 0.12 + sim.rand() * 0.06; this.think(); }
+    if (this.target && !this.target.alive) { this.target = null; this.lastSeen = null; this.lostT = 9; }
+    if (this.alert && (this.alert.t -= dt) <= 0) this.alert = null;
+
+    const t = this.target;
+    let wantYaw = a.yaw, wantPitch = 0, mx = 0, mz = 0;
+
+    // 移動先。戦闘中も経路に沿って少しずつ動く
+    const dist = t ? Math.hypot(t.x - a.x, t.z - a.z) : 99;
+    if (!this.path || this.pi >= this.path.length || (this.repathT <= 0 && this.lastSeen && this.lostT < 6)) {
+      if (this.repathT <= 0) {
+        this.repathT = 0.9 + sim.rand() * 0.5;
+        this.path = sim.nav.path(a, this.goal()); this.pi = 0;
+      }
+    }
+    if (this.path && this.pi < this.path.length) {
+      while (this.pi < this.path.length - 1) {
+        const n = this.path[this.pi];
+        if (Math.hypot(n.x - a.x, n.z - a.z) < 0.5 && Math.abs(n.y - a.y) < 1) this.pi++;
+        else break;
+      }
+      let k = this.pi;
+      for (let i = Math.min(this.path.length - 1, this.pi + 8); i > this.pi; i--)
+        if (!a.air && sim.nav.straight(a, this.path[i])) { k = i; break; }
+      this.pi = k;
+      const n = this.path[this.pi], dx = n.x - a.x, dz = n.z - a.z, l = Math.hypot(dx, dz);
+      if (l < 0.4 && this.pi === this.path.length - 1) this.pi++;
+      else if (l > 0.01) { mx = dx / l; mz = dz / l; wantYaw = Math.atan2(-mx, -mz); }
+    }
+
+    let sprint = !t && a.hp > 35;
+    if (t) {
+      this.seenT += dt;
+      const eye = sim.eye(a), ty = t.y + (t.low ? 0.65 : 1.2);
+      // 誤差はゆっくり揺れながら縮む。遠いほど当てにくい
+      const k = Math.exp(-dt * 2.2), w = D.err * (1 + Math.hypot(t.vx, t.vz) * 0.06) * Math.sqrt(dt) * 2;
+      this.ex = this.ex * k + this.rnd(-w, w); this.ey = this.ey * k + this.rnd(-w, w) * 0.6;
+      wantYaw = Math.atan2(-(t.x - a.x), -(t.z - a.z)) + this.ex;
+      wantPitch = Math.atan2(ty - eye.y, dist) + this.ey;
+      if (this.strafeT <= 0) { this.strafe = sim.rand() < 0.5 ? -1 : 1; this.strafeT = this.rnd(0.4, 1.1); if (sim.rand() < 0.08) c.jump = true; }
+      const fx = (t.x - a.x) / (dist || 1), fz = (t.z - a.z) / (dist || 1);
+      const push = a.hp < 35 ? -0.8 : dist > 22 ? 0.7 : dist < 7 ? -0.5 : 0.1;
+      let sx = -fz * this.strafe + fx * push, sz = fx * this.strafe + fz * push;
+      const sl = Math.hypot(sx, sz) || 1; sx /= sl; sz /= sl;
+      // 壁や段差の外へは横移動しない
+      const nx = a.x + sx * 0.9, nz = a.z + sz * 0.9;
+      if (sim.phys.blocked(nx, nz, a.y) || a.y - sim.phys.ground(nx, nz, a.y) > 1) { this.strafe *= -1; sx = sz = 0; }
+      mx = sx; mz = sz;
+      c.ads = dist > 9;
+    } else if (this.alert) { wantYaw = this.alert.yaw; sprint = false; }
+
+    const dy = wrap(wantYaw - a.yaw), dp = wantPitch - a.pitch, tr = D.turn * dt;
+    a.yaw = wrap(a.yaw + clamp(dy * Math.min(1, dt * 12), -tr, tr));
+    a.pitch = clamp(a.pitch + clamp(dp * Math.min(1, dt * 12), -tr, tr), -1.4, 1.4);
+
+    if (t && this.seenT > D.react && !a.reload && this.restT <= 0) {
+      const tol = Math.max(0.035, 0.55 / Math.max(dist, 1));
+      if (Math.abs(wrap(wantYaw - a.yaw)) < tol && Math.abs(wantPitch - a.pitch) < tol) {
+        if (this.burst <= 0) this.burst = Math.round(this.rnd(D.burst[0], D.burst[1]));
+        c.fire = true;
+      }
+    }
+    if (a.ammo === 0 || (!t && a.ammo < RIFLE.mag * 0.4 && this.lostT > 1.5)) c.reload = true;
+
+    if (mx || mz) { // 世界座標の進行方向を、向いている方向基準の入力へ直す
+      const sn = Math.sin(a.yaw), cs = Math.cos(a.yaw);
+      c.f = clamp(-sn * mx - cs * mz, -1, 1); c.r = clamp(cs * mx - sn * mz, -1, 1);
+    }
+    c.sprint = sprint && c.f > 0.6;
+
+    // 引っかかったら跳んで経路を引き直す
+    this.stuckT += dt;
+    if (this.stuckT > 1) {
+      if ((mx || mz) && !t && Math.hypot(a.x - this.lx, a.z - this.lz) < 0.4) { this.path = null; this.repathT = 0; this.lastSeen = null; c.jump = true; }
+      this.stuckT = 0; this.lx = a.x; this.lz = a.z;
+    }
+  }
+  fired() { if (--this.burst <= 0) this.restT = this.rnd(...this.sim.diff.rest); }
+}
