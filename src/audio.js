@@ -145,6 +145,9 @@ export class Audio3 {
       case 'crash': { const q = clamp(v / 14, 0.3, 1); o = this.out(at, 0.75 * q, 0.25, 70); this.ns(o, 'lowpass', 2100, 130, 0.3, 1.5); this.tn(o, 'sine', 130 * r, 38, 0.22, 1.2); this.ns(o, 'bandpass', 3100 * r, 1500, 0.22, 0.7, 0.02, 2.4); this.tn(o, 'triangle', 860 * r, 620, 0.18, 0.2, 0.03); break; }
       case 'ram': o = this.out(at, 0.7, 0.2, 60); this.ns(o, 'lowpass', 1200, 120, 0.2, 1.5); this.tn(o, 'sine', 150 * r, 40, 0.2, 1.4); break;
       case 'chute': o = this.out(at, 0.6, 0.25, 60); this.ns(o, 'bandpass', 500 * r, 1500, 0.16, 1.2, 0, 1.2); this.ns(o, 'lowpass', 900, 160, 0.3, 1.5, 0.14); this.tn(o, 'sine', 110, 48, 0.2, 0.8, 0.15); break; // 布が開いて、風をはらむ
+      case 'put': o = this.out(at, 0.5, 0.12, 34); this.ns(o, 'lowpass', 900 * r, 240, 0.06, 1); this.tn(o, 'triangle', 210 * r, 120, 0.09, 0.7); this.ns(o, 'bandpass', 2400, 1500, 0.03, 0.4, 0.05, 2); break; // 木づちで打つ音
+      case 'unput': o = this.out(at, 0.5, 0.14, 34); for (const [d, f] of [[0, 1900], [0.05, 1300], [0.1, 900]]) this.ns(o, 'bandpass', f * r, f * 0.6, 0.06, 0.8, d, 1.6); this.tn(o, 'triangle', 170 * r, 70, 0.12, 0.5); break;
+      case 'no': o = this.out(at, 0.3, 0.05, 20); for (const d of [0, 0.09]) this.tn(o, 'square', 190, 170, 0.05, 0.35, d); break;
       case 'bump': o = this.out(at, 0.4, 0.1, 50); this.ns(o, 'lowpass', 600, 110, 0.18, 1.2); this.tn(o, 'sine', 90, 42, 0.16, 1); break;
       // オープンワールド
       case 'place': o = this.out(null, 0.26, 0.6); [392, 587, 784].forEach((f, i) => this.tn(o, 'triangle', f, f, 0.9 - i * 0.1, 0.34, i * 0.11)); break;

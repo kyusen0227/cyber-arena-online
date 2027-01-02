@@ -12,6 +12,9 @@ import { ShrineWorld } from './stage-shrine.js';
 import { RoamWorld } from './stage-roam.js';
 import { CarView } from './car-view.js';
 import { SkyView } from './plane-view.js';
+import { loadMade } from './craft.js';
+import { CraftView } from './craft-view.js';
+import { CraftUi } from './craft-ui.js';
 import { PAINTS, STICKERS, cleanPaint } from './paint.js';
 import { RoamUi, drawTrip, wipe } from './roam-ui.js';
 import { EDGE } from './suit-mat.js';
@@ -56,6 +59,7 @@ const sound = () => { audio.start(); if (audio.ctx) music.open(audio.ctx); };
 const step = (t, n) => new Promise(ok => { $('loadtxt').textContent = t; $('loadbar').style.transform = `scaleX(${n})`; setTimeout(ok, 30); });
 
 let wrecks = [], timed = []; // 乗り捨てられた機体と、少し後に起こす演出
+let craftView = null, maker = null; // 自分で作った物の見た目と、その操作
 let carView = null, skyView = null, rider = null, chase = 0; // rider=車に乗っている自分の姿 chase=車の後ろから見ている度合い
 let coreView, zoneView, nadeView, renderer, scene, cam, world, vm, fx, post, input, hero, roam, kview = 'cls', best = null, netTeam = 0, tabbed = false;
 const home = () => opt.mode === 'roam' ? 'roam' : opt.stage, roaming = () => sim?.mode === 'roam';
@@ -66,6 +70,7 @@ async function boot() {
   vm = new ViewModel(); fx = new Fx(scene); coreView = new CoreView(scene); zoneView = new ZoneView(scene); nadeView = new NadeView(scene); hero = new Showcase(scene, fx.light); post = new Post(renderer, scene, cam, vm); setStage(home()); await step('装備を準備しています', 0.5); await step('キャラクターを準備しています', 0.7); await loadSuits(detail()); mechModel(detail());
   input = new Input($('cv'), opt, { onPause: () => state === 'play' && pause(), onTab: on => { if (state !== 'play') return; if (roaming()) { if (on) { pause(); tabbed = true; } return; } $('board').hidden = !on; if (on) $('board').innerHTML = hud.table(sim, me); } });
   roam = new RoamUi({ onFoot: () => { vm.spawn(me.weapon); hud.kit(me); }, paint: () => PAINTS[opt.car.c].c, hud, audio, fx, point, quake, resume, rec, buzz: (ms, k) => input.buzz(ms, k), later: (t, f) => timed.push({ t, f }), keep: () => { skills(rec, tl); saveRec(rec); } });
+  maker = new CraftUi({ audio, buzz: (ms, k) => input.buzz(ms, k), tip: t => roam.tip(t), view: () => craftView, ask, leave: () => { if (me?.alive) { vm.spawn(me.weapon); hud.kit(me); } }, send: o => o.put ? sim.craft.put(o.put, me) : sim.craft.take(o.cut, me) });
   ui(weather); quality(true); addEventListener('resize', size); await step('仕上げています', 0.9); newSim(false); await post.warm(); frame(0.016);
   $('load').hidden = true; $('menu').hidden = false; last = performance.now(); requestAnimationFrame(loop);
 }
@@ -96,14 +101,16 @@ const kitOf = a => a.cls + a.weapon, detail = () => opt.quality === 'low' ? 0 : 
 // その人の顔の画像。自分のものか、合言葉の部屋で届いたもの
 function faceOf(a) { if (a === me) return face; const m = net?.info()?.members.find(m => m.slot === a.id); return !m ? '' : m.id === net.you ? face : opt.hideFaces ? '' : net.faces.get(m.id) || ''; }
 const refaces = () => { for (const c of chars) c?.setFace(faceOf(c.a)); };
-function attach(s, m) { for (const c of chars) c?.dispose(); rider?.dispose(); rider = null; chase = 0; setStage(s.stage); if (s.cars) { if (carView && carView.detail !== detail()) { carView.dispose(); carView = null; } carView ||= new CarView(scene, detail(), opt.car); skyView ||= new SkyView(scene); } else { carView?.clear(); skyView?.clear(); } sim = s; me = m; chars = s.actors.map(a => a === me ? null : body(a)); fx.clear(); nadeView?.clear(); for (const w of wrecks) w.dispose(); wrecks = []; timed = []; }
-function newSim(human) { let s0 = null; const open = opt.mode === 'roam', s = new (open ? RoamSim : human && opt.mode === 'range' ? RangeSim : Sim)({ stage: opt.stage, mode: human ? opt.mode : 'team', save: open && loadRoam(), difficulty: opt.difficulty, playerName: opt.name || 'PLAYER', human, cls: opt.cls, weapon: opt.weapon, emit: (k, e) => s0 && s0 === sim && onEvent(k, e) }); s0 = s; attach(s, human ? s.actors[0] : null); }
+function attach(s, m) { for (const c of chars) c?.dispose(); rider?.dispose(); rider = null; chase = 0; setStage(s.stage); if (s.cars) { if (carView && carView.detail !== detail()) { carView.dispose(); carView = null; } carView ||= new CarView(scene, detail(), opt.car); skyView ||= new SkyView(scene); craftView ||= new CraftView(scene); craftView.clear(); } else { carView?.clear(); skyView?.clear(); craftView?.clear(); } sim = s; me = m; chars = s.actors.map(a => a === me ? null : body(a)); fx.clear(); nadeView?.clear(); for (const w of wrecks) w.dispose(); wrecks = []; timed = []; }
+function newSim(human) { let s0 = null; const open = opt.mode === 'roam', s = new (open ? RoamSim : human && opt.mode === 'range' ? RangeSim : Sim)({ stage: opt.stage, mode: human ? opt.mode : 'team', save: open && loadRoam(), made: open ? loadMade() : [], difficulty: opt.difficulty, playerName: opt.name || 'PLAYER', human, cls: opt.cls, weapon: opt.weapon, emit: (k, e) => s0 && s0 === sim && onEvent(k, e) }); s0 = s; attach(s, human ? s.actors[0] : null); }
 function startMatch() { sound(); newSim(true); begin(); }
-function begin(late) { state = 'play'; paused = false; killer = null; hurt = 0; $('menu').hidden = $('result').hidden = $('pause').hidden = true; hud.reset(); coach.start(); tl = tally(); hud.mode(sim.mode); if (sim.mode === 'range') sim.record = rec.range[sim.bestKey] || 0; hud.show(true); hud.kit(me); vm.spawn(me.weapon); input.start(); $('pause').classList.toggle('net', !!net); stir = roaming() ? 0 : 0.75; music.play(sim.stage, { hold: sim.phase === 'countdown', fade: 0.5 }); if (roaming()) return roam.start(sim, me); if (late) return hud.banner('途中から参加', '', '', 1400); hud.banner('3', `${STAGES[sim.stage].label}　${RULES[sim.mode].goal}`, 'count', 1100); audio.play('count'); }
+function begin(late) { state = 'play'; paused = false; killer = null; hurt = 0; $('menu').hidden = $('result').hidden = $('pause').hidden = true; hud.reset(); coach.start(); tl = tally(); hud.mode(sim.mode); if (sim.mode === 'range') sim.record = rec.range[sim.bestKey] || 0; hud.show(true); hud.kit(me); vm.spawn(me.weapon); input.start(); $('pause').classList.toggle('net', !!net); stir = roaming() ? 0 : 0.75; music.play(sim.stage, { hold: sim.phase === 'countdown', fade: 0.5 }); if (roaming()) { maker.start(sim, me); return roam.start(sim, me); } if (late) return hud.banner('途中から参加', '', '', 1400); hud.banner('3', `${STAGES[sim.stage].label}　${RULES[sim.mode].goal}`, 'count', 1100); audio.play('count'); }
 function pause() { if (state !== 'play') return; paused = true; if (net) Object.assign(me.cmd, newCmd()); state = 'pause'; tabbed = false; input.stop(); $('pause').hidden = false; $('board').hidden = true; if (roaming()) { roam.save(); roam.open(); } }
 function resume() { state = 'play'; paused = false; $('pause').hidden = true; if (roaming()) roam.close(); input.start(); }
+// 遊びを止めて窓を開き、閉じたら続きへ戻る
+function ask(id, done) { if (state !== 'play') return; state = 'pause'; paused = true; if (net) Object.assign(me.cmd, newCmd()); input.stop(); const D = $(id); D.addEventListener('close', () => { done(); if (state === 'pause') resume(); }, { once: true }); D.showModal(); }
 function toMenu() { leave(); idle(); }
-function idle() { roam.stop(); rule(); state = 'menu'; paused = false; input.stop(); hud.show(false); $('pause').hidden = $('result').hidden = true; $('menu').hidden = false; music.play('title'); newSim(false); }
+function idle() { maker.stop(); roam.stop(); rule(); state = 'menu'; paused = false; input.stop(); hud.show(false); $('pause').hidden = $('result').hidden = true; $('menu').hidden = false; music.play('title'); newSim(false); }
 
 const tv = V(), tw = V();
 // 戦いの激しさを曲に伝える。自分が関わったことほど強い
@@ -229,12 +236,12 @@ function heroFrame(dt, id) {
 function frame(dt) {
   tune(dt); let look = { dx: 0, dy: 0 }; if (input?.menu() && !document.querySelector('dialog[open]')) { if (state === 'play') pause(); else if (state === 'pause') resume(); } const at = heroAt(); if (!at) hero.close(cam);
   if (state !== 'pause' || net) {
-    time += dt; if (state === 'play' && me.alive) look = input.apply(me, dt, sim); else if (input) input.dx = input.dy = 0;
+    time += dt; if (state === 'play' && me.alive) { look = input.apply(me, dt, sim); maker.drive(dt, input); } else if (input) input.dx = input.dy = 0;
     const n = Math.ceil(dt / (1 / 60)); if (sim.remote) sim.step(dt); else for (let i = 0; i < n; i++) sim.step(dt / n); net?.frame(dt);
-    for (const c of chars) { if (c) c.near = me?.alive ? Math.hypot(c.a.x - me.x, c.a.y - me.y, c.a.z - me.z) : 99; c?.update(dt); } riding(dt); if (!at) camera(dt); if (sim.cars) { carView.update(dt, sim, me, cam, world.night || 0, fx); skyView.update(dt, time, sim, state === 'menu' ? null : me, PAINTS[opt.car.c].c); } skillFx(); glints(); nadeFx(dt); mechFx(dt); fx.update(dt, cam); hurt = Math.max(0, hurt - dt * 1.6); shake = Math.max(0, shake - dt * 5);
+    for (const c of chars) { if (c) c.near = me?.alive ? Math.hypot(c.a.x - me.x, c.a.y - me.y, c.a.z - me.z) : 99; c?.update(dt); } riding(dt); if (!at) camera(dt); if (sim.cars) { carView.update(dt, sim, me, cam, world.night || 0, fx); skyView.update(dt, time, sim, state === 'menu' ? null : me, PAINTS[opt.car.c].c); craftView.update(time, sim, world); } skillFx(); glints(); nadeFx(dt); mechFx(dt); fx.update(dt, cam); hurt = Math.max(0, hurt - dt * 1.6); shake = Math.max(0, shake - dt * 5);
   }
   if (at) heroFrame(dt, at); if (roaming()) daylight(); if (roaming() && state === 'play') roam.update(dt); world.update(time, cam); audio.listener(cam, cam.rotation.y);
-  const gun = !!me && me.alive && !me.ride && state !== 'menu' && !at; if (gun && (state !== 'pause' || net)) vm.update(dt, me, look, cam, cam.aspect);
+  const gun = !!me && me.alive && !me.ride && !me.craft && state !== 'menu' && !at; if (gun && (state !== 'pause' || net)) vm.update(dt, me, look, cam, cam.aspect);
   if (me && state !== 'menu') { const px = me.mech > 0 ? innerHeight * 0.022 : Math.tan(sim.spread(me)) / Math.tan(cam.fov * Math.PI / 360) * innerHeight / 2; hud.update(sim, me, dt, px, gun ? vm.ads : 0); aimed(gun ? vm.scoped : 0, px); if (opt.radar) hud.radar.update(dt, sim, me, roaming() && roam.marks()); hud.float(dt, project); tags(); if (state === 'play') { const c = coach.tick(dt, me, sim); if (c.changed) save(); hud.coach(c.step, me, input.touch ? 0 : input.soft ? 2 : 1); } else hud.coach(null); }
   const [hx, , hz] = SPOTS[world.id].at, off = at ? chars.filter(c => c && (c.g.visible || c.mech) && Math.hypot(c.a.x - hx, c.a.z - hz) < 9) : []; for (const c of off) { c.was = c.g.visible; c.g.visible = false; if (c.mech) c.mech.g.visible = false; } if (at && sim.cars) carView.hide(hx, hz, 11); // 主役の前を人が横切らないようにする
   cam.updateMatrixWorld(); if (world.refl.on) world.reflect(renderer, cam, [fx.sp]); post.render(gun, { t: time % 100, hurt: at ? 0 : hurt, low: !at && me?.alive && me.hp < 40 && !(me.mech > 0) && state !== 'menu' ? 1 - me.hp / 40 : 0, ads: gun ? vm.ads * (1 - vm.scoped) : 0 }); for (const c of off) { c.g.visible = c.was; if (c.mech) c.mech.g.visible = true; }

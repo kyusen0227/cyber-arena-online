@@ -1,5 +1,5 @@
 // ゲームの数値はすべてここに集約する
-export const VERSION = 'v7.30';
+export const VERSION = 'v7.40';
 
 export const MOVE = {
   walk: 7.2, sprint: 10, adsMul: 0.55, crouchMul: 0.5,
@@ -82,6 +82,8 @@ export const ROAM = {
 // 車。near=乗れる距離 hop=降りられる速さ soft=この速さまでは、ぶつけても傷まない ram=はねる速さ loud=音の届く距離 idle=乗り捨ててから戻るまで again=壊れてから戻るまで share=乗っている人が受ける傷の割合
 // 飛行機。cruise=手を離したときの速さ lift=浮き上がる速さ stall=これより遅いと沈む ceil=上がれる高さ seats=[右, 上, 後ろ]。仲間は下の翼に立つ
 export const PLANE = { cruise: 19, top: 26, slow: 12, accel: 8, lift: 13, stall: 11, turn: 0.95, ceil: 72, hp: 220, soft: 7.5, crash: 15, idle: 30, hide: 24, jump: 5, ring: 6.8, lap: 180, first: 300, again: 60, bomb: { radius: 7, dmg: 220, min: 60 }, chute: { wait: 0.45, fall: 5.2, move: 8 }, seats: [[0, 1.34, 0.16], [-1.75, 1.28, -0.75], [1.75, 1.28, -0.75]] };
+// 自分で作る遊び。max=置ける数 reach=届く距離 top=高さの限り(m) text=看板の文字数 every=押し続けたときに次を置くまでの秒数
+export const CRAFT = { max: 300, reach: 8, top: 60, text: 10, signs: 24, every: 0.22 };
 export const CAR = { speed: 19, back: 7, wade: 8, accel: 12, brake: 24, turn: 2.3, r: 0.92, hp: 300, near: 1.7, hop: 5, soft: 6, crash: 8, ram: 6, ramDmg: 7, loud: 30, idle: 60, again: 25, blast: 25, share: 0.35, seats: [[0.42, 0.4, 0.05], [-0.42, 0.74, 1.3], [0.42, 0.74, 1.3], [-0.42, 0.4, 0.05]] };
 // 宝箱から出る強化。1枚ごとに step ずつ、max 枚まで。オープンワールドの中だけで効く
 export const CHIPS = {

@@ -57,7 +57,7 @@ export function questStep(S, dt) { const q = S.quest; if (!q) { if (S.me.alive &
 export function questKill(S, k) { const q = S.quest; if (q && QUESTS[q.k].kill?.(S, q, k)) close(S, true); }
 
 // ---- 乱入 ----
-const spot = (S, a, b) => pick(S, within(S, S.map.open, a, b).filter(p => quiet(S, p, 14)));
+const spot = (S, a, b) => pick(S, within(S, S.open, a, b).filter(p => quiet(S, p, 14)));
 export const EVENTS = {
   core: { // オーバーコアが降りてくる。敵が先に集まる
     make(S) { const at = spot(S, 35, 95); if (!at) return null; S.summon(at); return { text: 'オーバーコアに乗る', name: 'オーバーコア', at, time: 85, band: S.band({ x: at.x, z: at.z, left: 3, posts: S.around(at, 3, 8) }) }; },
@@ -69,13 +69,13 @@ export const EVENTS = {
   },
   bounty: { // 名前のある強い敵が、手下を連れて歩き回る
     make(S) {
-      const at = spot(S, 45, 110); if (!at) return null; const walk = [at]; for (let i = 0; i < 4; i++) { const L = S.map.open.filter(p => { const d = dist(p, walk.at(-1)); return d > 14 && d < 40 && quiet(S, p, 20) && walk.every(w => dist(w, p) > 12); }); if (L.length) walk.push(pick(S, L)); }
+      const at = spot(S, 45, 110); if (!at) return null; const walk = [at]; for (let i = 0; i < 4; i++) { const L = S.open.filter(p => { const d = dist(p, walk.at(-1)); return d > 14 && d < 40 && quiet(S, p, 20) && walk.every(w => dist(w, p) > 12); }); if (L.length) walk.push(pick(S, L)); }
       const [name, kit] = pick(S, ROAM.hero), band = S.band({ x: at.x, z: at.z, r: 60, left: 3, posts: S.around(at, 3, 4), walk, step: 0 }), a = S.deploy(band, band.posts[0], { kit }); if (!a) { band.end = true; return null; } a.name = name; a.hero = true; a.hp = a.maxHp = Math.round(CLASSES[a.cls].hp * ROAM.heroTough * S.strength(band.lv)); return { text: '賞金首を倒す', name, at: a, a, time: 190, band };
     },
     step: (S, e) => !e.a.alive || e.a.unit !== e.band,
   },
   raid: { // 取り返した拠点が襲われる。時間までに追い払えないと、敵が居座る
-    make(S) { const s = pick(S, S.sites.filter(s => s.own === 0 && s.id !== 'fort' && gap(s, S.me.x, S.me.z) < 105)), from = s && pick(S, S.map.open.filter(p => { const d = dist(p, s); return d > s.r + 12 && d < s.r + 50 && dist(p, S.me) > 30; })); return from && { text: '襲われた拠点を守る', name: s.name, at: s.flag, s, time: 120, need: 5, n: 0, band: S.band({ x: s.x, z: s.z, r: s.r, left: 5, max: 4, posts: S.around(from, 4, 6), storm: s.flag }) }; },
+    make(S) { const s = pick(S, S.sites.filter(s => s.own === 0 && s.id !== 'fort' && gap(s, S.me.x, S.me.z) < 105)), from = s && pick(S, S.open.filter(p => { const d = dist(p, s); return d > s.r + 12 && d < s.r + 50 && dist(p, S.me) > 30; })); return from && { text: '襲われた拠点を守る', name: s.name, at: s.flag, s, time: 120, need: 5, n: 0, band: S.band({ x: s.x, z: s.z, r: s.r, left: 5, max: 4, posts: S.around(from, 4, 6), storm: s.flag }) }; },
     step(S, e) { e.n = 5 - e.band.left; return e.band.left <= 0; }, end(S, e, ok) { if (ok) return; const L = [...e.band.up]; e.band.up.clear(); S.lose(e.s, L); },
   },
 };
@@ -84,7 +84,7 @@ export function stir(S, kind) { for (const k of kind ? [kind] : S.mix(Object.key
 export function scoutStep(S, dt) {
   const R = ROAM.scout, m = S.me, b = S.scouts; if (b) { b.time -= dt; if (b.time <= 0 || b.left <= 0 || !b.up.size) { b.end = true; S.scouts = null; S.lull = R.gap; return; } if (S.heat <= 0 && (b.turn -= dt) <= 0) { b.turn = 6; Object.assign(b.walk[0], { x: m.x, y: m.y, z: m.z }); } if (!b.told && S.foes(m, 34)) { b.told = true; S.say('scout'); } return; }
   if (S.heat > 0) { S.lull = Math.max(S.lull, R.gap); return; } if (!m.alive || m.hop || S.event || S.boss || S.won || (S.lull -= dt) > 0) return; S.lull = 5;
-  const at = pick(S, within(S, [...S.map.open, ...S.map.homes], ...R.from).filter(p => Math.abs(p.y - m.y) < 6 && !S.seen(p) && quiet(S, p, 4))); if (!at || S.actors.filter(a => a.team && a.away).length < R.left) return;
+  const at = pick(S, within(S, [...S.open, ...S.map.homes], ...R.from).filter(p => Math.abs(p.y - m.y) < 6 && !S.seen(p) && quiet(S, p, 4))); if (!at || S.actors.filter(a => a.team && a.away).length < R.left) return;
   const q = S.scouts = S.band({ x: at.x, z: at.z, r: 60, left: R.left, posts: S.around(at, R.left, 3), walk: [{ x: m.x, y: m.y, z: m.z }], step: 0, time: R.time, turn: 6 }); S.muster(q);
 }
 export function eventStep(S, dt) {

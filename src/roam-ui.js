@@ -5,6 +5,7 @@ import { PLACES, CHEST_IDS, WATER, RIVER, nearLine, sea, gap } from './field.js'
 import { rankOf, loadRoam, saveRoam, cleanRoam } from './roam.js';
 import { plan, drawMap, spot } from './roam-map.js';
 import { blessText, BAD } from './omikuji.js';
+import { saveMade } from './craft.js';
 import { TITLES, countRoam } from './records.js';
 import { esc } from './kit.js';
 import { CAR, PLANE } from './config.js';
@@ -26,9 +27,9 @@ export const wipe = () => saveRoam(cleanRoam(null));
 export class RoamUi {
   // g = { hud, audio, fx, point, later(秒, 関数), quake(場所, 強さ), buzz(ミリ秒, 強さ), resume, rec, keep() 戦績を保存 }
   constructor(g) { this.g = g; this.sim = null; this.last = {}; this.box = []; $('pins').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) this.choose(b.dataset.p); }); $('trav').addEventListener('click', e => { if (e.target.closest('button')) this.go(); }); addEventListener('resize', () => this.shown && this.draw()); }
-  start(sim, me) { Object.assign(this, { sim, me, q: [], nT: 1.2, lineT: 0, saveT: 20, tickT: 0, airT: 0, seenAt: {}, last: {}, t: 0, tT: 0, pick: '', shown: false, wet: 0, slipT: 0 }); $('slip').hidden = true; $('gain').innerHTML = ''; $('line').className = ''; for (const id of ['emark', 'foe']) $(id).hidden = true; $('rhud').hidden = false; $('dnote').textContent = '近くの味方の拠点から復帰します'; plan(sim.map); this.draw(); this.refresh(); } // 地図の絵は描くのに時間がかかるので、歩き出す前に作っておく
+  start(sim, me) { Object.assign(this, { sim, me, q: [], nT: 1.2, lineT: 0, saveT: 20, tickT: 0, airT: 0, seenAt: {}, last: {}, t: 0, tT: 0, pick: '', shown: false, wet: 0, slipT: 0, madeV: sim.craft.ver }); $('slip').hidden = true; $('gain').innerHTML = ''; $('line').className = ''; for (const id of ['emark', 'foe']) $(id).hidden = true; $('rhud').hidden = false; $('dnote').textContent = '近くの味方の拠点から復帰します'; plan(sim.map); this.draw(); this.refresh(); } // 地図の絵は描くのに時間がかかるので、歩き出す前に作っておく
   stop() { if (!this.sim) return; this.g.audio.engine(null); this.save(); this.sim = null; $('rhud').hidden = $('emark').hidden = true; $('dnote').textContent = 'まもなく復帰'; $('zmark').style.color = ''; }
-  save() { const s = this.sim; if (!s) return; saveRoam(s.data()); const r = this.g.rec, add = Math.floor(s.clock - this.tT); if (add > 0) { this.tT += add; countRoam(r, 'time', { s: add }); } this.saveT = 20; this.g.keep(); }
+  save() { const s = this.sim; if (!s) return; saveRoam(s.data()); if (s.craft.ver !== this.madeV) { this.madeV = s.craft.ver; saveMade(s.craft.data()); } const r = this.g.rec, add = Math.floor(s.clock - this.tT); if (add > 0) { this.tT += add; countRoam(r, 'time', { s: add }); } this.saveT = 20; this.g.keep(); }
 
   // ---- 起きたことを見せる ----
   on(k, e) {
@@ -42,6 +43,7 @@ export class RoamUi {
     else if (k === 'clear') { this.news('ネオンフロンティアを取り返した', '街の広場へ戻ると、次の周が始まる', 'take', 5200, 3); play('win'); this.party(s.sites.at(-1).flag); this.save(); }
     else if (k === 'round') { this.news(`${e.n}周目`, '敵が少し強くなった。拠点と宝箱は元に戻った', 'skill', 3800, 3); play('gate'); this.save(); }
     else if (k === 'chest') { const c = e.c; fx.burst({ x: c.x, y: c.y + 0.7, z: c.z }, { x: 0, y: 1, z: 0 }, 34, 0xffc24a, 5, 1.3, 0.8); play('chest'); this.g.buzz(40, 0.5); this.save(); }
+    else if (k === 'put' || k === 'unput') this.craft(k === 'put', e, play);
     else if (k === 'omi') this.omi(e, play);
     else if (k === 'chip') { this.news(`強化: ${CHIPS[e.k].label}`, `${chipText(e.k, e.n)}（${e.n} / ${CHIPS[e.k].max}枚）`, 'skill', 2400, 1); this.g.later(0.35, () => play('chip')); this.save(); }
     else if (k === 'locked') { this.tip(`${e.S.name}を取り返すと、この箱の鍵が開く`); play('locked', e.c); }
@@ -69,6 +71,11 @@ export class RoamUi {
     else if (k === 'pod') { const at = e.at; this.g.quake(at, 1.6); fx.boom({ x: at.x, y: at.y + 0.6, z: at.z }, 2.4, 0xffb454, at.y); play('boom', at); }
     else if (k === 'hop') { const a = e.a; fx.burst({ x: a.x, y: a.y + 0.2, z: a.z }, { x: 0, y: 1, z: 0 }, 22, 0x48d8ff, 8, 1.2, 0.5); play('pad', a === me ? null : a); }
     else return false; return true;
+  }
+  // 置いたとき、こわしたとき
+  craft(put, { p, a, quiet }, play) {
+    const mine = a === this.me, b = p.box, at = { x: p.x, y: (b.y0 + b.y1) / 2, z: p.z }; this.saveT = Math.min(this.saveT, 1.5); if (quiet) return; play(put ? 'put' : 'unput', mine ? null : at); if (mine) this.g.buzz(put ? 18 : 30, 0.35);
+    if (put) for (let i = 0; i < 4; i++) this.g.fx.smoke({ x: p.x + (i % 2 ? 1 : -1) * (b.x1 - b.x0) * 0.45, y: b.y0 + 0.12, z: p.z + (i > 1 ? 1 : -1) * (b.z1 - b.z0) * 0.45 }, { x: 0, y: 0.35, z: 0 }, 0.5, 0.2, 0xd8c8a8); else this.g.fx.debris(at, { x: 0, y: 1, z: 0 }, 12, 0x9a7450, 4, 0.12, b.y0); if (put && mine && p.k === 'flag') this.news('自分の拠点', '地図から移動できて、倒されたときもここから復帰できる', 'take', 3000, 2);
   }
   // 空の輪。1つ目で計り始め、最後までくぐると記録が残る
   lap({ st, n, at, t, best, first }, play) {
@@ -141,16 +148,16 @@ export class RoamUi {
   close() { this.shown = false; }
   draw() { if (this.sim && this.shown) drawMap($('mapcv'), this.sim, this.me, this.marks()); }
   pins() {
-    const s = this.sim, D = s.save, here = s.home()?.id; $('pins').innerHTML = Object.entries(PLACES).map(([id, p]) => {
-      const S = s.sites.find(q => q.id === id), base = id === 'town' || S?.own === 0, seen = D.seen.includes(id), [x, y] = spot(S ? S.flag : p), cls = base ? 'base' : S ? 'foe' : seen ? 'seen' : 'dim', lock = S?.id === 'fort' && S.own && !s.gate; return `<button data-p="${id}" class="${cls}${here === id ? ' here' : ''}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%" aria-label="${seen || S ? p.name : 'まだ行っていない場所'}"><i></i><span>${seen || S ? p.name : '？'}${lock ? '<small>門は閉じている</small>' : ''}</span></button>`;
+    const s = this.sim, D = s.save, here = s.home()?.id, camp = s.craft.camp(); $('pins').innerHTML = [...Object.entries(PLACES), ...(camp ? [['mine', camp]] : [])].map(([id, p]) => {
+      const S = s.sites.find(q => q.id === id), base = id === 'town' || id === 'mine' || S?.own === 0, seen = id === 'mine' || D.seen.includes(id), [x, y] = spot(S ? S.flag : p), cls = base ? 'base' : S ? 'foe' : seen ? 'seen' : 'dim', lock = S?.id === 'fort' && S.own && !s.gate; return `<button data-p="${id}" class="${cls}${here === id ? ' here' : ''}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%" aria-label="${seen || S ? p.name : 'まだ行っていない場所'}"><i></i><span>${seen || S ? p.name : '？'}${lock ? '<small>門は閉じている</small>' : ''}</span></button>`;
     }).join(''); const m = this.me, [x, y] = spot(m); if (m.alive) $('pins').insertAdjacentHTML('beforeend', `<svg class="me" viewBox="-12 -12 24 24" aria-hidden="true" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;rotate:${(-m.yaw).toFixed(3)}rad"><path d="M0-10 7.4 8.4 0 4.6-7.4 8.4z"/></svg>`);
   }
   // 移動できない理由。できるときは空
   why(id) { const s = this.sim, m = this.me; return !m.alive ? '復帰するまで移動できません。' : m.mech > 0 ? 'メックに乗っている間は移動できません。' : m.ride ? '乗り物を降りると、移動できます。' : m.hop || m.air ? '地面に立っているときに移動できます。' : s.home()?.id === id ? 'いま、ここにいます。' : !s.calmly() ? '敵が近くにいる間と、戦った直後は移動できません。' : ''; }
   choose(id) {
-    this.pick = id; for (const b of $('pins').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.p === id); const el = $('trav'), s = this.sim, p = PLACES[id]; if (!p) { el.innerHTML = `<p>${s.sites.some(S => S.own === 0) ? '青い拠点を選ぶと、そこへ移動できます。' : '敵の拠点を取り返すと、地図から移動できるようになります。'}</p>`; return; }
-    const S = s.sites.find(q => q.id === id), base = id === 'town' || S?.own === 0, seen = s.save.seen.includes(id), L = s.chests.filter(c => c.at === id), got = L.filter(c => s.opened.has(c.id)).length, why = base && this.why(id), box = seen && L.length ? `宝箱 ${got}/${L.length}` : '';
-    el.innerHTML = `<h3>${seen || S ? p.name : 'まだ行っていない場所'}</h3><p>${base ? [box, why].filter(Boolean).join('　') || '味方の拠点です。' : S ? S.id === 'fort' && !s.gate ? '5つの拠点をすべて取り返すと、門が開きます。' : `敵の拠点。残り${S.left}人。${box}` : seen ? box || '静かな場所です。' : '近くまで行くと、名前と宝箱の場所が分かります。'}</p>${base && !why ? '<button class="primary">ここへ移動する</button>' : ''}`;
+    this.pick = id; for (const b of $('pins').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.p === id); const el = $('trav'), s = this.sim, p = PLACES[id] || id === 'mine' && s.craft.camp(); if (!p) { el.innerHTML = `<p>${s.sites.some(S => S.own === 0) ? '青い拠点を選ぶと、そこへ移動できます。' : '敵の拠点を取り返すと、地図から移動できるようになります。'}</p>`; return; }
+    const S = s.sites.find(q => q.id === id), base = id === 'town' || id === 'mine' || S?.own === 0, seen = id === 'mine' || s.save.seen.includes(id), L = s.chests.filter(c => c.at === id), got = L.filter(c => s.opened.has(c.id)).length, why = base && this.why(id), box = seen && L.length ? `宝箱 ${got}/${L.length}` : '';
+    el.innerHTML = `<h3>${seen || S ? p.name : 'まだ行っていない場所'}</h3><p>${base ? [box, why].filter(Boolean).join('　') || (id === 'mine' ? '自分で旗を立てた拠点です。' : '味方の拠点です。') : S ? S.id === 'fort' && !s.gate ? '5つの拠点をすべて取り返すと、門が開きます。' : `敵の拠点。残り${S.left}人。${box}` : seen ? box || '静かな場所です。' : '近くまで行くと、名前と宝箱の場所が分かります。'}</p>${base && !why ? '<button class="primary">ここへ移動する</button>' : ''}`;
   }
   go() { if (!this.pick || this.why(this.pick)) return this.choose(this.pick); const id = this.pick; this.g.resume(); this.sim.travel(id); }
   info() {

@@ -8,6 +8,7 @@ import { GuardBrain, BuddyBrain, LINES } from './roam-bots.js';
 import { BAD, MOST, read, today, cleanOmi } from './omikuji.js';
 import { makeCars, carStep, rideTick, hurtCar, getOut } from './car.js';
 import { drift, ringStep } from './plane.js';
+import { Craft } from './craft.js';
 import { questStep, questKill, eventStep, scoutStep } from './roam-tasks.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), face = (a, b) => Math.atan2(a.x - b.x, a.z - b.z), OUT = { alive: false, away: true, respawn: Infinity, unit: null, boss: false };
@@ -19,7 +20,7 @@ const KEY = 'ca-next-roam', NUM = ['xp', 'wins', 'took', 'chests', 'quests', 'ev
 export function cleanRoam(o) {
   const num = (v, max = 1e7) => Number.isFinite(v) && v > 0 ? Math.min(max, Math.floor(v)) : 0, some = (L, all) => Array.isArray(L) ? [...new Set(L.filter(k => all.includes(k)))] : [], ids = SITES.map(s => s.id); if (!o || typeof o !== 'object') o = {};
   const d = { v: 1, round: Math.max(1, num(o.round, 99)), ...Object.fromEntries(NUM.map(k => [k, num(o[k])])), chips: Object.fromEntries(Object.keys(CHIPS).map(k => [k, num(o.chips?.[k], CHIPS[k].max)])), own: some(o.own, [...ids, 'fort']), open: some(o.open, CHEST_IDS), seen: some(o.seen, Object.keys(PLACES)), at: 'town', air: num(o.air, 9999), day: Number.isFinite(o.day) ? ((o.day % 1) + 1) % 1 : ROAM.dawn, omi: cleanOmi(o.omi) };
-  d.chain %= ROAM.quest.chain; if (ids.some(k => !d.own.includes(k))) d.own = d.own.filter(k => k !== 'fort'); if (d.own.includes(o.at)) d.at = o.at; return d; // 5つそろっていないのに砦だけ落ちている、ということはない
+  d.chain %= ROAM.quest.chain; if (ids.some(k => !d.own.includes(k))) d.own = d.own.filter(k => k !== 'fort'); if (d.own.includes(o.at) || o.at === 'mine') d.at = o.at; return d; // 5つそろっていないのに砦だけ落ちている、ということはない
 }
 export const loadRoam = () => { try { return cleanRoam(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { return cleanRoam(null); } };
 export const saveRoam = d => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* 保存できなくても遊べる */ } };
@@ -30,11 +31,11 @@ export class RoamSim extends Sim {
   constructor(o = {}) {
     super({ ...o, mode: 'team', emit: () => {} }); Object.assign(this, { mode: 'roam', target: Infinity, time: 1e6, phase: 'live', count: 0, emit: o.emit || (() => {}) }); this.core.t = Infinity; this.survey(0);
   }
-  setup({ save, human = true, difficulty, date }) {
+  setup({ save, human = true, difficulty, date, made }) {
     this.date = date || today; this.luckT = this.luckOn = 0; this.luckHint = false; // date=今日の日付を返す関数
     const F = field(), d = this.save = cleanRoam(save); this.omi = d.omi && d.omi.day === this.date() ? read(d.omi.n) : null; this.map = { ...F, mech: { ...F.mech } }; this.real = human; this.hard = ROAM.hard[difficulty] || 1; this.guns = ROAM.fire[difficulty] || 3; // real=人が遊んでいる。タイトルの背景では仲間だけが街を歩く
     this.cars = makeCars(F.cars); this.car = null; this.useOn = false; this.lap = { n: 0, t: 0, on: false, p: null }; // lap=空の輪。n=くぐった数
-    this.chests = [...F.chests, ...F.sites.map(s => ({ ...s.chest, id: s.id + '!', at: s.id, lock: s.id }))]; this.opened = new Set(d.open); this.bands = []; this.turns = new Set(); this.turnT = 0; // bands=乱入で来る組 turns=いま撃ってよい敵
+    this.chests = [...F.chests, ...F.sites.map(s => ({ ...s.chest, id: s.id + '!', at: s.id, lock: s.id }))]; this.opened = new Set(d.open); this.bands = []; this.turns = new Set(); this.turnT = 0; this.craft = new Craft(this, made); // bands=乱入で来る組 turns=いま撃ってよい敵
     Object.assign(this, { heat: 0, night: 0, main: null, quest: null, event: null, boss: null, coreIn: 0, askT: ROAM.quest.first, evT: ROAM.event.first, lull: ROAM.scout.first, scouts: null, tick4: 0, place: '', sayT: 6, idleT: 40, lockT: 0, padT: 0 }); this.reset();
   }
   reset() { // 拠点と野営地を、いまの周の状態で並べる
@@ -43,7 +44,7 @@ export class RoamSim extends Sim {
     this.gate = this.sites.every(s => s.own === 0 || s.id === 'fort'); this.won = d.own.includes('fort'); this.build();
   }
   build() { // 当たり判定と経路。赤の砦のバリアは、門が開くと消える
-    const F = this.map; this.phys = new FieldPhysics(F.solids, F.terrain); this.phys.deep = ROAM.deep; if (this.gate) this.phys.drop(F.solids.filter(b => b.k === 'shield')); this.nav = new FieldNav(this.phys, F.bounds, { water: WATER - 0.25, cap: 2600 });
+    const F = this.map; this.phys = new FieldPhysics([...F.solids], F.terrain); this.phys.deep = ROAM.deep; if (this.gate) this.phys.drop(F.solids.filter(b => b.k === 'shield')); this.nav = new FieldNav(this.phys, F.bounds, { water: WATER - 0.25, cap: 2600 }); for (const p of this.craft.list) this.phys.add(p.solids);
   }
   people({ playerName = 'PLAYER', cls = 'esper', weapon = 'rifle' }) {
     const add = (o, Brain) => { const a = { id: this.actors.length, human: false, charge: 0, cmd: newCmd(), kills: 0, deaths: 0, shots: 0, hits: 0, heads: 0, streak: 0, best: 0, cap: 0, x: 0, y: 0, z: 0, yaw: 0, ...o }; this.actors.push(a); if (Brain) a.brain = new Brain(this, a); return a; };
@@ -57,7 +58,8 @@ export class RoamSim extends Sim {
 
   // ---- 出てくる、戻ってくる ----
   get fire() { const d = this.save; return this.guns - (d.round === 1 && !d.own.length ? 1 : 0); } // 同時に撃ってよい敵の数。最初の拠点を取り返すまでは1人少ない
-  bases() { return [{ id: 'town', name: PLACES.town.name, ...PLACES.town, back: this.map.homes }, ...this.sites.filter(s => s.own === 0)]; }
+  bases() { return [{ id: 'town', name: PLACES.town.name, ...PLACES.town, back: this.map.homes }, ...this.sites.filter(s => s.own === 0), ...(this.craft.camp() ? [this.craft.camp()] : [])]; }
+  get open() { const L = this.craft.list; return L.length ? this.map.open.filter(p => !L.some(q => dist(p, q) < 5)) : this.map.open; } // 何もない開けた所。人が何か建てた所は除く
   foes(p, r) { return this.actors.some(e => e.alive && e.team && dist(e, p) < r); }
   spawn(a) {
     if (a.mech > 0) this.mechEnd(a, 'gone'); if (a.team) { this.appear(a, this.map.homes[0]); Object.assign(a, OUT); return; } // 敵は、近づくまで出さない

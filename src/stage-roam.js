@@ -52,7 +52,7 @@ export class RoamWorld extends World {
   }
   near(x, z) { return this.cells.get(Math.floor(x / 8) * 999 + Math.floor(z / 8)) || []; }
   kindAt(p) { const b = this.near(p.x, p.z).find(b => !b.air && p.x > b.x0 - 0.04 && p.x < b.x1 + 0.04 && p.y > b.y0 - 0.04 && p.y < b.y1 + 0.04 && p.z > b.z0 - 0.04 && p.z < b.z1 + 0.04); return b && STEELY.has(b.k) ? 'metal' : 'stone'; }
-  foot(a) { const t = this.near(a.x, a.z).find(b => a.x > b.x0 && a.x < b.x1 && a.z > b.z0 && a.z < b.z1 && Math.abs(b.y1 - a.y) < 0.12); return t ? STEELY.has(t.k) || t.k === 'slab' || t.k === 'mstair' ? 'metal' : WOODY.has(t.k) ? 'wood' : 'stone' : a.y < WATER + 0.35 ? 'water' : 'stone'; }
+  foot(a) { if (this.built?.under(a)) return 'wood'; const t = this.near(a.x, a.z).find(b => a.x > b.x0 && a.x < b.x1 && a.z > b.z0 && a.z < b.z1 && Math.abs(b.y1 - a.y) < 0.12); return t ? STEELY.has(t.k) || t.k === 'slab' || t.k === 'mstair' ? 'metal' : WOODY.has(t.k) ? 'wood' : 'stone' : a.y < WATER + 0.35 ? 'water' : 'stone'; }
   wet() { return false; } pool(a) { return Math.max(WATER, a.y) + 0.06; } // pool=しぶきを出す高さ
   reflect() {} setRain() {}
   enter() { super.enter(); this.live.enter?.(); }
