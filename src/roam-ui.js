@@ -3,7 +3,7 @@
 import { ROAM, CHIPS, MECH, TEAM } from './config.js';
 import { PLACES, CHEST_IDS, WATER, RIVER, nearLine, sea, gap } from './field.js';
 import { rankOf, loadRoam, saveRoam, cleanRoam } from './roam.js';
-import { drawMap, spot } from './roam-map.js';
+import { plan, drawMap, spot } from './roam-map.js';
 import { TITLES, countRoam } from './records.js';
 import { esc } from './kit.js';
 
@@ -24,7 +24,7 @@ export const wipe = () => saveRoam(cleanRoam(null));
 export class RoamUi {
   // g = { hud, audio, fx, point, later(秒, 関数), quake(場所, 強さ), buzz(ミリ秒, 強さ), resume, rec, keep() 戦績を保存 }
   constructor(g) { this.g = g; this.sim = null; this.last = {}; $('pins').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) this.choose(b.dataset.p); }); $('trav').addEventListener('click', e => { if (e.target.closest('button')) this.go(); }); addEventListener('resize', () => this.shown && this.draw()); }
-  start(sim, me) { Object.assign(this, { sim, me, q: [], nT: 1.2, lineT: 0, saveT: 20, tickT: 0, airT: 0, seenAt: {}, last: {}, t: 0, tT: 0, pick: '', shown: false, wet: 0 }); $('gain').innerHTML = ''; $('line').className = ''; for (const id of ['emark', 'foe']) $(id).hidden = true; $('rhud').hidden = false; $('dnote').textContent = '近くの味方の拠点から復帰します'; this.draw(); this.refresh(); }
+  start(sim, me) { Object.assign(this, { sim, me, q: [], nT: 1.2, lineT: 0, saveT: 20, tickT: 0, airT: 0, seenAt: {}, last: {}, t: 0, tT: 0, pick: '', shown: false, wet: 0 }); $('gain').innerHTML = ''; $('line').className = ''; for (const id of ['emark', 'foe']) $(id).hidden = true; $('rhud').hidden = false; $('dnote').textContent = '近くの味方の拠点から復帰します'; plan(sim.map); this.draw(); this.refresh(); } // 地図の絵は描くのに時間がかかるので、歩き出す前に作っておく
   stop() { if (!this.sim) return; this.save(); this.sim = null; $('rhud').hidden = $('emark').hidden = true; $('dnote').textContent = 'まもなく復帰'; $('zmark').style.color = ''; }
   save() { const s = this.sim; if (!s) return; saveRoam(s.data()); const r = this.g.rec, add = Math.floor(s.clock - this.tT); if (add > 0) { this.tT += add; countRoam(r, 'time', { s: add }); } this.saveT = 20; this.g.keep(); }
 

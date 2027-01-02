@@ -114,7 +114,7 @@ function tune(dt) {
   music.feel(dt, { add: stir, final: live && sim.phase === 'live' && (roaming() ? !!sim.boss : sim.time <= (sim.mode === 'range' ? 10 : 60) || Math.max(...sim.score) >= sim.target * 0.75), mech: live && me?.mech > 0, soft: state === 'pause' || state === 'play' && !me.alive }); stir = 0;
 }
 function onEvent(k, e) {
-  const mine = e.a && e.a === me, inPlay = state === 'play' || !!net && state === 'pause'; const assist = !!me && count(tl, k, e, me, sim.time);
+  const mine = e.a && e.a === me, inPlay = state === 'play' || !!net && state === 'pause'; const assist = !!me && count(tl, k, e, me, roaming() ? sim.clock : sim.time);
   if (document.hidden && !['spawn', 'kill', 'end', 'dome'].includes(k)) return; // 見えていない間は演出を省く
   if (inPlay) mood(k, e, mine); if (me && roaming() && roam.on(k, e)) return;
   if (k === 'shot') {
@@ -223,7 +223,7 @@ function heroFrame(dt, id) {
   const p = id === 'rstand' ? best : opt, r = $(id).getBoundingClientRect(); hero.set({ cls: p.cls, weapon: p.weapon, face: id === 'rstand' ? faceOf(best) : face, team: id === 'rstand' ? best.team : me ? me.team : netTeam, gun: id === 'kstand' && kview === 'wpn', world: world.id }); hero.update(dt, cam, { x: r.x, y: r.y, w: r.width, h: r.height }, innerWidth, innerHeight, $('face').open);
 }
 function frame(dt) {
-  tune(dt); let look = { dx: 0, dy: 0 }; const at = heroAt(); if (!at) hero.close(cam);
+  tune(dt); let look = { dx: 0, dy: 0 }; if (input?.menu() && !document.querySelector('dialog[open]')) { if (state === 'play') pause(); else if (state === 'pause') resume(); } const at = heroAt(); if (!at) hero.close(cam);
   if (state !== 'pause' || net) {
     time += dt; if (state === 'play' && me.alive) look = input.apply(me, dt, sim); else if (input) input.dx = input.dy = 0;
     const n = Math.ceil(dt / (1 / 60)); if (sim.remote) sim.step(dt); else for (let i = 0; i < n; i++) sim.step(dt / n); net?.frame(dt);

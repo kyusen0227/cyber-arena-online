@@ -14,7 +14,7 @@ export class Input {
   }
   // クリックなしで始まった試合では、ブラウザーがマウスの固定を断る。次のクリックでやり直し、それも続けて断られたら固定なしで動かす
   request(click) {
-    if (this.touch) return; const ng = () => { if (!this.active || this.lock) return; if (click && ++this.denied >= 3) this.noLock = true; $('clickme').hidden = this.noLock; };
+    if (this.touch) return; const ng = () => { if (!this.active || this.lock) return; if (click && ++this.denied >= 3) this.noLock = true; $('clickme').hidden = this.noLock || this.soft; };
     try { const p = this.canvas.requestPointerLock(); p?.catch?.(ng); } catch { ng(); }
   }
   start() { this.active = true; this.denied = 0; this.reset(); this.request(); $('touch').hidden = !this.touch; }
@@ -31,6 +31,8 @@ export class Input {
   gamepad(dt) {
     const g = [...(navigator.getGamepads?.() || [])].find(Boolean); this.pad = { f: 0, r: 0 }; if (!g) return; if (g.buttons.some(q => q.pressed) || g.axes.some(q => Math.abs(q) > 0.25)) { this.padT = this.now; this.dev = g; } const z = v => Math.abs(v) < 0.14 ? 0 : (v - Math.sign(v) * 0.14) / 0.86, b = i => !!g.buttons[i]?.pressed, P = this.pad; P.f = -z(g.axes[1]); P.r = z(g.axes[0]); const k = dt * 1250; this.dx += z(g.axes[2]) * Math.abs(z(g.axes[2])) ** 0.5 * k; this.dy += z(g.axes[3]) * Math.abs(z(g.axes[3])) ** 0.5 * k * 0.7; P.fire = b(7); P.ads = b(6); P.skill = b(5); P.nade = b(4); P.jump = b(0); P.reload = b(2); P.sprint = b(10) || Math.hypot(P.f, P.r) > 0.95; P.crouch = b(1); if (b(1) && !this.pb) this.slideQ = true; this.pb = b(1);
   }
+  // ゲームパッドのメニューボタンを押した瞬間だけ true。止めている間も読む
+  menu() { const g = [...(navigator.getGamepads?.() || [])].find(Boolean), on = !!(g?.buttons[8]?.pressed || g?.buttons[9]?.pressed), hit = on && !this.pm; this.pm = on; return hit; }
   get soft() { return this.touch || this.now - this.padT < 4; } // 指かスティックで狙っている
   // 手応えの振動
   buzz(ms, k = 0.5) {

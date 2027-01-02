@@ -19,3 +19,8 @@ test('全部できた人には何も出さない。保存した値が壊れて�
   const c = new Coach(Object.fromEntries(STEPS.map(s => [s.k, 9]))); assert.equal(go(c, man({ ammo: 1, charge: 100 }), 5).step, null);
   assert.deepEqual(cleanTaught({ move: 9, look: 'x', bad: 3 }), { move: 9 }); for (const v of [null, undefined, 'a', 5, []]) assert.deepEqual(cleanTaught(v), {});
 });
+test('オープンワールドの案内は、オープンワールドで、その場に来たときだけ出る', () => {
+  const world = o => ({ phase: 'live', mode: 'roam', chests: [], opened: new Set(), save: { chests: 0 }, map: { pads: [{ from: { x: 90, y: 0, z: 0 } }] }, sites: [], clock: 5, heat: 0, ...o }), a = man({ x: 0, y: 0, z: 0, hop: null, low: false }), first = (o, t = {}) => { const c = new Coach(t), s = world(o); let r; for (let i = 0; i < 60; i++) r = c.tick(1 / 30, a, s); return r.step.k; };
+  const box = { chests: [{ id: 'a', x: 0, y: 0, z: 4 }] }; assert.equal(first({}), 'move'); assert.equal(first(box), 'chest'); assert.equal(first({ ...box, mode: 'team' }), 'move', 'ほかのルールでは出さない'); assert.equal(first({ ...box, opened: new Set(['a']) }), 'move'); const t = {}; first({ ...box, save: { chests: 1 } }, t); assert.equal(t.chest, 9, '一度開けた人には出さない');
+  assert.equal(first({ map: { pads: [{ from: { x: 6, y: 0, z: 0 } }] } }), 'pad'); assert.equal(first({ sites: [{ on: true, hot: 0, x: 0, z: 40, r: 20 }] }), 'sneak'); assert.equal(first({ sites: [{ on: true, hot: 5, x: 0, z: 40, r: 20 }] }), 'move', '気づかれたあとは出さない'); assert.equal(first({ clock: 30 }), 'map'); assert.equal(first({ clock: 30, mapped: true }), 'move');
+});

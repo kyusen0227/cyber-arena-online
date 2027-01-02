@@ -13,8 +13,11 @@ test('伸びるメロディは、鳴っている和音と半音でぶつから�
   for (const n in SONGS) { const S = SONGS[n], k = S.parts[S.form[0]].ch.length; for (let b = 0; b < lengthOf(S); b++) { const P = S.parts[S.form[Math.floor(b / k)]], ch = CHORD[P.ch[b % k]]; for (const L of [P.lead, P.bell]) for (const [t, m, l] of L ? L[b % L.length] : []) if (l >= 4) for (const q of ch.v) assert.notEqual(pc(m - q), 1, `${n} ${b}小節 ${t}: ${m} と ${q}`); } }
 });
 test('激しいほど音が増え、メックでは低い太鼓とギターが加わる', () => {
-  for (const n of ['station', 'sea', 'shrine']) { const c = [0, 1, 2].map(level => all(n, { level }).flat().length); assert.ok(c[0] < c[1] && c[1] < c[2], c.join()); const has = (o, id) => all(n, o).every(b => b.some(q => q[1] === id)); assert.ok(has({ level: 2, mech: true }, 'gtr') && has({ level: 2, mech: true }, 'tom')); }
+  for (const n of ['station', 'sea', 'shrine', 'roam']) { const c = [0, 1, 2].map(level => all(n, { level }).flat().length); assert.ok(c[0] < c[1] && c[1] < c[2], c.join()); const has = (o, id) => all(n, o).every(b => b.some(q => q[1] === id)); assert.ok(has({ level: 2, mech: true }, 'gtr') && has({ level: 2, mech: true }, 'tom')); }
   assert.deepEqual([levelOf({ heat: 0 }), levelOf({ heat: 0.4 }), levelOf({ heat: 0.9 }), levelOf({ heat: 0, final: true }), levelOf({ heat: 0, mech: true })], [0, 1, 2, 2, 2]);
+});
+test('オープンワールドの曲は、歩いている間は太鼓が鳴らず、戦うと加わる', () => {
+  const DRUM = ['kick', 'snare', 'clap', 'hat', 'open', 'ride', 'crash', 'tom', 'rise'], n = level => all('roam', { level }).flat().filter(q => DRUM.includes(q[1])).length; assert.equal(n(0), 0); assert.ok(n(1) > 200 && n(2) > n(1)); assert.ok(all('roam', { level: 0 }).every(b => b.length > 4), '静かな間も伴奏は続く');
 });
 test('残り1分の転調で、打楽器以外がそろって上がる', () => {
   const a = barNotes('station', 20, { level: 2 }), b = barNotes('station', 20, { level: 2, key: 2 }); a.forEach((q, i) => assert.equal(b[i][2], q[2] === null ? null : q[2] + 2));

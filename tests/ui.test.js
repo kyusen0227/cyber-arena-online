@@ -17,6 +17,13 @@ test('どの画面の形でも、姿が枠に収まる', () => {
 });
 
 test('すべてのステージに立つ場所がある', () => { for (const k of Object.keys(STAGES)) assert.ok(SPOTS[k], k); });
+test('オープンワールドのタイトルで立つ場所は、地面の上で、物に埋まらない', async () => {
+  const { buildField } = await import('../src/field.js'), { FieldPhysics } = await import('../src/terrain.js'), M = buildField(), P = new FieldPhysics(M.solids, M.terrain), [x, y, z] = SPOTS.roam.at; assert.ok(Math.abs(P.ground(x, z, y + 0.5) - y) < 0.05, String(P.ground(x, z, y + 0.5))); assert.ok(!P.blocked(x, z, y));
+});
+test('ゲームパッドのメニューボタンは、押した瞬間だけ数える', async () => {
+  const { Input } = await import('../src/input.js'), pads = [null, { buttons: Array.from({ length: 16 }, () => ({ pressed: false })) }], me = {}, hit = () => Input.prototype.menu.call(me), B = pads[1].buttons; Object.defineProperty(globalThis.navigator, 'getGamepads', { configurable: true, value: () => pads });
+  assert.equal(hit(), false); B[9].pressed = true; assert.deepEqual([hit(), hit()], [true, false]); B[9].pressed = false; hit(); B[8].pressed = true; assert.equal(hit(), true); pads[1] = null; assert.equal(hit(), false);
+});
 
 test('性能の棒はゲームの数値から計算され、0から1に収まる', () => {
   for (const k in CLASSES) { assert.match(UNIFORM[k], /^#[0-9a-f]{6}$/); for (const s of clsStats(k)) assert.ok(s.k > 0 && s.k <= 1 && s.label && s.v !== undefined, k + s.label); }

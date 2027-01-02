@@ -23,6 +23,7 @@ test('宝箱は、歩くか、飛び台か、箱に跳び乗れば、必ず手�
   const by = [...M.pads.map(p => p.to)]; let walk = 0, high = 0; assert.ok(M.chests.length >= 30); assert.equal(new Set(M.chests.map(c => `${c.x},${c.z}`)).size, M.chests.length);
   for (const c of M.chests) { assert.ok(free(c), `埋まっている ${c.at} ${c.x},${c.y},${c.z}`); if (open(c) < 1.6) { walk++; continue; } high++; const pad = by.some(p => Math.abs(p.y - c.y) < 1 && Math.hypot(p.x - c.x, p.z - c.z) < 12), road = c.at === 'wild' && c.y > 6, climb = ['port', 'fall'].includes(c.at) && c.y - P.base(c.x, c.z) < 2.9; assert.ok(pad || road || climb, `届かない ${c.at} ${c.x},${c.y},${c.z}`); }
   assert.ok(walk > 20 && high >= 4, `${walk} ${high}`);
+  for (const c of M.chests) if (Math.abs(c.y - M.terrain.at(c.x, c.z)) < 0.1) for (const [a, b] of [[0, 0], [0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) assert.ok(M.terrain.normal(c.x + a, c.z + b, 1).y > 0.96, `斜面に傾いて埋まる ${c.id} ${c.x},${c.z}`);
 });
 test('飛び台の着地点は空いていて、飛んでいる間に建物へ突き当たらない', () => {
   for (const { from, to, up } of M.pads) { assert.ok(free(from) && free(to), `${from.x},${from.z} → ${to.x},${to.z}`); const G = 18, dy = to.y - from.y, top = Math.max(0, dy) + up, v = Math.sqrt(2 * G * top), T = v / G + Math.sqrt(2 * (top - dy) / G); for (let i = 1; i < 60; i++) { const t = T * i / 60, k = i / 60, x = from.x + (to.x - from.x) * k, z = from.z + (to.z - from.z) * k, y = from.y + v * t - G * t * t / 2; assert.ok(!P.blocked(x, z, y), `ぶつかる ${from.x},${from.z}→${to.x},${to.z} で ${x.toFixed(1)},${y.toFixed(1)},${z.toFixed(1)}`); assert.ok(P.base(x, z) < y + 0.3); } }
