@@ -7,20 +7,23 @@ import { HALF, WATER } from './field.js';
 const v3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), c3 = () => ({ value: new THREE.Color() }), f1 = (v = 0) => ({ value: v }), K = (1 / (HALF * 2)).toFixed(7);
 // 共有する値。t=時間 night=夜の深さ fog=[遠くのかすみ, 低い所のもや, 雲の量]
 export const U = { tLay: f1(null), tNrm: f1(null), tNoi: f1(null), tCtl: f1(null), tLit: f1(null), tWay: f1(null), tHgt: f1(null), uT: f1(0), uNight: f1(0), uGlow: f1(1), uFog: v3(0.0052, 0.004, 0.5), uHor: c3(), uGlo: c3(), uMid: c3(), uZen: c3(), uSunC: c3(), uSunD: v3(0, 1, 0), uMoon: v3(0, 1, 0), uEye: v3(), uLow: f1(0), uCast: f1(1) };
-const AIR = `uniform vec3 uHor,uGlo,uSunD,uFog;
+export const AIR = `uniform vec3 uHor,uGlo,uSunD,uFog;
 vec3 airy(vec3 c,vec3 w){vec3 v=w-cameraPosition;float L=length(v);v/=L;float a=L*uFog.x,f=exp(-a*a)*exp(-L*uFog.y*smoothstep(6.,-1.,w.y)),s=.5+.5*dot(v,uSunD);return mix(mix(uHor,uGlo,s*s*s*s),c,f);}`;
-const HASH = `float hs(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}`;
+export const HASH = `float hs(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}`;
 export const SKY = `uniform vec3 uMid,uZen;
 vec3 heaven(vec3 q){float y=max(q.y,0.),w=clamp(.5+.5*dot(normalize(q.xz+vec2(1e-4)),normalize(uSunD.xz+vec2(1e-4))),0.,1.);vec3 h=mix(uHor,uGlo,w*w);return mix(mix(h,uMid,smoothstep(0.,.26,y)),uZen,smoothstep(.14,.86,y));}`;
 // 仕上げ。かすみをかけてから、画面の色に直す。three.js のかすみは使わない
 const finish = (s, w = 'vW') => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.rgb=airy(gl_FragColor.rgb,${w});`).replace('#include <fog_fragment>', ''); };
 
+// 動く部品の置き場所。1行が1つの部品で、[行列の3行, 色と光の強さ, 頭の上のふさがり]
+const PART = 'attribute float part;uniform highp sampler2D tPart;vec4 pq(int i){return texelFetch(tPart,ivec2(i,int(part+.5)),0);}mat4 pm(){vec4 a=pq(0),b=pq(1),c=pq(2);return mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.);}';
+export function partDepth(tPart) { const m = new THREE.MeshDepthMaterial(); m.onBeforeCompile = s => { s.uniforms.tPart = tPart; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + PART).replace('#include <begin_vertex>', 'vec3 transformed=(pm()*vec4(position,1.)).xyz;'); }; m.customProgramCacheKey = () => 'roam-part'; return m; }
 // 建物、岩、乗り物など、光を通さないもの全部。頂点の skin=[模様の番号, ざらつき, 金属, 光] tone=[色3つ, 足もとの高さ] normal4=[法線, 頭の上のふさがり]
-export function solid(low) {
+export function solid(low, tPart) {
   const m = low ? new THREE.MeshLambertMaterial() : new THREE.MeshStandardMaterial(); m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute vec4 tone,skin,normal4;varying vec2 vU,vH;varying vec3 vT,vW;flat varying vec4 vS;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normal4.xyz;')
-      .replace('#include <fog_vertex>', 'vU=uv;vT=tone.rgb*tone.rgb*2.;vS=skin;vH=vec2(tone.a*51.,normal4.w);vW=(modelMatrix*vec4(transformed,1.)).xyz;');
+    Object.assign(s.uniforms, U, tPart && { tPart }); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+attribute vec4 tone,skin,normal4;varying vec2 vU,vH;varying vec3 vT,vW;flat varying vec4 vS;${tPart ? PART : ''}`).replace('#include <beginnormal_vertex>', tPart ? 'mat4 pM=pm();vec3 objectNormal=mat3(pM)*normal4.xyz;' : 'vec3 objectNormal=normal4.xyz;').replace('#include <begin_vertex>', tPart ? 'vec3 transformed=(pM*vec4(position,1.)).xyz;' : '#include <begin_vertex>')
+      .replace('#include <fog_vertex>', 'vU=uv;vT=tone.rgb*tone.rgb*2.;vS=skin;vH=vec2(tone.a*51.,normal4.w);vW=(modelMatrix*vec4(transformed,1.)).xyz;' + (tPart ? '{vec4 q=pq(3);vT*=q.rgb;vH.y=pq(4).x;vS.w=vS.w<.5?0.:vS.w<127.5?clamp(vS.w*q.a,.6,127.):128.+clamp((vS.w-128.)*q.a,0.,127.);}' : ''));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 uniform sampler2DArray tLay,tNrm;uniform sampler2D tLit,tNoi;uniform float uNight,uGlow,uCast;varying vec2 vU,vH;varying vec3 vT,vW;flat varying vec4 vS;float gA,gC;vec3 gN;${AIR}${HASH}`)
       .replace('#include <map_fragment>', `gN=inverseTransformDirection(normalize(vNormal),viewMatrix);vec4 tx=texture(tLay,vec3(vU,vS.x));diffuseColor.rgb*=tx.rgb*vT;
@@ -29,14 +32,14 @@ float up=smoothstep(.4,.85,gN.y),lo=1.-smoothstep(0.,1.7,vH.x);gA=(1.-.5*lo*lo*(
       .replace('#include <emissivemap_fragment>', `{float g=vS.w,e=g<.5?0.:g<127.5?g/32.:(g-128.)/32.*uNight;if(e>0.){totalEmissiveRadiance+=vT*tx.rgb*e*uGlow;diffuseColor.rgb*=g>127.5?1.:.4;}
 if(vS.x>${LAY.f0 - 0.5}&&vS.x<${LAY.f2 + 0.5}){vec2 c=floor(vU*vec2(6.,4.));float r=hs(c+floor(vS.w)+.5);vec3 k=r<.5?vec3(1.,.62,.28):r<.72?vec3(1.,.82,.56):r<.9?vec3(.36,.8,1.):vec3(1.,.42,.78);totalEmissiveRadiance+=k*tx.a*tx.a*uNight*(1.1+r);}
 vec4 lamp=texture2D(tLit,(vW.xz+gN.xz*.5)*${K}+.5);float tp=lamp.a*76.5;totalEmissiveRadiance+=diffuseColor.rgb*lamp.rgb*lamp.rgb*4.*mix(.12+.88*uNight,1.,gC*.6)*smoothstep(tp,tp-.5,vH.x)/(1.+vH.x*vH.x*.05);}`)
-      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=gA*(1.-.66*gC);reflectedLight.directDiffuse*=(.55+.45*gA)*(1.-gC*uCast);
+      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=gA*(1.-.5*gC);reflectedLight.directDiffuse*=(.55+.45*gA)*(1.-gC*uCast);
 #ifdef STANDARD
 reflectedLight.indirectSpecular*=gA*(1.-.75*gC);reflectedLight.directSpecular*=1.-gC*uCast;
 #endif`);
     if (!low) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'vec4 nr=texture(tNrm,vec3(vU,vS.x));float roughnessFactor=clamp(vS.y/255.*(.55+nr.b*.62),.05,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vS.z/255.;')
       .replace('#include <normal_fragment_maps>', `{vec3 dp=dFdx(-vViewPosition),dq=dFdy(-vViewPosition);vec2 du=dFdx(vU),dv=dFdy(vU);vec3 a=cross(dq,normal),b=cross(normal,dp),t=a*du.x+b*dv.x,c=a*du.y+b*dv.y;float d=max(dot(t,t),dot(c,c)),k=d==0.?0.:inversesqrt(d);vec2 q=(nr.xy*2.-1.)*faceDirection;normal=normalize(t*k*q.x+c*k*q.y+normal*sqrt(max(1.-dot(q,q),.05)));}`);
     finish(s);
-  }; m.customProgramCacheKey = () => 'roam-solid' + low; return m;
+  }; m.customProgramCacheKey = () => 'roam-solid' + low + !!tPart; return m;
 }
 // 葉。風でゆれ、逆光で透ける。遠くでも葉が痩せないよう、縮小した絵ほど濃くする
 export function leaf(low, map) {
@@ -62,7 +65,7 @@ export function board(low, map, o = {}) {
 export function air(map) {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { ...U, map: { value: map } },
     vertexShader: 'attribute vec4 tone,skin;varying vec2 u;varying vec3 c,w;uniform float uNight;void main(){u=uv;w=(modelMatrix*vec4(position,1.)).xyz;c=tone.rgb*tone.rgb*2.*(skin.y>.5?uNight:mix(.35,1.,uNight));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
-    fragmentShader: 'varying vec2 u;varying vec3 c,w;uniform sampler2D map;uniform vec3 uFog;void main(){float L=length(w-cameraPosition)*uFog.x;gl_FragColor=vec4(c*texture2D(map,u).a*exp(-L*L),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+    fragmentShader: 'varying vec2 u;varying vec3 c,w;uniform sampler2D map;uniform vec3 uFog;void main(){float d=length(w-cameraPosition),L=d*uFog.x;gl_FragColor=vec4(c*texture2D(map,u).a*exp(-L*L)*(.25+.75*smoothstep(2.,14.,d)),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
 }
 
 // 地面。草、林の土、砂、岩、道を、地図の絵(tCtl, tWay)と傾きで混ぜる
@@ -108,9 +111,9 @@ float a=fract(uT*.34),b=fract(uT*.34+.5);vec2 g=mix(wv(w.xz*.11-fl*a*.42),wv(w.x
 g+=(wv(w.xz*.043+vec2(uT*.011,uT*.006))*.5+wv(w.xz*.17-vec2(uT*.021,-uT*.016))*.42)*(1.-run*.45);g*=(.1+.24*far);
 vec3 n=normalize(vec3(g.x,1.,g.y));float f=.03+.97*pow(1.-clamp(dot(v,n),0.,1.),5.);vec3 r=reflect(-v,n);r.y=abs(r.y);
 vec3 sky=heaven(r);vec2 cu=r.xz/(r.y+.16);float cl=smoothstep(.5-.22*uFog.z,.95-.22*uFog.z,texture2D(tNoi,cu*.062+uT*.0011).r);sky=mix(sky,mix(uHor,uSunC*.3+uHor*.6,.5),cl*.5*smoothstep(.0,.2,r.y));
-vec2 rp=w.xz-v.xz/max(v.y,.25)*min(dep,1.4)*.6+g*.8;vec3 deep=mix(vec3(.012,.085,.11),vec3(.02,.15,.165),exp(-dep*.35)),lit=uMid*.55+uSunC*(.10+.30*clamp(uSunD.y,0.,1.));
+vec2 rp=w.xz-v.xz/max(v.y,.25)*min(dep,1.4)*.6+g*.8;vec3 deep=mix(vec3(.010,.062,.078),vec3(.022,.118,.118),exp(-dep*.35)),lit=uMid*.55+uSunC*(.10+.30*clamp(uSunD.y,0.,1.));
 vec3 bot=texture(tLay,vec3(rp*.4,${LAY.gravel}.)).rgb*vec3(.62,.6,.5);vec3 ab=exp(-dep*vec3(1.5,.62,.55)*(1.+.8/max(v.y,.3)*.5));vec3 c=(bot*ab*.75+deep*1.9*(1.-ab))*lit*1.35;
-c=mix(c,sky,f);float s=max(dot(r,uSunD),0.);c+=uSunC*(pow(s,900.)*9.+pow(s,90.)*.22)*smoothstep(-.02,.06,uSunD.y);
+sky=mix(sky,vec3(dot(sky,vec3(.25,.6,.15))),.22);c=mix(c,sky,f);float s=max(dot(r,uSunD),0.);c+=uSunC*(pow(s,900.)*9.+pow(s,90.)*.22)*smoothstep(-.02,.06,uSunD.y);
 vec3 l=texture2D(tLit,M+g*.02).rgb*in1;c+=l*l*uNight*(.25+1.6*f);
 float edge=dep-.05-.06*sin(uT*.9+w.x*.35+w.z*.28),fo=texture2D(tNoi,w.xz*.19-fl*uT*.06+g*.3).g;float foam=smoothstep(.26,.02,edge-fo*.16)*smoothstep(.3,.62,fo)+run*smoothstep(.72,.86,fo)*.35;c=mix(c,(uMid*.8+uSunC*.5)*.95,clamp(foam,0.,.8));
 gl_FragColor=vec4(airy(c,w),1.);
@@ -145,7 +148,7 @@ export function blades(span) {
 float thick=ct.a*(1.-smoothstep(.3,.6,ct.r)*.85)*(1.-smoothstep(.3,.55,ct.g))*smoothstep(2.9,4.4,rd+mid),k=step(seat.z,thick)*smoothstep(1.,.72,d)*(.45+.75*r)*(.7+.7*mid);
 float a=seat.z*811.,cs=cos(a),sn=sin(a),y=position.y;vec2 q=mat2(cs,-sn,sn,cs)*position.xz*(.55+.45*k);float w=sin(uT*1.5+p.x*.32+p.y*.24)*.5+sin(uT*3.3+p.x*.9-p.y*.7)*.2;vec2 push=p-uEye.xz;float near=smoothstep(.9,.2,length(push))*step(abs(uEye.y-1.6-texture2D(tHgt,M).r),1.2);
 q+=(vec2(w*.16,w*.09)+normalize(push+1e-3)*near*.5)*y*y;vec3 transformed=vec3(p.x+q.x,texture2D(tHgt,M).r-.04+y*k*.62*(1.-near*.5),p.y+q.y)*step(.01,k);
-vT=mix(vec3(.86,.96,.66),vec3(1.34,1.1,.74),smoothstep(.25,.8,nz.r*.7+mid*.45))*mix(.92,1.1,nz.g)*vec3(.128,.158,.058)*(.5+1.3*y*(.7+.6*r));vW=transformed;`);
+vT=mix(vec3(.86,.96,.66),vec3(1.34,1.1,.74),smoothstep(.25,.8,nz.r*.7+mid*.45))*mix(.92,1.1,nz.g)*vec3(.150,.198,.072)*(.62+1.25*y*(.7+.6*r));vW=transformed;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vT,vW;uniform sampler2D tCtl,tLit;uniform float uNight;uniform vec3 uSunC;${AIR}`).replace('#include <map_fragment>', 'diffuseColor.rgb=vT;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
       .replace('#include <emissivemap_fragment>', `{float b=max(dot(normalize(vW-cameraPosition),uSunD),0.);vec3 l=texture2D(tLit,vW.xz*${K}+.5).rgb;totalEmissiveRadiance+=vT*(uSunC*b*b*.3+l*l*4.6*uNight);}`).replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=texture2D(tCtl,vW.xz*${K}+.5).b;`); finish(s);
   }; m.customProgramCacheKey = () => 'roam-grass'; return m;
