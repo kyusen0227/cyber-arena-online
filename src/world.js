@@ -354,7 +354,7 @@ export class World {
     for (const k of [-1, 1]) { const e = new THREE.Path(); e.absellipse(k * 0.42, 0, 0.11, 0.18, 0, 6.283); shape.holes.push(e); }
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 } },
       vertexShader: 'varying vec3 w,n,v;uniform float t;void main(){vec3 p=position;float j=step(.985,fract(sin(floor(t*9.)+floor(p.y*7.))*91.7));p.x+=j*.16;vec4 q=modelMatrix*vec4(p,1.);w=q.xyz;n=normalize(mat3(modelMatrix)*normal);v=normalize(cameraPosition-q.xyz);gl_Position=projectionMatrix*viewMatrix*q;}',
-      fragmentShader: 'varying vec3 w,n,v;uniform float t;void main(){float s=.55+.45*sin(w.y*70.-t*6.);float f=pow(1.-abs(dot(n,v)),1.6);float fl=.9+.1*sin(t*31.);gl_FragColor=vec4(vec3(.18,.85,1.3)*(s*.34+f*1.1)*fl,1.);}' });
+      fragmentShader: 'varying vec3 w,n,v;uniform float t;void main(){float s=.55+.45*sin(w.y*70.-t*6.);float f=pow(max(1.-abs(dot(n,v)),0.),1.6);float fl=.9+.1*sin(t*31.);gl_FragColor=vec4(vec3(.18,.85,1.3)*(s*.34+f*1.1)*fl,1.);}' });
     const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.34, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 20 }), mat); m.geometry.translate(0, 0, -0.17); g.add(m);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.02, 6, 80), mat); ring.rotation.x = Math.PI / 2; ring.position.y = -0.1; g.add(ring);
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 0.6, 1.5, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0x1a6a90, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false })); beam.position.y = -0.95; g.add(beam);

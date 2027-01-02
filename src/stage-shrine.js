@@ -28,7 +28,7 @@ const wash = (x, y, z) => { const q = 0.86 + 0.14 * noise(x * 1.3 + z * 1.1, y *
 const SKY = `float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.;a*=.5;}return s;}
-  float west(vec2 q){return pow(.5+.5*dot(normalize(q+1e-4),normalize(vec2(${DISC.x.toFixed(4)},${DISC.z.toFixed(4)}))),1.7);}
+  float west(vec2 q){return pow(max(.5+.5*dot(normalize(q+1e-4),normalize(vec2(${DISC.x.toFixed(4)},${DISC.z.toFixed(4)}))),0.),1.7);}
   vec3 air(vec3 q){float y=abs(q.y),w=west(q.xz);vec3 a=mix(vec3(.47,.31,.42),vec3(1.28,.55,.19),w),b=mix(vec3(.27,.22,.44),vec3(.88,.33,.27),w),c=mix(vec3(.045,.07,.24),vec3(.09,.09,.30),w);return mix(mix(a,b,smoothstep(0.,.17,y)),c,smoothstep(.12,.74,y));}`;
 function skyMesh() {
   const m = new THREE.Mesh(new THREE.SphereGeometry(200, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { t: { value: 0 }, sun: { value: DISC } },
@@ -360,7 +360,7 @@ export class ShrineWorld extends World {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N3, 3)); g.setAttribute('c', new THREE.Float32BufferAttribute(C, 3)); const a1 = [], a2 = []; for (let i = 0; i < A.length; i += 5) { a1.push(A[i], A[i + 1], A[i + 2], A[i + 3]); a2.push(A[i + 4]); } g.setAttribute('a', new THREE.Float32BufferAttribute(a1, 4)); g.setAttribute('k', new THREE.Float32BufferAttribute(a2, 1));
     const m = this.fish = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { t: this.U.t },
       vertexShader: 'attribute vec3 c;attribute vec4 a;attribute float k;uniform float t;varying vec3 vc,n,v;varying float y;void main(){vec3 p=position;float w=smoothstep(.35,-.8,p.z);p.x+=sin(p.z*5.5+t*3.4+a.z*3.)*.16*w*w+sin(p.z*3.+t*3.4+a.z*3.)*.03;p*=k;float q=a.z+t*a.w,s=sign(a.w);vec3 f=vec3(-sin(q)*s,.0,cos(q)*s),r=vec3(f.z,0.,-f.x);mat3 m=mat3(r,vec3(0,1,0),f);vec3 o=vec3(cos(q)*a.x,a.y+sin(t*.5+a.z*2.)*.35,sin(q)*a.x);vec4 g=vec4(o+m*p,1.);n=m*normal;v=normalize(cameraPosition-g.xyz);y=g.y;vc=c;gl_Position=projectionMatrix*viewMatrix*g;}',
-      fragmentShader: 'varying vec3 vc,n,v;varying float y;uniform float t;void main(){float f=pow(1.-abs(dot(normalize(n),v)),1.5),s=.72+.28*sin(y*46.-t*5.);gl_FragColor=vec4(vc*(.34+f*.66)*s,.42+f*.3);\n#include <colorspace_fragment>\n}' })); m.frustumCulled = false; this.group.add(m);
+      fragmentShader: 'varying vec3 vc,n,v;varying float y;uniform float t;void main(){float f=pow(max(1.-abs(dot(normalize(n),v)),0.),1.5),s=.72+.28*sin(y*46.-t*5.);gl_FragColor=vec4(vc*(.34+f*.66)*s,.42+f*.3);\n#include <colorspace_fragment>\n}' })); m.frustumCulled = false; this.group.add(m);
   }
   falling() { // 舞い落ちるもみじ。カメラのまわりだけに降らせる
     const n = 170, P = [], S = [], C = [], out = []; for (let k = 0; k < 5; k++) { const b = (k - 2) * 0.86, l = 1 - Math.abs(k - 2) * 0.17; out.push([Math.sin(b) * l, Math.cos(b) * l], [Math.sin(b + 0.43) * 0.36, Math.cos(b + 0.43) * 0.36]); } out[9] = [0, -0.3];

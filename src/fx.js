@@ -29,7 +29,7 @@ export class Fx {
     const U = { c: { value: new THREE.Color(color) }, k: { value: 0 }, t: { value: 0 }, h: { value: 0 } };
     const m = new THREE.Mesh(this.ballG, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       vertexShader: 'varying vec3 p,n,v;void main(){p=position;vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}',
-      fragmentShader: `varying vec3 p,n,v;uniform vec3 c;uniform float k,t,h;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),2.4);vec2 g=vec2(atan(p.x,p.z)*7.,p.y*7.);g.x+=step(1.,mod(g.y,2.))*.5;vec2 q=abs(fract(g)-.5);float l=smoothstep(.43,.5,max(q.x,q.y));
+      fragmentShader: `varying vec3 p,n,v;uniform vec3 c;uniform float k,t,h;void main(){float f=pow(max(1.-abs(dot(normalize(n),normalize(v))),0.),2.4);vec2 g=vec2(atan(p.x,p.z)*7.,p.y*7.);g.x+=step(1.,mod(g.y,2.))*.5;vec2 q=abs(fract(g)-.5);float l=smoothstep(.43,.5,max(q.x,q.y));
         float w=.5+.5*sin(p.y*9.-t*3.);gl_FragColor=vec4(c*(f*.95+l*(.10+w*.16)+.035+h*(.25+l))*k,1.);}` }));
     m.position.set(d.x, d.y, d.z); m.renderOrder = 3; this.scene.add(m); this.domes.set(d, { m, U });
   }
