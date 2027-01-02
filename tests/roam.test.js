@@ -25,6 +25,11 @@ test('敵は近づくと立ち、離れると片づく', () => {
   put(s, S, 40); assert.ok(S.on); assert.equal(S.up.size, S.max); for (const a of S.up) { assert.ok(a.alive && !a.away && dist(a, S) < 24); assert.ok(a.brain.calm); } hit(s, [...S.up][0]); assert.equal(S.left, S.n - 1); m.hp = m.maxHp = 1e9;
   put(s, { x: 6, z: 20, y: 1 }, 60, 0); assert.equal(S.on, false); assert.equal(S.up.size, 0); assert.ok(s.actors.every(a => a.unit !== S)); put(s, S, 40); assert.equal(S.left, S.n - 1, '倒した分は、戻ってきても減ったまま'); assert.equal(S.up.size, S.max, 'ほかの組を片づけてでも、近い組を立たせる');
 });
+test('敵に狙われている所には復帰しない', () => {
+  const { s, m } = make({ save: { own: ['bridge'] } }), S = site(s, 'bridge'), e = s.actors.find(a => a.team), eye = (x, z) => ({ x, y: s.phys.ground(x, z, 50) + 1.6, z }), sees = p => dist(p, e) < 50 && s.phys.clear(eye(e.x, e.z), { x: p.x, y: p.y + 1.3, z: p.z }); put(s, S, 8, 6); for (let i = 0; i < 9; i++) assert.ok(dist(s.haven(m), S) < 20, '静かなら、近い拠点');
+  let all = 0, some = 0; for (let i = 0; i < 48; i++) for (const r of [22, 30, 38]) { const x = S.x + Math.sin(i * 0.131) * r, z = S.z + Math.cos(i * 0.131) * r, n = S.back.filter(p => dist(p, { x, z }) < 16 || s.phys.clear(eye(x, z), { x: p.x, y: p.y + 1.3, z: p.z })).length; if (!n) continue; Object.assign(e, { x, z, y: s.phys.ground(x, z, 50), alive: true, away: false, eyeH: 1.6 }); const p = s.haven(m); if (n < S.back.length) { some++; assert.ok(dist(p, S) < 20 && !sees(p), '隠れた所があれば、そこ'); } else if (s.map.homes.some(h => !sees(h))) { all++; assert.ok(dist(p, S) > 20 && !sees(p), `全部見られているなら、別の拠点 ${p.x},${p.z}`); } }
+  assert.ok(all > 3 && some > 3, `${all} ${some}`);
+});
 test('拠点を取り返すと旗が青になり、そこから復帰でき、宝箱が開く', () => {
   const { s, m, of } = make(), S = site(s, 'bridge'), chest = s.chests.find(c => c.id === 'bridge!'); put(s, chest, 0.5); run(s, 0.5); assert.equal(of('locked').length, 1); assert.equal(of('chest').length, 0);
   put(s, S); wipe(s, S); assert.equal(S.own, 0); assert.equal(S.left, 0); assert.equal(of('take').length, 1); assert.ok(s.save.own.includes('bridge')); assert.equal(m.hp, m.maxHp); s.actors.filter(a => a.team && a.alive).forEach(a => s.remove(a));

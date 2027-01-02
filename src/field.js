@@ -143,7 +143,7 @@ const BUILD = {
     K.b('cabin', 8, 5.4, 6.4, 28.8, 1.8, 16.6); K.b('cabin', 6, 2.6, 4.4, 28.8, 7.2, 16.8, { v: 1 }); K.t('mast', 28.8, 9.8, 17); K.b('container', 6.4, 2.7, 2.6, 29, 1.8, -12.4, { c: 0xa8452c }); K.b('container', 6.4, 2.7, 2.6, 29, 1.8, -9, { c: 0x2f6f8f }); K.b('crate', 2, 2, 2, 31, 1.8, -3.4); K.b('crateS', 1.2, 1.2, 1.2, 26, 1.8, 7.6);
   },
   power(K) {
-    K.b('pad', 46, 0.6, 40, 0, -0.52, 0); for (const [w, d] of [[17, 7], [7, 17], [13.6, 13.6]]) K.b('cool', w, 21, d, 12, 0, -9); K.t('cooling', 12, 0, -9, { r: 8.8, h: 22 });
+    K.b('pad', 46, 0.6, 40, 0, -0.52, 0); for (const [w, d] of [[16.8, 5.6], [5.6, 16.8], [15, 9.2], [9.2, 15], [12.4, 12.4]]) K.b('cool', w, 21, d, 12, 0, -9); K.t('cooling', 12, 0, -9, { r: 8.8, h: 22 });
     K.room('con', 19, 11.5, 6.6, -10, 0, 11, { n: [D(-5, 3), W(1.5, 4), D(6.5)], w: [D(0)], e: [D(-2, 2.6)] }, { c: 0x9aa2aa, rc: 0x6a727e, lc: 0xbfe4ff, t: 0.4 }); K.b('dynamo', 5, 2.3, 2.6, -14, 0, 11.6); K.b('dynamo', 5, 2.3, 2.6, -6.4, 0, 11.6); K.deck(12.4, 2.4, -12.8, 3.4, 15.2, { rails: 'n' }); K.stairs(1.8, -1.7, 0, 15.3, 'w', 7, 'mstair', 0.48, 0.76);
     for (const x of [-16, -11, -6]) K.b('trans', 2.8, 3, 2.2, x, 0, -13); K.b('fence', 17, 1.1, 0.16, -11, 0, -9.6, { see: true }); for (const [x, z, w, d] of [[-9, -5, 9, 1], [5.6, 4, 1, 8], [-19.5, -3, 1, 8]]) K.b('pipe', w, 1.15, d, x, 0, z, { q: d > w ? 1 : 0 }); K.t('duct', -2, 7.4, 1, { a: [6, -6], b: [-8, 6] });
     K.b('tank', 4.2, 4.4, 4.2, 17.6, 0, 8.4); K.b('tank', 4.2, 4.4, 4.2, 17.6, 0, 14.6); K.deck(5, 5, 9, 3.6, 13, { rails: 'ews' }); K.stairs(1.6, 9, 0, 5.9, 's', 7, 'mstair', 0.5, 0.72);
@@ -174,7 +174,7 @@ const BUILD = {
     K.b('crateS', 1.2, 1.2, 1.2, 4.6, 0, -7.4); K.b('gen', 2.2, 1.5, 1.3, -6, 0, 6.6); K.b('vending', 2.6, 2.1, 0.9, 6.6, 0, 6.4);
   },
   ship(K) {
-    for (const s of [-1, 1]) K.b('wreck', 17, 5, 1.1, -7, -0.4, s * 3.6, { v: 0 }); K.b('wreck', 17, 0.7, 8.2, -7, 4.6, 0, { v: 1 }); K.b('wreck', 11, 4.6, 7, 12, -0.4, 1.4, { v: 2 }); K.b('wreck', 5, 3.4, 5, 20, -0.4, 2, { v: 2 }); K.t('airship', 0, 0, 0);
+    for (const s of [-1, 1]) K.b('wreck', 17, 5, 1.1, -7, -0.4, s * 3.6, { v: 0 }); K.b('wreck', 17, 0.7, 8.2, -7, 4.6, 0, { v: 1 }); K.b('wreck', 11, 3.3, 7, 12, -0.4, 1.4, { v: 2 }); K.b('form', 11, 1.2, 4.6, 12, 2.9, 1.4); K.b('wreck', 3.4, 3, 4.6, 18.5, -0.4, 2, { v: 3 }); K.b('form', 1.8, 2.3, 2.8, 21.1, -0.4, 2); K.b('form', 1, 1.5, 1.5, 22.5, -0.4, 2); K.t('airship', 0, 0, 0);
     K.b('crate', 2, 2, 2, 2.8, 0, -5.2); K.b('crateS', 1.2, 1.2, 1.2, 4.4, 0, -6); K.b('scrap', 3.4, 1.2, 2, 3.4, 0, 6.4); K.b('scrap', 2.2, 1.1, 2.8, -14, 0, 6.8); K.b('scrap', 2.6, 1.3, 1.8, 14, 0, -6); for (const s of [-1, 1]) K.b('engine', 4, 2.8, 2.8, -17.4, -0.2, s * 5.6);
   },
   farm(K) {
@@ -277,6 +277,8 @@ export function buildField() {
     if (q < k) { const v = kind(x, z), s = R(0.85, 1.35); trees.push({ v, x, y, z, s, ry: R(0, 6.28) }); W.b('trunk', 0.5, 4, 0.5, x, y - 0.3, z); } else if (q > 0.955 - 0.05 * sm(8, 16, y)) { const s = R(0.8, 2), h = s * R(0.7, 1.25); W.b('rock', s * 1.5, h + 0.4, s * 1.35, x, y - 0.4, z, { ry: R(0, 6.28) }); }
   }
   seat(F, T);
+  // 瓦屋根は、段々の箱を重ねた形で当てる。弾が止まり、上にも乗れる
+  for (const t of F.things) if (t.k === 'gable' || t.k === 'roof') { const hip = t.k === 'roof', n = Math.ceil(t.h / 0.52), sag = hip || t.v ? 0 : 0.4, up = a => hip ? (1 - a) * (0.42 + 0.58 * (1 - a)) : (1 - a) * (1 - sag * a), g = t.w * 0.3, a0 = 1 - (t.w / 2 - g) * 2 / t.d; for (let i = 0; i < n; i++) { let a = 1; while (up(a) < (i + 0.5) / n) a -= 0.01; W.b('eave', hip ? 2 * (g + Math.max(0, a - a0) / (1 - a0) * (t.w / 2 - g)) : t.w, t.h / n, t.d * a, t.x, t.y + t.h * i / n, t.z); } }
   // 何もない開けた所。乱入の場所に使う
   const open = []; for (let x = -HALF + 16; x < HALF - 16; x += 7) for (let z = -HALF + 16; z < HALF - 16; z += 7) { const y = T.at(x, z); if (y > 14 || wet(x, z, 4) || busy(x, z, 3) || home(x, z, 9) || gap(PLACES.town, x, z) < 15 || gap(PLACES.fort, x, z) < 16) continue; let d = 0; for (let i = 0; i < 8; i++) d = Math.max(d, Math.abs(T.at(x + Math.sin(i * 0.785) * 3, z + Math.cos(i * 0.785) * 3) - y)); if (d < 0.9) open.push({ x, y, z }); }
   const views = VIEWS.map(([id, x, z, h, name]) => ({ ...(id ? spot(id, [x, z, h]) : { x, y: top(x, z, h), z }), name }));

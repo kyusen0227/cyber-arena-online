@@ -7,7 +7,7 @@ import { rnd, reseed } from './textures.js';
 const N = HALF * 4, STEP = 0.5, at = i => (i + 0.5) * STEP - HALF, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), cell = v => clamp(Math.floor((v + HALF) / STEP), 0, N - 1); // 地図は1ます50cm
 // 場所ごとの草の量。0=土のまま
 const TURF = { town: 0.3, bridge: 0.12, wind: 0.85, port: 0, power: 0.1, shrine: 0.3, fort: 0, tower: 0.5, ship: 0.05, farm: 0.45, camp: 0.25, ring: 0.9, beach: 0.2, fall: 0.4 };
-const SKIP = new Set(['bound', 'shield', 'rail', 'lamp', 'guide', 'fence', 'bollard']);
+const SKIP = new Set(['bound', 'shield', 'rail', 'lamp', 'guide', 'fence', 'bollard', 'eave', 'form']);
 // 幅 2r+1 の移動平均を2回
 function blur(F, r) { const t = new Float32Array(N), w = 1 / (2 * r + 1), line = (o, s) => { for (let k = 0; k < 2; k++) { let q = 0; for (let i = -r; i <= r; i++) q += F[o + clamp(i, 0, N - 1) * s]; for (let i = 0; i < N; i++) { t[i] = q * w; q += F[o + Math.min(N - 1, i + r + 1) * s] - F[o + Math.max(0, i - r) * s]; } for (let i = 0; i < N; i++) F[o + i * s] = t[i]; } }; for (let i = 0; i < N; i++) line(i * N, 1); for (let i = 0; i < N; i++) line(i, N); return F; }
 const pic = (d, n, f, type, m = n) => { const t = new THREE.DataTexture(d, n, m, f, type); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; };

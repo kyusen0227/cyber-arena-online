@@ -2,7 +2,7 @@
 import { HALF, WATER, ROADS, PLACES, noise, gap } from './field.js';
 import { TEAM } from './config.js';
 const PX = 5, N = HALF * 2 * PX, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const SKIP = new Set(['bound', 'shield', 'lamp', 'guide', 'foot', 'trunk', 'rail', 'rrail', 'post', 'toro', 'bollard', 'pipe', 'desk', 'gate', 'bowl', 'koma', 'hpier', 'tpost', 'pillar', 'fpillar', 'sacred', 'parapet', 'lowwall', 'barrier', 'bag', 'crateS', 'barrel', 'basin', 'ceil', 'vending', 'batt', 'wood']);
+const SKIP = new Set(['bound', 'shield', 'eave', 'form', 'lamp', 'guide', 'foot', 'trunk', 'rail', 'rrail', 'post', 'toro', 'bollard', 'pipe', 'desk', 'gate', 'bowl', 'koma', 'hpier', 'tpost', 'pillar', 'fpillar', 'sacred', 'parapet', 'lowwall', 'barrier', 'bag', 'crateS', 'barrel', 'basin', 'ceil', 'vending', 'batt', 'wood']);
 const GREEN = { sugi: '#3d6650', broad: '#55864c', sakura: '#e9a9c3', maple: '#cf6a3c', ginkgo: '#ddb44a', palm: '#6c9a58', sacred: '#47774f', dead: '#8d8070' }, STEEL = ['#4b6f8c', '#a5573c', '#b8933f', '#4d7a68'];
 const FLOOR = { pave: '#b9afa4', plaza: '#cdb6a2', quay: '#a3a3a6', pad: '#a8a59f', hdeck: '#7b7a80', hstep: '#8c8b90', deck: '#9a948b', pier: '#a58464', redbridge: '#c4553f', terrace: '#bdb3a2', sstair: '#bdb3a2', mstair: '#9a9aa0', cpad: '#b0764f', onsen: '#8fc0c4', planter: '#7f9b62' };
 // 地面の色。高さと傾きで、水、砂、草、岩に塗り分け、左上から光を当てた陰を付ける

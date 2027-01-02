@@ -57,8 +57,9 @@ export class RoamSim extends Sim {
     if (a.mech > 0) this.mechEnd(a, 'gone'); if (a.team) { this.appear(a, this.map.homes[0]); Object.assign(a, OUT); return; } // 敵は、近づくまで出さない
     if (a === this.me || !this.real) { const at = this.haven(a); this.appear(a, at); a.protect = ROAM.grace; return; } if (!this.me.alive || this.me.hop) { a.respawn = 0.5; return; } this.appear(a, this.beside(this.me)); if (this.clock > 5) this.say('back', a);
   }
-  haven(a) { // 復帰する所。倒れた場所に近くて、敵のいない拠点
-    const d = this.save, B = this.bases(), first = a.maxHp === undefined, b = first ? B.find(q => q.id === d.at) || B[0] : B.filter(q => q.id === 'town' || !this.foes(q, q.r || 30)).reduce((p, q) => dist(q, a) < dist(p, a) ? q : p); if (a === this.me) d.at = b.id; const L = b.back, s = L[(first ? a.id : Math.floor(this.rand() * L.length)) % L.length]; return { ...s, yaw: s.yaw ?? face(s, b) };
+  aimed(p) { const at = { x: p.x, y: p.y + 1.3, z: p.z }; return this.actors.filter(e => e.alive && e.team && !e.away && (dist(e, p) < 16 || dist(e, p) < 52 && this.phys.clear(this.eye(e), at))).length; } // そこを撃てる敵の数
+  haven(a) { // 復帰する所。倒れた場所に近くて、敵に狙われていない拠点
+    const d = this.save, B = this.bases(), first = a.maxHp === undefined, risk = new Map(B.flatMap(q => q.back.map(p => [p, first ? 0 : this.aimed(p)]))), low = q => Math.min(...q.back.map(p => risk.get(p))), far = q => dist(q, a) + low(q) * 500, b = first ? B.find(q => q.id === d.at) || B[0] : B.filter(q => q.id === 'town' || !this.foes(q, q.r || 30)).reduce((p, q) => far(q) < far(p) ? q : p); if (a === this.me) d.at = b.id; const L = b.back.filter(p => risk.get(p) === low(b)), s = L[(first ? a.id : Math.floor(this.rand() * L.length)) % L.length]; return { ...s, yaw: s.yaw ?? face(s, b) };
   }
   // 人の背中側で、立てて、見通しのよい所
   beside(m) {
