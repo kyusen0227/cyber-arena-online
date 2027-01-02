@@ -92,8 +92,12 @@ export class RoamUi {
     const s = this.sim, m = this.me, M = s.main, q = s.quest, e = s.event || this.orb, used = [...this.box];
     for (const [id, at, h, name] of [['mark', M?.at && !M.near && M.at, 3.6, M?.name], ['zmark', q?.mark, q?.k === 'chest' && q.mark === q.at ? 1.1 : 2.3, q && (q.mark !== q.at ? '飛び台' : q.k === 'race' ? `光の輪 ${q.n + 1}/${q.need}` : q.name || q.text)], ['emark', e?.at, 2.6, e?.name]]) { const el = $(id), d = at ? dist(at, m) : 0, show = on && d > 1.5; if (el.hidden === show) el.hidden = !show; if (show) this.g.point(el, at.x, at.y + h + Math.max(0, d - 10) * 0.05, at.z, name, 0, used); }
   }
-  // 目印を重ねない所。照準のまわりと、画面の上の端から左上の地図と一覧までと、指で押すボタンから下の端まで
-  fence() { const L = this.box = [{ px: innerWidth / 2, py: innerHeight / 2, w: 26, tall: 26 }], add = (el, top) => { const r = el.getBoundingClientRect(), a = top ? 0 : r.top, b = top ? r.bottom : innerHeight; if (r.width) L.push({ px: (r.left + r.right) / 2, py: (a + b) / 2, w: r.width, tall: b - a }); }; for (const id of ['rank', 'goals', 'foe']) add($(id), true); for (const b of document.querySelectorAll('#touch button:not([data-b=map],[data-b=pause])')) add(b); }
+  // 目印を重ねない所。照準のまわり、中央に出ている知らせの文字、画面の上の端から左上の地図と一覧まで、指で押すボタンから下の端まで
+  fence() {
+    const L = this.box = [{ px: innerWidth / 2, py: innerHeight / 2, w: 26, tall: 26 }], add = (r, a = r.top, b = r.bottom) => { if (r.width) L.push({ px: (r.left + r.right) / 2, py: (a + b) / 2, w: r.width, tall: b - a }); }, rect = e => e.getBoundingClientRect(), B = $('banner');
+    for (const id of ['rank', 'goals', 'foe']) add(rect($(id)), 0); for (const b of document.querySelectorAll('#touch button:not([data-b=map],[data-b=pause])')) { const r = rect(b); add(r, r.top, innerHeight); }
+    if (B.classList.contains('on')) for (const e of B.children) { const t = document.createRange(); t.selectNodeContents(e); add(rect(t)); }
+  }
   // 場所と時刻から、まわりの音の混ざり具合を決める
   air() { const m = this.me, s = this.sim, at = k => dist(PLACES[k], m), near = (d, r) => 1 / (1 + (d / r) ** 2), r = nearLine(RIVER, m.x, m.z), town = Math.max(0, 1 - at('town') / 62); return { sea: clamp(sea(m.x, m.z) * 1.1 + near(Math.max(0, 128 - m.x), 22) * 0.7 * clamp((m.z + 60) / 40, 0, 1) + near(Math.max(0, 128 - m.z), 20) * clamp((m.x - 10) / 40, 0, 1), 0, 1), river: near(Math.max(0, r.d - 3), 9) * (m.y < 9 ? 1 : 0.4), fall: near(at('fall'), 17), city: town * 0.8 + near(at('power'), 26) * 0.6, wood: clamp(0.35 + near(at('camp'), 40) * 0.6 + near(at('shrine'), 40) * 0.7 + clamp((m.y - 6) / 12, 0, 1) * 0.5 - town * 0.3, 0.1, 1.2), night: s.night, town, dusk: at('shrine') < 60 && s.day > 0.66 && s.day < 0.8, port: at('port') < 60 || at('beach') < 50 }; }
 
