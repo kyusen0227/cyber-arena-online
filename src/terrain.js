@@ -24,6 +24,7 @@ export class Terrain {
 export class FieldPhysics extends Physics {
   constructor(solids, terrain) { super(solids); this.terrain = terrain; this.deep = -Infinity; this.shots = new Map([...this.grid].map(([k, L]) => [k, L.filter(b => !b.see)])); } // see=柵など、体は通れないが弾は通るもの
   drop(list) { const S = new Set(list); this.solids = this.solids.filter(b => !S.has(b)); for (const G of [this.grid, this.shots]) for (const [k, L] of G) if (L.some(b => S.has(b))) G.set(k, L.filter(b => !S.has(b))); } // 門を開けるときなど
+  solid(x, z, y, h, r) { return this.near(x, z).some(b => b.k !== 'bound' && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r && b.y1 > y + MOVE.step && b.y0 < y + h); } // 建物だけを調べる。空を飛ぶもの用
   base(x, z) { return this.terrain.at(x, z); } // deep=これより低い地面は深い水の底。歩いては入れない
   blocked(x, z, y, h, r) { const g = this.terrain.at(x, z); return g < this.deep && y < this.deep + 0.5 || g > y + MOVE.step || g > y + 1e-3 && this.terrain.steep(x, z) || super.blocked(x, z, y, h, r); }
   settle(a, dt) { // 急な崖には立てず、下へすべる

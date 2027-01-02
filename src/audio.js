@@ -97,8 +97,8 @@ export class Audio3 {
     const M = this.mot ||= (() => {
       const g = c.createGain(), lp = c.createBiquadFilter(), osc = [[1, 'sawtooth', 0.34], [0.5, 'square', 0.22], [2.01, 'triangle', 0.16]].map(([r, type, v]) => { const o = c.createOscillator(), q = c.createGain(); o.type = type; q.gain.value = v; o.connect(q); q.connect(lp); o.start(); return [o.frequency, r]; }); g.gain.value = 0; lp.frequency.value = 400; lp.connect(g); g.connect(this.master);
       const hiss = (type, f, q) => { const n = c.createBufferSource(), l = c.createBiquadFilter(), k = c.createGain(); n.buffer = this.noise; n.loop = true; l.type = type; l.frequency.value = f; l.Q.value = q; k.gain.value = 0; n.connect(l); l.connect(k); n.start(); return k; }, road = hiss('lowpass', 420, 0.5), skid = hiss('bandpass', 1150, 5); road.connect(g); skid.connect(this.master); return { g: g.gain, lp: lp.frequency, osc, road: road.gain, sk: skid.gain };
-    })(); M.on = true; const gear = s.k < 0.28 ? s.k / 0.28 : s.k < 0.6 ? 0.35 + (s.k - 0.28) / 0.32 * 0.65 : 0.5 + (s.k - 0.6) / 0.4 * 0.5, f = 38 + gear * 62 + s.gas * 9; for (const [q, r] of M.osc) q.setTargetAtTime(f * r, t, 0.06);
-    M.lp.setTargetAtTime(260 + gear * 520 + s.gas * 420, t, 0.08); M.g.setTargetAtTime(0.085 + s.gas * 0.05 + s.k * 0.03, t, 0.08); M.road.setTargetAtTime(s.air ? 0 : s.k * 1.1, t, 0.1); M.sk.setTargetAtTime(s.air ? 0 : clamp((s.skid - 2.2) / 7, 0, 1) * 0.16, t, 0.05);
+    })(); M.on = true; const sky = s.sky, gear = sky ? 0.3 + s.k * 0.7 : s.k < 0.28 ? s.k / 0.28 : s.k < 0.6 ? 0.35 + (s.k - 0.28) / 0.32 * 0.65 : 0.5 + (s.k - 0.6) / 0.4 * 0.5, f = sky ? 58 + s.k * 34 + s.gas * 5 : 38 + gear * 62 + s.gas * 9; for (const [q, r] of M.osc) q.setTargetAtTime(f * r, t, 0.06);
+    M.lp.setTargetAtTime(s.wind ? 24 : 260 + gear * 520 + s.gas * 420, t, 0.08); M.g.setTargetAtTime(0.085 + s.gas * 0.05 + s.k * 0.03, t, 0.08); M.road.setTargetAtTime(s.wind || (sky ? s.air ? 0.5 + s.k * 0.9 : s.k * 0.7 : s.air ? 0 : s.k * 1.1), t, 0.1); M.sk.setTargetAtTime(s.air ? 0 : clamp((s.skid - 2.2) / 7, 0, 1) * 0.16, t, 0.05);
   }
   // 置きかえた音。作れていなければ false を返し、下の合成に任せる
   baked(k, at, me, v) {
@@ -144,6 +144,7 @@ export class Audio3 {
       case 'horn': o = this.out(at, 0.3, 0.3, 110); for (const [f, t] of [[392, 0], [494, 0], [392, 0.2], [494, 0.2]]) { this.tn(o, 'square', f, f * 0.995, t ? 0.34 : 0.14, 0.2, t); this.tn(o, 'sawtooth', f * 1.003, f, t ? 0.34 : 0.14, 0.16, t); } break;
       case 'crash': { const q = clamp(v / 14, 0.3, 1); o = this.out(at, 0.75 * q, 0.25, 70); this.ns(o, 'lowpass', 2100, 130, 0.3, 1.5); this.tn(o, 'sine', 130 * r, 38, 0.22, 1.2); this.ns(o, 'bandpass', 3100 * r, 1500, 0.22, 0.7, 0.02, 2.4); this.tn(o, 'triangle', 860 * r, 620, 0.18, 0.2, 0.03); break; }
       case 'ram': o = this.out(at, 0.7, 0.2, 60); this.ns(o, 'lowpass', 1200, 120, 0.2, 1.5); this.tn(o, 'sine', 150 * r, 40, 0.2, 1.4); break;
+      case 'chute': o = this.out(at, 0.6, 0.25, 60); this.ns(o, 'bandpass', 500 * r, 1500, 0.16, 1.2, 0, 1.2); this.ns(o, 'lowpass', 900, 160, 0.3, 1.5, 0.14); this.tn(o, 'sine', 110, 48, 0.2, 0.8, 0.15); break; // 布が開いて、風をはらむ
       case 'bump': o = this.out(at, 0.4, 0.1, 50); this.ns(o, 'lowpass', 600, 110, 0.18, 1.2); this.tn(o, 'sine', 90, 42, 0.16, 1); break;
       // オープンワールド
       case 'place': o = this.out(null, 0.26, 0.6); [392, 587, 784].forEach((f, i) => this.tn(o, 'triangle', f, f, 0.9 - i * 0.1, 0.34, i * 0.11)); break;

@@ -7,7 +7,7 @@ import { plan, drawMap, spot } from './roam-map.js';
 import { blessText, BAD } from './omikuji.js';
 import { TITLES, countRoam } from './records.js';
 import { esc } from './kit.js';
-import { CAR } from './config.js';
+import { CAR, PLANE } from './config.js';
 
 const $ = id => document.getElementById(id), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), HUES = { main: '#ffb454', quest: '#6affc4', event: '#ff9ade' };
 const clock = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`, hour = d => { const m = Math.floor(d * 144) * 10; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; }, own5 = d => d.own.filter(k => k !== 'fort').length;
@@ -51,18 +51,29 @@ export class RoamUi {
     else if (k === 'camp') { hud.note(`${e.S.name}の敵をすべて倒した`); play('done'); }
     else if (k === 'alarm') play('alarm', { x: e.a.x, y: e.a.y + 1.6, z: e.a.z });
     else if (k === 'say') { $('line').innerHTML = `<b>${esc(e.a.name)}</b>${esc(e.text)}`; $('line').className = 'on'; this.lineT = 1.7 + e.text.length * 0.1; }
-    else if (k === 'ride') { play('door', e.a === me ? null : e.a); if (e.a === me) { play('ignite'); this.g.buzz(30, 0.4); this.g.later(1.4, () => me.ride && s.say('car')); } }
+    else if (k === 'ride') { play('door', e.a === me ? null : e.a); if (e.a === me) { play('ignite'); this.g.buzz(30, 0.4); this.g.later(1.4, () => me.ride && s.say(me.ride.kind === 'plane' ? 'plane' : 'car')); } }
     else if (k === 'leaveCar') { if (!e.why) play('door', e.a === me ? null : e.a); if (e.a === me) { audio.engine(null); this.g.onFoot(); } }
+    else if (k === 'chute') { play('chute', e.a === me ? null : e.a); if (e.a === me) { this.g.buzz(50, 0.5); this.tip('落下傘で下りる。進む向きへ、ゆっくり流れる'); } }
+    else if (k === 'touch') { play('bump', e.a === me ? null : e.a); if (e.a === me) audio.engine(null); }
+    else if (k === 'takeoff') { if (me.ride === e.c) this.g.buzz(40, 0.3); }
+    else if (k === 'edge') this.tip('地図の端。中の方へ向き直る');
+    else if (k === 'afloat') this.tip(e.low ? '低すぎて飛び降りられない。上がるか、着陸しよう' : '深い水の上では降りられない。岸へ寄せよう');
+    else if (k === 'lap') this.lap(e, play);
     else if (k === 'horn') { play('horn', e.a === me ? null : e.c); this.g.buzz(40, 0.3); }
     else if (k === 'crash') { const c = e.c, mine = me.ride === c, n = Math.min(1, e.v / 16), at = { x: c.x - Math.sin(c.yaw) * 2, y: c.y + 0.7, z: c.z - Math.cos(c.yaw) * 2 }; play('crash', mine ? null : c, e.v); fx.burst(at, null, 10 + n * 20, 0xffd08a, 7, 1, 0.35); fx.smoke(at, { x: 0, y: 0.8, z: 0 }, 1, 0.25); this.g.quake(c, 0.5 + n); if (mine) this.g.buzz(60 + n * 80, 0.5 + n * 0.5); }
-    else if (k === 'carLand') { const c = e.c; play('bump', me.ride === c ? null : c); this.g.quake(c, Math.min(0.9, e.v * 0.06)); for (let i = 0; i < 5; i++) fx.smoke({ x: c.x + (Math.random() - 0.5) * 2, y: c.y + 0.2, z: c.z + (Math.random() - 0.5) * 3 }, { x: 0, y: 0.5, z: 0 }, 0.8, 0.22, 0xb9a98c); }
+    else if (k === 'carLand') { const c = e.c; if (e.wet) { play('splash', me.ride === c ? null : c); for (let i = 0; i < 8; i++) fx.impact({ x: c.x + (Math.random() - 0.5) * 3, y: WATER, z: c.z + (Math.random() - 0.5) * 5 }, { x: 0, y: 1, z: 0 }, true, 'water'); return true; } play('bump', me.ride === c ? null : c); this.g.quake(c, Math.min(0.9, e.v * 0.06)); for (let i = 0; i < 5; i++) fx.smoke({ x: c.x + (Math.random() - 0.5) * 2, y: c.y + 0.2, z: c.z + (Math.random() - 0.5) * 3 }, { x: 0, y: 0.5, z: 0 }, 0.8, 0.22, 0xb9a98c); }
     else if (k === 'ram') { play('ram', e.e); fx.burst({ x: e.e.x, y: e.e.y + 1, z: e.e.z }, null, 16, 0xffe0b0, 7, 1, 0.3); this.g.quake(e.e, 0.7); this.g.buzz(50, 0.6); }
-    else if (k === 'wreck') { const p = { x: e.at.x, y: e.at.y + 0.9, z: e.at.z }, mine = !!e.mine; fx.boom(p, 3, 0xffb454, e.at.y); fx.debris(p, { x: 0, y: 1, z: 0 }, 26, this.g.paint(), 8, 0.2, e.at.y); play('boom', p); this.g.quake(e.at, 1.6); if (mine) { this.news('車が壊れた', '車は、しばらくすると元の場所に戻る', 'bad', 2200, 1); this.g.later(1.2, () => s.say('wreck')); } }
+    else if (k === 'wreck') { const p = { x: e.at.x, y: e.at.y + 0.9, z: e.at.z }, mine = !!e.mine; fx.boom(p, 3, 0xffb454, e.at.y); fx.debris(p, { x: 0, y: 1, z: 0 }, 26, this.g.paint(), 8, 0.2, e.at.y); play('boom', p); this.g.quake(e.at, 1.6); if (mine) { const fly = e.c.kind === 'plane'; this.news(fly ? '飛行機が壊れた' : '車が壊れた', fly ? '新しい機体が、しばらくすると滑走路に出る' : '車は、しばらくすると元の場所に戻る', 'bad', 2200, 1); if (!fly) this.g.later(1.2, () => s.say('wreck')); } }
     else if (k === 'splash') { if (e.deep) { const p = { x: e.from.x, y: WATER, z: e.from.z }; for (let i = 0; i < 3; i++) fx.impact(p, { x: 0, y: 1, z: 0 }, true, 'water'); } if (e.a === me) { play('splash', null); if (e.deep) this.tip(me.ride ? '車は深い川に入れない。橋を渡ろう' : '深い川は泳げない。浅い所か、橋を渡ろう'); } }
     else if (k === 'travel') { this.news(e.b.name, '', 'place', 1500, 1); play('travel'); const v = $('skveil'); v.classList.add('hop'); this.g.later(0.08, () => v.classList.remove('hop')); this.save(); }
     else if (k === 'pod') { const at = e.at; this.g.quake(at, 1.6); fx.boom({ x: at.x, y: at.y + 0.6, z: at.z }, 2.4, 0xffb454, at.y); play('boom', at); }
     else if (k === 'hop') { const a = e.a; fx.burst({ x: a.x, y: a.y + 0.2, z: a.z }, { x: 0, y: 1, z: 0 }, 22, 0x48d8ff, 8, 1.2, 0.5); play('pad', a === me ? null : a); }
     else return false; return true;
+  }
+  // 空の輪。1つ目で計り始め、最後までくぐると記録が残る
+  lap({ st, n, at, t, best, first }, play) {
+    const N = this.sim.map.rings.length; if (at) this.g.fx.burst(at, null, 40, 0xffcf4a, 9, 1.6, 0.6); if (st === 'step') { play('ring', null, Math.ceil(n * 9 / N)); this.g.buzz(30, 0.3); if (n === 1) this.news('空の輪', '光る輪を、順に全部くぐろう', 'quest', 2000, 1); }
+    else if (st === 'done') { play('ring', null, 9); this.g.later(0.25, () => play('done')); this.news(`空の輪 ${t.toFixed(1)}秒`, first ? '全部くぐった。時間が記録に残った' : best ? '自己ベスト' : `自己ベストは ${(this.sim.save.air / 10).toFixed(1)}秒`, best ? 'take' : 'quest', 3200, 2); this.save(); } else { play('gone'); this.news('空の輪', '時間切れ。最初の輪からやり直せる', 'dim', 1800); }
   }
   quest(q, st, play) {
     if (st === 'new') { this.news(q.text, q.name && q.name !== q.text ? q.name : '', 'quest', 2400); play('quest'); } else if (st === 'step') { if (q.k === 'carry') { this.news('荷物を受け取った', `${clock(q.time)}以内に、${q.name}へ届ける`, 'quest', 2400, 1); play('chip'); } else play('ring', null, q.n); }
@@ -86,15 +97,15 @@ export class RoamUi {
   update(dt) {
     const s = this.sim; this.t += dt; if ((this.nT -= dt) <= 0) { this.q = this.q.filter(n => n.top > 0 || this.t - n.at < 9); const n = this.q.shift(); if (n) { this.g.hud.banner(n.t, n.sub, 'news ' + n.cls, n.ms); this.nT = n.ms / 1000 + 0.2; } }
     if (this.slipT > 0 && ((this.slipT -= dt) <= 0 || s.heat > 0 || dist(this.slipAt, this.me) > 4.5)) this.slipT = 0; if (!(this.slipT > 0) && !$('slip').hidden) $('slip').hidden = true;
-    const near = !!s.car && !this.me.ride; if (this.last.near !== near) { this.last.near = near; $('getin').hidden = !near; $('touch').classList.toggle('near', near); }
-    const c = this.me.ride; if (c) this.g.audio.engine({ k: Math.min(1, Math.abs(c.u) / CAR.speed), gas: Math.abs(this.me.cmd.f || 0), skid: c.skid, air: c.air });
+    const near = !!s.car && !this.me.ride; if (this.last.near !== (near && s.car.kind)) { this.last.near = near && s.car.kind; $('getin').hidden = !near; if (near) $('getin').lastChild.textContent = s.car.kind === 'plane' ? '飛行機に乗る' : '車に乗る'; $('touch').classList.toggle('near', near); }
+    const c = this.me.ride; if (c) { const fly = c.kind === 'plane'; this.g.audio.engine({ sky: fly, k: Math.min(1, Math.abs(c.u) / (fly ? PLANE.top : CAR.speed)), gas: Math.abs(this.me.cmd.f || 0), skid: fly ? 0 : c.skid, air: c.air }); } else if (this.me.chute) this.g.audio.engine({ k: 0, gas: 0, skid: 0, air: true, wind: 0.55 }); else if (this.last.fall) this.g.audio.engine(null); this.last.fall = !!this.me.chute;
     if (this.lineT > 0 && (this.lineT -= dt) <= 0) $('line').className = ''; if ((this.saveT -= dt) <= 0) this.save(); if ((this.tickT -= dt) <= 0) { this.tickT = 0.12; this.refresh(); } if ((this.airT -= dt) <= 0) { this.airT = 0.25; this.g.audio.wild?.(this.air()); }
   }
   put(id, v, sub) { const L = this.last, k = id + '|' + v + '|' + sub; if (L[id] === k) return; L[id] = k; const el = $(id); el.hidden = !v; if (!v) return; el.children[0].textContent = v; el.children[1].textContent = sub; }
   refresh() {
     const s = this.sim, m = this.me, M = s.main, S = M?.S, q = s.quest, e = s.event, far = p => `${Math.round(dist(p, m))}m`, join = (...L) => L.filter(Boolean).join('　'), n = o => o.need > 1 ? ` ${Math.min(o.n, o.need)}/${o.need}` : '';
     this.put('gmain', !M ? '' : M.near ? S.id === 'fort' ? '赤の砦を落とす' : `${S.name}を取り返す` : M.text + (M.of ? ` ${M.n}/${M.of}` : ''), !M ? '' : M.near ? `残り${S.left}人` : join(M.name, far(M.at)));
-    this.put('gquest', q ? q.text + n(q) : '', q ? join(q.mark !== q.at ? `飛び台で${q.name}へ` : q.name, q.mark && far(q.mark), q.time !== undefined && clock(q.time)) : ''); this.put('gevent', e ? e.text + n(e) : '', e ? join(e.name !== e.text && e.name, far(e.at), clock(e.time)) : '');
+    if (s.lap.on && (s.lap.n || this.me.ride.air)) { const A = s.lap, r = s.map.rings[A.n], b = s.save.air; this.put('gquest', `空の輪 ${A.n}/${s.map.rings.length}`, join(far(r), A.n > 0 && `${A.t.toFixed(0)}秒`, b && `最高 ${(b / 10).toFixed(1)}秒`)); } else this.put('gquest', q ? q.text + n(q) : '', q ? join(q.mark !== q.at ? `飛び台で${q.name}へ` : q.name, q.mark && far(q.mark), q.time !== undefined && clock(q.time)) : ''); this.put('gevent', e ? e.text + n(e) : '', e ? join(e.name !== e.text && e.name, far(e.at), clock(e.time)) : '');
     const R = s.rank, k = `${R.n}|${R.have}|${R.need}|${s.here}`; if (this.last.rank !== k) { this.last.rank = k; $('rankn').textContent = `ランク ${R.n}`; $('here').textContent = s.here; $('rankb').style.transform = `scaleX(${R.have / R.need})`; }
     s.narrow = innerWidth < innerHeight; this.pals(); this.foe(); this.fence();
   }
@@ -110,11 +121,11 @@ export class RoamUi {
   // 隊長と戦っている間に出るオーバーコア。乱入ではないが、同じ目印で示す
   get orb() { const s = this.sim, C = s.core; return s.boss && !s.event && (C.on || C.t < MECH.warn) && C.rider < 0 ? { at: s.map.mech, name: 'オーバーコア' } : null; }
   // 地図とレーダーに出す目印
-  marks() { const s = this.sim, L = [], e = s.event || this.orb; if (s.main?.at) L.push({ ...pos(s.main.at), k: 'main', c: HUES.main }); if (e?.at) L.push({ ...pos(e.at), k: 'event', c: HUES.event }); if (s.quest?.mark) L.push({ ...pos(s.quest.mark), k: 'quest', c: HUES.quest }); return L; }
+  marks() { const s = this.sim, L = [], e = s.event || this.orb; if (s.main?.at) L.push({ ...pos(s.main.at), k: 'main', c: HUES.main }); if (e?.at) L.push({ ...pos(e.at), k: 'event', c: HUES.event }); if (s.lap.on && s.lap.n) L.push({ ...pos(s.map.rings[s.lap.n]), k: 'quest', c: HUES.quest }); else if (s.quest?.mark) L.push({ ...pos(s.quest.mark), k: 'quest', c: HUES.quest }); return L; }
   // 画面に重ねる目印。遠いほど少し高く出して、まっすぐ見たときに照準と重ならないようにする
   points(on) {
     const s = this.sim, m = this.me, M = s.main, q = s.quest, e = s.event || this.orb, used = [...this.box];
-    for (const [id, at, h, name] of [['mark', M?.at && !M.near && M.at, 3.6, M?.name], ['zmark', q?.mark, q?.k === 'chest' && q.mark === q.at ? 1.1 : 2.3, q && (q.mark !== q.at ? '飛び台' : q.k === 'race' ? `光の輪 ${q.n + 1}/${q.need}` : q.name || q.text)], ['emark', e?.at, 2.6, e?.name]]) { const el = $(id), d = at ? dist(at, m) : 0, show = on && d > 1.5; if (el.hidden === show) el.hidden = !show; if (show) this.g.point(el, at.x, at.y + h + Math.max(0, d - 10) * 0.05, at.z, name, 0, used); }
+    const A = s.lap, ring = A.on && m.ride?.air && s.map.rings[A.n]; for (const [id, at, h, name] of [['mark', M?.at && !M.near && M.at, 3.6, M?.name], ring ? ['zmark', ring, 0, `空の輪 ${A.n + 1}/${s.map.rings.length}`] : ['zmark', q?.mark, q?.k === 'chest' && q.mark === q.at ? 1.1 : 2.3, q && (q.mark !== q.at ? '飛び台' : q.k === 'race' ? `光の輪 ${q.n + 1}/${q.need}` : q.name || q.text)], ['emark', e?.at, 2.6, e?.name]]) { const el = $(id), d = at ? dist(at, m) : 0, show = on && d > 1.5; if (el.hidden === show) el.hidden = !show; if (show) this.g.point(el, at.x, at.y + h + Math.max(0, d - 10) * 0.05, at.z, name, 0, used); }
   }
   // 目印を重ねない所。照準のまわり、中央に出ている知らせの文字、画面の上の端から左上の地図と一覧まで、指で押すボタンから下の端まで
   fence() {
@@ -135,7 +146,7 @@ export class RoamUi {
     }).join(''); const m = this.me, [x, y] = spot(m); if (m.alive) $('pins').insertAdjacentHTML('beforeend', `<svg class="me" viewBox="-12 -12 24 24" aria-hidden="true" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;rotate:${(-m.yaw).toFixed(3)}rad"><path d="M0-10 7.4 8.4 0 4.6-7.4 8.4z"/></svg>`);
   }
   // 移動できない理由。できるときは空
-  why(id) { const s = this.sim, m = this.me; return !m.alive ? '復帰するまで移動できません。' : m.mech > 0 ? 'メックに乗っている間は移動できません。' : m.ride ? '車を降りると、移動できます。' : m.hop || m.air ? '地面に立っているときに移動できます。' : s.home()?.id === id ? 'いま、ここにいます。' : !s.calmly() ? '敵が近くにいる間と、戦った直後は移動できません。' : ''; }
+  why(id) { const s = this.sim, m = this.me; return !m.alive ? '復帰するまで移動できません。' : m.mech > 0 ? 'メックに乗っている間は移動できません。' : m.ride ? '乗り物を降りると、移動できます。' : m.hop || m.air ? '地面に立っているときに移動できます。' : s.home()?.id === id ? 'いま、ここにいます。' : !s.calmly() ? '敵が近くにいる間と、戦った直後は移動できません。' : ''; }
   choose(id) {
     this.pick = id; for (const b of $('pins').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.p === id); const el = $('trav'), s = this.sim, p = PLACES[id]; if (!p) { el.innerHTML = `<p>${s.sites.some(S => S.own === 0) ? '青い拠点を選ぶと、そこへ移動できます。' : '敵の拠点を取り返すと、地図から移動できるようになります。'}</p>`; return; }
     const S = s.sites.find(q => q.id === id), base = id === 'town' || S?.own === 0, seen = s.save.seen.includes(id), L = s.chests.filter(c => c.at === id), got = L.filter(c => s.opened.has(c.id)).length, why = base && this.why(id), box = seen && L.length ? `宝箱 ${got}/${L.length}` : '';

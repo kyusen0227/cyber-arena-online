@@ -1,6 +1,6 @@
 // 画面表示。戦闘中は必要なものだけを出す
 import { Radar } from './radar.js';
-import { WEAPONS, CLASSES, SKILL, ZONE, TEAM, MECH, GRENADE, CAR } from './config.js';
+import { WEAPONS, CLASSES, SKILL, ZONE, TEAM, MECH, GRENADE } from './config.js';
 import { worth } from './kit.js';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // 目印を出す縦の位置。used=重ねたくない所（ほかの目印や、画面の表示）の中心と大きさ。ぶつかるときは、いま出ている所(now)に近い方へずらす。迷ったら、照準にかからない上へ。空きがなければ、そのまま
@@ -37,9 +37,9 @@ export class Hud {
   }
   // 車を運転している間の表示。残弾の所に速さ、その下に車の傷み具合を出す
   drive(me) {
-    const c = me.alive && me.ride, on = !!c; if (!!this.last.car !== on) {
-      this.last.car = on; $('hud').classList.toggle('car', on); $('touch').classList.toggle('car', on); for (const b of document.querySelectorAll('#touch [data-c]')) { b.dataset.h ||= b.textContent; b.textContent = on ? b.dataset.c : b.dataset.h; } if (on) { $('mag').textContent = 'km/h'; $('wname').textContent = '車の耐久'; } else this.kit(me);
-    } if (!on) return false; this.set('ammo', Math.round(Math.hypot(c.vx, c.vz) * 3.6)); $('rlbar').style.transform = `scaleX(${Math.max(0, c.hp / CAR.hp).toFixed(3)})`; $('gunbox').classList.toggle('low', c.hp < CAR.hp * 0.3); return true;
+    const c = me.alive && me.ride, on = !!c, sky = on && c.kind === 'plane', mode = sky ? 'f' : on ? 'c' : ''; if ((this.last.car || '') !== mode) {
+      this.last.car = mode; $('hud').classList.toggle('fly', sky); $('touch').classList.toggle('fly', sky); $('hud').classList.toggle('car', on); $('touch').classList.toggle('car', on); for (const b of document.querySelectorAll('#touch [data-c],#touch [data-f]')) { b.dataset.h ||= b.textContent; b.textContent = sky && b.dataset.f || (on ? b.dataset.c : b.dataset.h); } if (on) { $('mag').textContent = 'km/h'; $('wname').textContent = sky ? '機体の耐久' : '車の耐久'; } else this.kit(me);
+    } if (!on) return false; this.set('ammo', Math.round(Math.hypot(c.vx, c.vz) * 3.6)); if (sky) this.set('mag', `km/h 高さ${Math.round(Math.max(0, c.y + 0.7))}m`); $('rlbar').style.transform = `scaleX(${Math.max(0, c.hp / c.spec.hp).toFixed(3)})`; $('gunbox').classList.toggle('low', c.hp < c.spec.hp * 0.3); return true;
   }
   skill(me) { // たまり具合と、使っている間の残り時間
     const on = me.cloak > 0 ? me.cloak / SKILL.cloak.time : me.sk?.k === 'beam' && me.sk.phase === 'fire' ? 1 - me.sk.t / SKILL.beam.time : me.sk ? 1 : 0, k = on || me.charge / 100, st = on ? 'on' : me.charge >= 100 ? 'ready' : '';

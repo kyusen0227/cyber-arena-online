@@ -19,7 +19,7 @@ test('倒されたりスキルを使ったりしたら、リロードの音を�
   for (const k of ['die', 'sk_tank']) { const { a, log } = fake(); a.tn = a.ns = () => {}; a.play('reload', null, true, 'rifle'); a.play('reload', { x: 1, y: 0, z: 0 }, false, 'smg'); a.play(k, null, true); assert.equal(log.filter(x => x === 'stop').length, 1, k); }
 });
 test('車の音はどれも鳴り、エンジンの音は乗っている間だけ。部品は作り直さない', () => {
-  for (const k of ['door', 'ignite', 'horn', 'crash', 'ram', 'bump']) { const { a } = fake(); let n = 0; a.tn = a.ns = () => n++; a.out = () => ({}); a.play(k, null, true, 9); assert.ok(n > 1, k); }
+  for (const k of ['door', 'ignite', 'horn', 'crash', 'ram', 'bump', 'chute']) { const { a } = fake(); let n = 0; a.tn = a.ns = () => n++; a.out = () => ({}); a.play(k, null, true, 9); assert.ok(n > 1, k); }
   const P = () => ({ value: 0, setTargetAtTime(v) { this.value = v; } }), a = new Audio3(); let made = 0; const N = () => { made++; return { gain: P(), frequency: P(), Q: P(), connect() {}, start() {} }; }; a.ctx = { state: 'running', currentTime: 0, createGain: N, createBiquadFilter: N, createOscillator: N, createBufferSource: N }; a.master = {};
   a.engine(null); assert.equal(made, 0, '乗るまでは何も作らない'); a.engine({ k: 0, gas: 0, skid: 0, air: false }); const n = made, slow = a.mot.osc[0][0].value; for (let i = 0; i < 100; i++) a.engine({ k: 1, gas: 1, skid: 9, air: false }); assert.equal(made, n); assert.ok(a.mot.osc[0][0].value > slow); assert.ok(a.mot.g.value > 0 && a.mot.sk.value > 0); a.engine(null); assert.equal(a.mot.g.value, 0); assert.equal(a.mot.sk.value, 0);
 });

@@ -7,6 +7,7 @@ import { FieldPhysics, FieldNav } from './terrain.js';
 import { GuardBrain, BuddyBrain, LINES } from './roam-bots.js';
 import { BAD, MOST, read, today, cleanOmi } from './omikuji.js';
 import { makeCars, carStep, rideTick, hurtCar, getOut } from './car.js';
+import { drift, ringStep } from './plane.js';
 import { questStep, questKill, eventStep, scoutStep } from './roam-tasks.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), face = (a, b) => Math.atan2(a.x - b.x, a.z - b.z), OUT = { alive: false, away: true, respawn: Infinity, unit: null, boss: false };
@@ -17,7 +18,7 @@ const KEY = 'ca-next-roam', NUM = ['xp', 'wins', 'took', 'chests', 'quests', 'ev
 // 壊れた保存や古い形でも、読める分だけを使う
 export function cleanRoam(o) {
   const num = (v, max = 1e7) => Number.isFinite(v) && v > 0 ? Math.min(max, Math.floor(v)) : 0, some = (L, all) => Array.isArray(L) ? [...new Set(L.filter(k => all.includes(k)))] : [], ids = SITES.map(s => s.id); if (!o || typeof o !== 'object') o = {};
-  const d = { v: 1, round: Math.max(1, num(o.round, 99)), ...Object.fromEntries(NUM.map(k => [k, num(o[k])])), chips: Object.fromEntries(Object.keys(CHIPS).map(k => [k, num(o.chips?.[k], CHIPS[k].max)])), own: some(o.own, [...ids, 'fort']), open: some(o.open, CHEST_IDS), seen: some(o.seen, Object.keys(PLACES)), at: 'town', day: Number.isFinite(o.day) ? ((o.day % 1) + 1) % 1 : ROAM.dawn, omi: cleanOmi(o.omi) };
+  const d = { v: 1, round: Math.max(1, num(o.round, 99)), ...Object.fromEntries(NUM.map(k => [k, num(o[k])])), chips: Object.fromEntries(Object.keys(CHIPS).map(k => [k, num(o.chips?.[k], CHIPS[k].max)])), own: some(o.own, [...ids, 'fort']), open: some(o.open, CHEST_IDS), seen: some(o.seen, Object.keys(PLACES)), at: 'town', air: num(o.air, 9999), day: Number.isFinite(o.day) ? ((o.day % 1) + 1) % 1 : ROAM.dawn, omi: cleanOmi(o.omi) };
   d.chain %= ROAM.quest.chain; if (ids.some(k => !d.own.includes(k))) d.own = d.own.filter(k => k !== 'fort'); if (d.own.includes(o.at)) d.at = o.at; return d; // 5つそろっていないのに砦だけ落ちている、ということはない
 }
 export const loadRoam = () => { try { return cleanRoam(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { return cleanRoam(null); } };
@@ -32,7 +33,7 @@ export class RoamSim extends Sim {
   setup({ save, human = true, difficulty, date }) {
     this.date = date || today; this.luckT = this.luckOn = 0; this.luckHint = false; // date=今日の日付を返す関数
     const F = field(), d = this.save = cleanRoam(save); this.omi = d.omi && d.omi.day === this.date() ? read(d.omi.n) : null; this.map = { ...F, mech: { ...F.mech } }; this.real = human; this.hard = ROAM.hard[difficulty] || 1; this.guns = ROAM.fire[difficulty] || 3; // real=人が遊んでいる。タイトルの背景では仲間だけが街を歩く
-    this.cars = makeCars(F.cars); this.car = null; this.useOn = false;
+    this.cars = makeCars(F.cars); this.car = null; this.useOn = false; this.lap = { n: 0, t: 0, on: false, p: null }; // lap=空の輪。n=くぐった数
     this.chests = [...F.chests, ...F.sites.map(s => ({ ...s.chest, id: s.id + '!', at: s.id, lock: s.id }))]; this.opened = new Set(d.open); this.bands = []; this.turns = new Set(); this.turnT = 0; // bands=乱入で来る組 turns=いま撃ってよい敵
     Object.assign(this, { heat: 0, night: 0, main: null, quest: null, event: null, boss: null, coreIn: 0, askT: ROAM.quest.first, evT: ROAM.event.first, lull: ROAM.scout.first, scouts: null, tick4: 0, place: '', sayT: 6, idleT: 40, lockT: 0, padT: 0 }); this.reset();
   }
@@ -71,9 +72,9 @@ export class RoamSim extends Sim {
     for (let i = 0; i < 60; i++) { const t = m.yaw + (i % 2 ? 1 : -1) * (0.3 + (i % 10) * 0.12), r = i < 30 ? 3.5 + ((i % 5) * 1.5 + Math.floor(i / 10) * 2.5) % 7.5 : 1.5 + (i % 3) * 0.6, x = m.x + Math.sin(t) * r, z = m.z + Math.cos(t) * r, y = this.phys.ground(x, z, m.y + 1); if (Math.abs(y - m.y) > 1.6 || y < WATER - 0.6 || this.phys.blocked(x, z, y) || !this.phys.clear({ x, y: y + 1.2, z }, { x: m.x, y: m.y + 1.4, z: m.z }) || this.mates.some(b => b !== a && b.alive && dist(b, { x, z }) < 1.2)) continue; return { x, y, z, yaw: m.yaw }; }
     return null;
   }
-  join(a) { const m = this.me; if (!m.alive || m.ride || a.ride || m.hop || m.air || this.seen(a, Math.abs(a.y - m.y) > 3 ? 0 : 12)) return false; const by = this.beside(m, a); if (!by) return false; Object.assign(a, by, { vx: 0, vy: 0, vz: 0, air: false, hop: null, slide: 0 }); a.brain.path = null; a.brain.repathT = 0; return true; }
+  join(a) { const m = this.me; if (!m.alive || m.ride || a.ride || a.chute || m.hop || m.air || this.seen(a, Math.abs(a.y - m.y) > 3 ? 0 : 12)) return false; const by = this.beside(m, a); if (!by) return false; Object.assign(a, by, { vx: 0, vy: 0, vz: 0, air: false, hop: null, slide: 0 }); a.brain.path = null; a.brain.repathT = 0; return true; }
   seen(a, near = 0) { const m = this.me, d = dist(a, m); return d >= near && d < 70 && Math.cos(face(m, a) - m.yaw) > 0.5 && this.phys.clear(this.eye(m), { x: a.x, y: a.y + 1.2, z: a.z }); } // 人の画面に映っているか
-  appear(a, at) { super.appear(a, at); Object.assign(a, { hop: null, sink: 0, hang: 0, jam: 0, swim: 0, sx0: at.x, sz0: at.z, wet: false, safe: { x: at.x, y: at.y, z: at.z }, safeT: 0 }); }
+  appear(a, at) { super.appear(a, at); Object.assign(a, { hop: null, chute: null, sink: 0, hang: 0, jam: 0, swim: 0, sx0: at.x, sz0: at.z, wet: false, safe: { x: at.x, y: at.y, z: at.z }, safeT: 0 }); }
   // ---- おみくじ ----
   get lots() { return this.omi || !this.real ? NONE : this.map.luck.map(q => q.box); } // 地図に出す、まだ引いていない所
   fate(dt) { // 台の前に少し立っていると引ける。凶は、結び所に結ぶと強化に変わる
@@ -93,7 +94,7 @@ export class RoamSim extends Sim {
   calmly(a = this.me) { return this.heat <= 0 && a.hurtT > 4 && !this.foes(a, 26); }
   home(a = this.me) { return this.bases().find(b => gap(b, a) < 3); }
   // 取り返した拠点へ、地図から移動する
-  travel(id) { const m = this.me, b = this.bases().find(q => q.id === id); if (!b || !m.alive || m.ride || m.mech > 0 || m.hop || !this.calmly()) return false; const s = b.back[0]; Object.assign(m, { x: s.x, y: s.y, z: s.z, yaw: s.yaw ?? face(s, b), pitch: 0, vx: 0, vy: 0, vz: 0, air: false, slide: 0, protect: 1.5 }); this.save.at = b.id; this.emit('travel', { b }); for (const a of this.mates) if (a.alive) { a.x = s.x; a.z = s.z + 400; this.join(a); } this.survey(0); return true; }
+  travel(id) { const m = this.me, b = this.bases().find(q => q.id === id); if (!b || !m.alive || m.ride || m.chute || m.mech > 0 || m.hop || !this.calmly()) return false; const s = b.back[0]; Object.assign(m, { x: s.x, y: s.y, z: s.z, yaw: s.yaw ?? face(s, b), pitch: 0, vx: 0, vy: 0, vz: 0, air: false, slide: 0, protect: 1.5 }); this.save.at = b.id; this.emit('travel', { b }); for (const a of this.mates) if (a.alive) { a.x = s.x; a.z = s.z + 400; this.join(a); } this.survey(0); return true; }
   get mates() { return this.actors.filter(a => !a.team && a !== this.me); }
 
   // ---- 敵の組 ----
@@ -127,10 +128,10 @@ export class RoamSim extends Sim {
   // ---- 動き ----
   tick(a, dt) { if (a.ride) return rideTick(this, a, dt); super.tick(a, dt); }
   move(a, dt) {
-    if (a.hop) return this.soar(a, dt); const T = this.map.terrain; a.wet = !a.air && a.y < WATER - 0.3; a.fast = (a.base || 1) * (a.wet ? ROAM.wade : 1); const y = a.y; super.move(a, dt); a.hang = a.air && a.y === y ? a.hang + dt : 0; if (a.hang > 0.1) a.coyote = 0.12; if (a.hang > 1.2) return this.rescue(a); // hang=急な斜面と壁のあいだの溝で、立てもすべれもしない。跳ぶことはできる
+    if (a.chute) return drift(this, a, dt); if (a.hop) return this.soar(a, dt); const T = this.map.terrain; a.wet = !a.air && a.y < WATER - 0.3; a.fast = (a.base || 1) * (a.wet ? ROAM.wade : 1); const y = a.y; super.move(a, dt); a.hang = a.air && a.y === y ? a.hang + dt : 0; if (a.hang > 0.1) a.coyote = 0.12; if (a.hang > 1.2) return this.rescue(a); // hang=急な斜面と壁のあいだの溝で、立てもすべれもしない。跳ぶことはできる
     if (a.y < ROAM.deep + 0.6 && T.at(a.x, a.z) < ROAM.deep) { if ((a.sink += dt) > 0.45) this.rescue(a); } else { a.sink = 0; if (!a.air && (a.safeT -= dt) <= 0) { a.safeT = 0.4; if (this.phys.blocked(a.x, a.z, a.y, a.low ? MOVE.crouchHeight : MOVE.height, 0.3) && !(a.mech > 0)) { if (++a.jam > 2) this.rescue(a); } else { a.jam = 0; if (!a.wet) { Object.assign(a.safe, { x: a.x, y: a.y, z: a.z }); a.swim = 0; } else if (!(a.cmd.f || a.cmd.r) || Math.hypot(a.x - a.sx0, a.z - a.sz0) > 1.5) { a.swim = 0; a.sx0 = a.x; a.sz0 = a.z; } else if (++a.swim > 9) this.rescue(a); } } } // jam=何かにめり込んだ swim=がけの下の水辺で進めない。どちらも、少し前に立っていた所へ戻す
   }
-  meteor(a, dt) { a.hop = null; super.meteor(a, dt); }
+  meteor(a, dt) { a.hop = a.chute = null; super.meteor(a, dt); }
   rescue(a) { const from = { x: a.x, y: a.y, z: a.z }; Object.assign(a, { ...a.safe, vx: 0, vy: 0, vz: 0, air: false, sink: 0, hang: 0, jam: 0, swim: 0 }); a.brain?.reset(); this.emit('splash', { a, from, deep: from.y < WATER }); } // 深い水に落ちたら、少し前に立っていた所へ戻る
   // 飛び台。決まった弧で飛ぶので、必ず着地点に届く
   launch(a, p, dx = 0, dz = 0) {
@@ -150,7 +151,7 @@ export class RoamSim extends Sim {
 
   // ---- 倒す、倒される ----
   damage(e, a, v, o = {}) {
-    if (e.ride && e.alive && !(e.protect > 0)) { const c = e.ride; hurtCar(this, c, v * (1 - CAR.share)); v = Math.max(1, Math.round(v * CAR.share)); } const was = e.alive, quiet = !!e.team && !e.brain.spotted && !(e.mech > 0); super.damage(e, a, a.team || a === this.me ? v : Math.ceil(v * ROAM.mate.dmg), o); if (e === this.me || a === this.me) this.heat = Math.max(this.heat, 7); if (was && !e.alive) { if (e.ride) { const r = e.ride; getOut(this, e, 'down'); if (e === this.me) r.brakeOn = false; } this.fell(e, a, { ...o, quiet }); }
+    if (e.ride && e.alive && !(e.protect > 0)) { const c = e.ride; hurtCar(this, c, v * (1 - CAR.share)); v = Math.max(1, Math.round(v * CAR.share)); } const was = e.alive, quiet = !!e.team && !e.brain.spotted && !(e.mech > 0); super.damage(e, a, a.team || a === this.me ? v : Math.ceil(v * ROAM.mate.dmg), o); if (e === this.me || a === this.me) this.heat = Math.max(this.heat, 7); if (was && !e.alive) { e.chute = null; if (e.ride) { const r = e.ride; getOut(this, e, 'down'); if (e === this.me) r.brakeOn = false; } this.fell(e, a, { ...o, quiet }); }
   }
   fell(e, a, { head = false, kind = a.weapon, quiet = false }) {
     if (!e.team) { if (e !== this.me) { e.respawn = ROAM.back; this.say('down', e); } return; }
@@ -195,7 +196,7 @@ export class RoamSim extends Sim {
   // ---- 毎回の進行 ----
   step(dt) {
     super.step(dt); if (!this.real) return; const m = this.me; this.heat = Math.max(0, this.heat - dt); this.sayT -= dt; if (!this.hi && this.clock > 3.2) { this.hi = true; this.sayT = 0; this.say('start'); } for (const a of this.actors) if (a.fade > 0 && (a.fade -= dt) <= 0) Object.assign(a, OUT);
-    this.pads(dt); this.lids(dt); this.fate(dt); carStep(this, dt); if (this.coreIn > 0 && (this.coreIn -= dt) <= 0 && this.boss && this.core.rider < 0 && !this.core.on) this.summon(field().mech);
+    this.pads(dt); this.lids(dt); this.fate(dt); carStep(this, dt); ringStep(this, dt); if (this.coreIn > 0 && (this.coreIn -= dt) <= 0 && this.boss && this.core.rider < 0 && !this.core.on) this.summon(field().mech);
     questStep(this, dt); eventStep(this, dt); scoutStep(this, dt); this.nav.warm(m, 62, 24); if ((this.tick4 += dt) >= 0.25) { this.survey(this.tick4); this.tick4 = 0; }
   }
   survey(dt) { // 0.25秒に1回の見回り。近くの拠点を起こし、遠くの拠点を眠らせる

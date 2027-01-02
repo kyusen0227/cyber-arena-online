@@ -98,6 +98,9 @@
 <link rel="modulepreload" href="src/omikuji.js">
 <link rel="modulepreload" href="src/car.js">
 <link rel="modulepreload" href="src/car-view.js">
+<link rel="modulepreload" href="src/ride-kit.js">
+<link rel="modulepreload" href="src/plane.js">
+<link rel="modulepreload" href="src/plane-view.js">
 <link rel="modulepreload" href="src/paint.js">
 <link rel="modulepreload" href="src/showcase.js">
 <link rel="modulepreload" href="src/session.js">
@@ -116,7 +119,7 @@
   <div id="feed"></div><div id="banner"></div>
   <div id="rhud" hidden><div id="rank"><b id="rankn"></b><span id="here"></span><u><i id="rankb"></i></u><div id="mates"><p><i>▲</i><b></b><em></em></p><p><i>▲</i><b></b><em></em></p></div></div>
     <ul id="goals"><li id="gmain"><b></b><span></span></li><li id="gquest" hidden><b></b><span></span></li><li id="gevent" hidden><b></b><span></span></li></ul>
-    <div id="foe" hidden><b></b><span></span><u><i></i></u></div><div id="gain"></div><p id="line" role="status"></p><div id="slip" role="status" hidden></div><div id="getin" hidden><kbd>E</kbd>車に乗る</div></div>
+    <div id="foe" hidden><b></b><span></span><u><i></i></u></div><div id="gain"></div><p id="line" role="status"></p><div id="slip" role="status" hidden></div><div id="getin" hidden><kbd>E</kbd><span>車に乗る</span></div></div>
   <div id="vital"><span id="hp">100</span><u><i id="hpbar"></i></u></div>
   <div id="gunbox"><div><span id="ammo">30</span><small id="mag">/ 30</small></div><p id="wname"></p><u><i id="rlbar"></i></u></div>
   <div id="skill"><p><kbd>Q</kbd><b id="skname"></b><span id="skpct">0%</span></p><u><i id="skbar"></i></u></div>
@@ -127,7 +130,7 @@
   <div id="board" class="tables" hidden></div>
 </div>
 <div id="touch" hidden><div id="stick"><i id="knob"></i></div>
-  <button data-b="fire" data-c="警笛" aria-label="撃つ">撃つ</button><button data-b="ads" aria-label="狙う">狙う</button><button data-b="jump" data-c="止まる" aria-label="ジャンプ">跳ぶ</button><button data-b="slide" aria-label="スライディング">滑る</button><button data-b="reload" data-m="降りる" aria-label="リロード">装填</button><button data-b="skill" data-m="殴る" id="tskill" aria-label="スキル">スキル</button><button data-b="nade" id="tnade" aria-label="グレネードを投げる">投げる</button><button data-b="use" data-c="降りる" aria-label="車に乗る、降りる">乗る</button><button data-b="pause" aria-label="一時停止">Ⅱ</button><button data-b="map" aria-label="地図を開く"></button></div>
+  <button data-b="fire" data-c="警笛" aria-label="撃つ">撃つ</button><button data-b="ads" aria-label="狙う">狙う</button><button data-b="jump" data-c="止まる" data-f="上がる" aria-label="ジャンプ">跳ぶ</button><button data-b="slide" data-c="滑る" data-f="下がる" aria-label="スライディング">滑る</button><button data-b="reload" data-m="降りる" aria-label="リロード">装填</button><button data-b="skill" data-m="殴る" id="tskill" aria-label="スキル">スキル</button><button data-b="nade" id="tnade" aria-label="グレネードを投げる">投げる</button><button data-b="use" data-c="降りる" aria-label="乗り物に乗る、降りる">乗る</button><button data-b="pause" aria-label="一時停止">Ⅱ</button><button data-b="map" aria-label="地図を開く"></button></div>
 <div id="clickme" hidden>クリックして操作を始める</div><div id="fps"></div><div id="ping"></div>
 
 <main id="menu" hidden>
@@ -190,14 +193,15 @@
   <p id="netmsg" role="status"></p><button id="netclose">閉じる</button></dialog>
 <dialog id="rec"><h2 tabindex="-1" autofocus>戦績</h2><div id="recbody"></div><button data-close class="primary">閉じる</button></dialog>
 <dialog id="how"><h2 tabindex="-1" autofocus>操作方法</h2>
-  <dl class="keys fingers"><dt>移動</dt><dd>左側をなぞる</dd><dt>走る</dt><dd>左側を奥までなぞる</dd><dt>視点</dt><dd>右側をなぞる</dd><dt>撃つ</dt><dd>「撃つ」。押したまま動かすと視点も動く</dd><dt>狙う</dt><dd>「狙う」。もう一度押すと戻る</dd><dt>しゃがむ</dt><dd>「滑る」を押し続ける</dd><dt>スライディング</dt><dd>走りながら「滑る」</dd><dt>リロード</dt><dd>「装填」</dd><dt>グレネード</dt><dd>「投げる」を押して狙い、離すと投げる</dd><dt>地図</dt><dd>オープンワールドで、左上の丸い地図</dd><dt>車</dt><dd>そばで「乗る」。左側をなぞって運転し、「止まる」でブレーキ、「降りる」で降りる</dd><dt>チャット</dt><dd>入力欄はありません</dd></dl>
-  <dl class="keys typed"><dt>移動</dt><dd>W A S D</dd><dt>視点</dt><dd>マウス（矢印キーでも可）</dd><dt>撃つ</dt><dd>左クリック / F</dd><dt>狙う</dt><dd>右クリック / V</dd><dt>走る</dt><dd>Shift</dd><dt>しゃがむ</dt><dd>C</dd><dt>スライディング</dt><dd>走りながら C</dd><dt>ジャンプ</dt><dd>Space</dd><dt>リロード</dt><dd>R</dd><dt>スキル</dt><dd>Q（ゲームパッドは RB）</dd><dt>グレネード</dt><dd>G を押して狙い、離すと投げる（ゲームパッドは LB）</dd><dt>得点表</dt><dd>Tab（押している間）</dd><dt>地図</dt><dd>オープンワールドで Tab</dd><dt>車</dt><dd>そばで E。W A S D で運転、Space でブレーキ、左クリックで警笛（ゲームパッドは Y で乗り降り）</dd><dt>チャット</dt><dd>入力欄はありません</dd><dt>BGM の入り切り</dt><dd>M</dd><dt>一時停止</dt><dd>Esc（ゲームパッドはメニュー）</dd></dl>
+  <dl class="keys fingers"><dt>移動</dt><dd>左側をなぞる</dd><dt>走る</dt><dd>左側を奥までなぞる</dd><dt>視点</dt><dd>右側をなぞる</dd><dt>撃つ</dt><dd>「撃つ」。押したまま動かすと視点も動く</dd><dt>狙う</dt><dd>「狙う」。もう一度押すと戻る</dd><dt>しゃがむ</dt><dd>「滑る」を押し続ける</dd><dt>スライディング</dt><dd>走りながら「滑る」</dd><dt>リロード</dt><dd>「装填」</dd><dt>グレネード</dt><dd>「投げる」を押して狙い、離すと投げる</dd><dt>地図</dt><dd>オープンワールドで、左上の丸い地図</dd><dt>車</dt><dd>そばで「乗る」。左側をなぞって運転し、「止まる」でブレーキ、「降りる」で降りる</dd><dt>飛行機</dt><dd>上へなぞって走り出すと浮き上がる。左右で曲がり、「上がる」「下がる」で高さを変える。空で「降りる」と落下傘で下りる</dd><dt>チャット</dt><dd>入力欄はありません</dd></dl>
+  <dl class="keys typed"><dt>移動</dt><dd>W A S D</dd><dt>視点</dt><dd>マウス（矢印キーでも可）</dd><dt>撃つ</dt><dd>左クリック / F</dd><dt>狙う</dt><dd>右クリック / V</dd><dt>走る</dt><dd>Shift</dd><dt>しゃがむ</dt><dd>C</dd><dt>スライディング</dt><dd>走りながら C</dd><dt>ジャンプ</dt><dd>Space</dd><dt>リロード</dt><dd>R</dd><dt>スキル</dt><dd>Q（ゲームパッドは RB）</dd><dt>グレネード</dt><dd>G を押して狙い、離すと投げる（ゲームパッドは LB）</dd><dt>得点表</dt><dd>Tab（押している間）</dd><dt>地図</dt><dd>オープンワールドで Tab</dd><dt>車</dt><dd>そばで E。W A S D で運転、Space でブレーキ、左クリックで警笛（ゲームパッドは Y で乗り降り）</dd><dt>飛行機</dt><dd>W で走り出すと浮き上がる。A D かマウスで曲がり、Space で上がり、C で下がる。空で E を押すと落下傘で下りる</dd><dt>チャット</dt><dd>入力欄はありません</dd><dt>BGM の入り切り</dt><dd>M</dd><dt>一時停止</dt><dd>Esc（ゲームパッドはメニュー）</dd></dl>
   <p>スキルは時間でたまり、銃を当てると早くたまります。体力は、しばらく撃たれなければ回復します。グレネードは、投げてから12秒で次の1個が届きます。壁に当てて跳ね返せます。ゲームパッドも使えます。</p>
   <p>エリア制圧では、光る範囲に味方だけがいる間、1秒ごとに1点入ります。敵もいる間は止まります。エリアは45秒ごとに移ります。</p>
   <p>射撃練習では、60秒間に出る的を一人で撃ちます。1体100点で、頭に当てると50点、早く倒すと最大50点が加わります。</p>
   <p>試合の途中で、ステージの中央にオーバーコアが出ます。光の輪に入った人が、大型機のメックに乗れます。メックは撃つとキャノン、狙うかスキルでパンチ。リロードを長押しすると降ります。</p>
   <p>オープンワールドでは、仲間2人と広い街と野山を歩き、敵の拠点を5つ取り返します。仲間は自分で考えて動き、話しかけてきます。名前、いる向き、距離は左上に出ます。そろうと赤の砦の門が開き、隊長と戦えます。取り返した拠点からは復帰でき、地図で選ぶと移動もできます。街の広場と奥の宮では、1日1回おみくじを引けます。台の前に少し立つと引けて、その日のご利益がつきます。凶は、隣の結び所に結ぶと強化に変わります。宝箱、途中で届く依頼、急に起こる乱入で強化が集まります。進み具合は自動で保存されます。</p>
   <p>街と、取り返した拠点には車が置いてあります。仲間も乗りこみ、荷台から撃ちます。ぶつけたり撃たれたりすると傷み、壊れると乗っている人が投げ出されます。壊れた車や、乗り捨てた車は、しばらくすると元の場所に戻ります。色とステッカーは、一時停止の「車の見た目」で変えられます。</p>
+  <p>港の隣の滑走路には、飛行機が1機あります。最初から乗れて、仲間は翼の上から撃ちます。地面にも水の上にも下りられます。ゆるやかに下りれば傷みません。高く飛んでいる間は、敵に気づかれません。空に光る輪を最初から順に全部くぐると、時間が記録に残ります。機体の色は車と同じです。</p>
   <p>個人戦とエイムラボは<a href="classic/">旧版</a>で遊べます。</p>
   <button id="reteach">試合中の案内をもう一度出す</button>
   <button data-close class="primary">閉じる</button></dialog>

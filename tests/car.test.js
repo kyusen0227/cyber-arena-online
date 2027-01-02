@@ -15,8 +15,8 @@ const tap = s => { run(s, 1 / 60, { use: true }); run(s, 1 / 60); };
 const place = (s, c, x, z, yaw) => { Object.assign(c, { x, z, y: s.phys.ground(x, z, s.map.terrain.at(x, z) + 1.5), yaw, vx: 0, vy: 0, vz: 0, u: 0, pitch: 0, roll: 0, air: false, last: null, from: null }); Object.assign(c.safe, { x, y: c.y, z, yaw }); };
 
 test('車は街と拠点に置いてあり、どれも周りが空いている', () => {
-  const { s } = make(); assert.equal(s.cars.filter(c => c.at === 'town').length, 2); for (const c of s.cars) { assert.equal(shown(s, c), c.at === 'town', c.at); for (const z of [-1.25, 0, 1.25]) { const p = at(c, [0, 0, z]); assert.ok(!s.phys.blocked(p.x, p.z, c.y + 0.12, 1.3, CAR.r), `${c.at} の車が何かに重なっている`); } assert.ok([-1.55, 1.55].some(x => { const p = at(c, [x, 0, 0]); return !s.phys.blocked(p.x, p.z, s.phys.ground(p.x, p.z, c.y + 0.5)); }), 'ドアの横に立てる'); }
-  const all = make({ save: { own: ALL } }).s; for (const c of all.cars) assert.equal(shown(all, c), c.at === 'town' || ALL.includes(c.at), c.at);
+  const { s } = make(); assert.equal(s.cars.filter(c => c.at === 'town').length, 2); for (const c of s.cars.filter(c => c.kind === 'car')) { assert.equal(shown(s, c), c.at === 'town', c.at); for (const z of [-1.25, 0, 1.25]) { const p = at(c, [0, 0, z]); assert.ok(!s.phys.blocked(p.x, p.z, c.y + 0.12, 1.3, CAR.r), `${c.at} の車が何かに重なっている`); } assert.ok([-1.55, 1.55].some(x => { const p = at(c, [x, 0, 0]); return !s.phys.blocked(p.x, p.z, s.phys.ground(p.x, p.z, c.y + 0.5)); }), 'ドアの横に立てる'); }
+  const all = make({ save: { own: ALL } }).s; for (const c of all.cars.filter(c => c.kind === 'car')) assert.equal(shown(all, c), c.at === 'town' || ALL.includes(c.at), c.at);
 });
 test('そばで押すと乗り、仲間も乗りこみ、止まって押すと全員降りる', () => {
   const { s, m, of } = make(), c = s.cars[0]; by(s, c, 6); assert.equal(s.car, null); tap(s); assert.ok(!m.ride); by(s, c); assert.equal(s.car, c); tap(s); assert.equal(m.ride, c); assert.equal(m.seat, 0); run(s, 2.5); assert.deepEqual(s.mates.map(a => a.ride), [c, c]); assert.equal(new Set(c.riders).size, 4, '同じ席に二人は座らない');

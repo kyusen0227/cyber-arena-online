@@ -11,6 +11,7 @@ import { SeaWorld } from './stage-sea.js';
 import { ShrineWorld } from './stage-shrine.js';
 import { RoamWorld } from './stage-roam.js';
 import { CarView } from './car-view.js';
+import { SkyView } from './plane-view.js';
 import { PAINTS, STICKERS, cleanPaint } from './paint.js';
 import { RoamUi, drawTrip, wipe } from './roam-ui.js';
 import { EDGE } from './suit-mat.js';
@@ -55,7 +56,7 @@ const sound = () => { audio.start(); if (audio.ctx) music.open(audio.ctx); };
 const step = (t, n) => new Promise(ok => { $('loadtxt').textContent = t; $('loadbar').style.transform = `scaleX(${n})`; setTimeout(ok, 30); });
 
 let wrecks = [], timed = []; // 乗り捨てられた機体と、少し後に起こす演出
-let carView = null, rider = null, chase = 0; // rider=車に乗っている自分の姿 chase=車の後ろから見ている度合い
+let carView = null, skyView = null, rider = null, chase = 0; // rider=車に乗っている自分の姿 chase=車の後ろから見ている度合い
 let coreView, zoneView, nadeView, renderer, scene, cam, world, vm, fx, post, input, hero, roam, kview = 'cls', best = null, netTeam = 0, tabbed = false;
 const home = () => opt.mode === 'roam' ? 'roam' : opt.stage, roaming = () => sim?.mode === 'roam';
 async function boot() {
@@ -95,7 +96,7 @@ const kitOf = a => a.cls + a.weapon, detail = () => opt.quality === 'low' ? 0 : 
 // その人の顔の画像。自分のものか、合言葉の部屋で届いたもの
 function faceOf(a) { if (a === me) return face; const m = net?.info()?.members.find(m => m.slot === a.id); return !m ? '' : m.id === net.you ? face : opt.hideFaces ? '' : net.faces.get(m.id) || ''; }
 const refaces = () => { for (const c of chars) c?.setFace(faceOf(c.a)); };
-function attach(s, m) { for (const c of chars) c?.dispose(); rider?.dispose(); rider = null; chase = 0; setStage(s.stage); if (s.cars) { if (carView && carView.detail !== detail()) { carView.dispose(); carView = null; } carView ||= new CarView(scene, detail(), opt.car); } else carView?.clear(); sim = s; me = m; chars = s.actors.map(a => a === me ? null : body(a)); fx.clear(); nadeView?.clear(); for (const w of wrecks) w.dispose(); wrecks = []; timed = []; }
+function attach(s, m) { for (const c of chars) c?.dispose(); rider?.dispose(); rider = null; chase = 0; setStage(s.stage); if (s.cars) { if (carView && carView.detail !== detail()) { carView.dispose(); carView = null; } carView ||= new CarView(scene, detail(), opt.car); skyView ||= new SkyView(scene); } else { carView?.clear(); skyView?.clear(); } sim = s; me = m; chars = s.actors.map(a => a === me ? null : body(a)); fx.clear(); nadeView?.clear(); for (const w of wrecks) w.dispose(); wrecks = []; timed = []; }
 function newSim(human) { let s0 = null; const open = opt.mode === 'roam', s = new (open ? RoamSim : human && opt.mode === 'range' ? RangeSim : Sim)({ stage: opt.stage, mode: human ? opt.mode : 'team', save: open && loadRoam(), difficulty: opt.difficulty, playerName: opt.name || 'PLAYER', human, cls: opt.cls, weapon: opt.weapon, emit: (k, e) => s0 && s0 === sim && onEvent(k, e) }); s0 = s; attach(s, human ? s.actors[0] : null); }
 function startMatch() { sound(); newSim(true); begin(); }
 function begin(late) { state = 'play'; paused = false; killer = null; hurt = 0; $('menu').hidden = $('result').hidden = $('pause').hidden = true; hud.reset(); coach.start(); tl = tally(); hud.mode(sim.mode); if (sim.mode === 'range') sim.record = rec.range[sim.bestKey] || 0; hud.show(true); hud.kit(me); vm.spawn(me.weapon); input.start(); $('pause').classList.toggle('net', !!net); stir = roaming() ? 0 : 0.75; music.play(sim.stage, { hold: sim.phase === 'countdown', fade: 0.5 }); if (roaming()) return roam.start(sim, me); if (late) return hud.banner('途中から参加', '', '', 1400); hud.banner('3', `${STAGES[sim.stage].label}　${RULES[sim.mode].goal}`, 'count', 1100); audio.play('count'); }
@@ -230,7 +231,7 @@ function frame(dt) {
   if (state !== 'pause' || net) {
     time += dt; if (state === 'play' && me.alive) look = input.apply(me, dt, sim); else if (input) input.dx = input.dy = 0;
     const n = Math.ceil(dt / (1 / 60)); if (sim.remote) sim.step(dt); else for (let i = 0; i < n; i++) sim.step(dt / n); net?.frame(dt);
-    for (const c of chars) { if (c) c.near = me?.alive ? Math.hypot(c.a.x - me.x, c.a.y - me.y, c.a.z - me.z) : 99; c?.update(dt); } riding(dt); if (!at) camera(dt); if (sim.cars) carView.update(dt, sim, me, cam, world.night || 0, fx); skillFx(); glints(); nadeFx(dt); mechFx(dt); fx.update(dt, cam); hurt = Math.max(0, hurt - dt * 1.6); shake = Math.max(0, shake - dt * 5);
+    for (const c of chars) { if (c) c.near = me?.alive ? Math.hypot(c.a.x - me.x, c.a.y - me.y, c.a.z - me.z) : 99; c?.update(dt); } riding(dt); if (!at) camera(dt); if (sim.cars) { carView.update(dt, sim, me, cam, world.night || 0, fx); skyView.update(dt, time, sim, state === 'menu' ? null : me, PAINTS[opt.car.c].c); } skillFx(); glints(); nadeFx(dt); mechFx(dt); fx.update(dt, cam); hurt = Math.max(0, hurt - dt * 1.6); shake = Math.max(0, shake - dt * 5);
   }
   if (at) heroFrame(dt, at); if (roaming()) daylight(); if (roaming() && state === 'play') roam.update(dt); world.update(time, cam); audio.listener(cam, cam.rotation.y);
   const gun = !!me && me.alive && !me.ride && state !== 'menu' && !at; if (gun && (state !== 'pause' || net)) vm.update(dt, me, look, cam, cam.aspect);
@@ -274,8 +275,8 @@ function riding(dt) {
 }
 // 車の後ろから見る。壁や坂があれば、その手前まで寄る
 const eye0 = V(), back0 = V(); function follow(dt, c) {
-  const p = Math.max(-0.9, Math.min(0.5, me.pitch)), d = sim.aim(me.yaw, p), up = 1.75, o = eye0.set(c.x, c.y + up, c.z), far = 6.6 + (CALM ? 0 : Math.min(1, Math.abs(c.u) / 19) * 0.9); back0.set(-d.x, -d.y + 0.06, -d.z).normalize(); const hit = sim.phys.ray(o, back0, far + 0.4), L = Math.max(1.6, Math.min(far, (hit ? hit.t : 99) - 0.35)); zoomL += (L - zoomL) * (L < zoomL ? 1 : Math.min(1, dt * 4)); const s = shake * shake * 0.05;
-  cam.position.copy(o).addScaledVector(back0, zoomL); cam.position.y = Math.max(cam.position.y, sim.phys.terrain.at(cam.position.x, cam.position.z) + 0.35); cam.rotation.set(p + (Math.random() - 0.5) * s * 0.2, me.yaw + (Math.random() - 0.5) * s * 0.2, CALM ? 0 : -c.steer * Math.min(1, Math.abs(c.u) / 19) * 0.03); smoothY = me.y; fov(opt.fov + (CALM ? 0 : Math.min(1, Math.abs(c.u) / 19) * 10), dt * 5);
+  const sky = c.kind === 'plane', p = Math.max(-0.9, Math.min(0.5, me.pitch)), d = sim.aim(me.yaw, p), up = sky ? 2.7 : 1.75, o = eye0.set(c.x, c.y + up, c.z), far = (sky ? 11 : 6.6) + (CALM ? 0 : Math.min(1, Math.abs(c.u) / 19) * 0.9); back0.set(-d.x, -d.y + 0.06, -d.z).normalize(); const hit = sim.phys.ray(o, back0, far + 0.4), L = Math.max(1.6, Math.min(far, (hit ? hit.t : 99) - 0.35)); zoomL += (L - zoomL) * (L < zoomL ? 1 : Math.min(1, dt * 4)); const s = shake * shake * 0.05;
+  cam.position.copy(o).addScaledVector(back0, zoomL); cam.position.y = Math.max(cam.position.y, sim.phys.terrain.at(cam.position.x, cam.position.z) + 0.35); cam.rotation.set(p + (Math.random() - 0.5) * s * 0.2, me.yaw + (Math.random() - 0.5) * s * 0.2, CALM ? 0 : sky ? c.roll * 0.3 : -c.steer * Math.min(1, Math.abs(c.u) / 19) * 0.03); smoothY = me.y; fov(opt.fov + (CALM ? 0 : Math.min(1, Math.abs(c.u) / 19) * 10), dt * 5);
 }
 let zoomL = 6;
 function camera(dt) {

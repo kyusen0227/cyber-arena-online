@@ -1,7 +1,7 @@
 // オープンワールドのCPU。敵は持ち場を見張り、気づくと仲間に知らせて追ってくる。味方は人のそばについて歩く。
 // どちらも、撃ち方や避け方は試合のCPU（bots.js）と同じ。ここでは「どこへ行くか」と「いつ気づくか」だけを決める。
 import { BotBrain } from './bots.js';
-import { ROAM, SKILL, WEAPONS } from './config.js';
+import { ROAM, PLANE, SKILL, WEAPONS } from './config.js';
 import { WATER } from './field.js';
 
 const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.PI * 2 : a) - Math.PI; }, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -19,7 +19,7 @@ export class GuardBrain extends BotBrain {
   warn(p) { this.wary = ROAM.calm; if (this.target) return; this.lastSeen = { x: p.x, y: p.y, z: p.z }; this.lostT = 0.5; this.repathT = 0; }
   // ふだんは近くの正面しか見えず、しゃがんだ相手と夜には気づきにくい。警戒すると遠くまで見る
   visible(e) {
-    const a = this.a, S = this.sim, dx = e.x - a.x, dz = e.z - a.z, d = Math.hypot(dx, dz), known = this.target === e, calm = this.calm; if (e.cloak > 0 && d > SKILL.cloak.near) return false;
+    const a = this.a, S = this.sim, dx = e.x - a.x, dz = e.z - a.z, d = Math.hypot(dx, dz), known = this.target === e, calm = this.calm; if (e.cloak > 0 && d > SKILL.cloak.near || e.ride?.kind === 'plane' && e.y - a.y > PLANE.hide) return false; // 高く飛べば気づかれない
     if (d > (known || !calm ? ROAM.alert : (e.low ? ROAM.sneak : ROAM.sight) * (1 - 0.3 * S.night) * (WEAPONS[a.weapon].aimT ? 1.3 : 1))) return false;
     if (!known && Math.abs(wrap(Math.atan2(-dx, -dz) - a.yaw)) > (calm ? 1 : 1.5) && d > (e.low ? 2.2 : 5)) return false;
     return S.phys.clear(S.eye(a), { x: e.x, y: e.y + (e.mech > 0 ? 1.9 : e.low ? 0.7 : 1.35), z: e.z });
@@ -53,7 +53,7 @@ export class BuddyBrain extends BotBrain {
   think() { if (this.sim.heat > 0) return super.think(); this.target = null; }
   zoneMoved() { } coreOn() { }
   goal() {
-    const a = this.a, S = this.sim, m = this.lead, L = this.lastSeen; if (a.ride) return a; if (!S.real) { const H = S.map.homes; return H[Math.floor(S.rand() * H.length)]; } if (!m.alive || m.hop) return a;
+    const a = this.a, S = this.sim, m = this.lead, L = this.lastSeen; if (a.ride || a.chute) return a; if (!S.real) { const H = S.map.homes; return H[Math.floor(S.rand() * H.length)]; } if (!m.alive || m.hop) return a;
     if (L && this.lostT < 5 && a.hp > 35 && dist(L, m) < 30) return L; this.ahd = false; const lead = this.leading, near = Math.abs(a.y - m.y) < 2.5;
     if (lead && near) { const d = dist(a, m), front = -((a.x - m.x) * Math.sin(m.yaw) + (a.z - m.z) * Math.cos(m.yaw)) / (d || 1); if (d > 2.5 && d < 8 && front > 0.5 && Math.hypot(m.vx, m.vz) < 1) return a; const p = this.ahead(); if (p) { this.ahd = true; return p; } }
     if (dist(a, m) < 4.5 && near) return a;
@@ -80,6 +80,7 @@ export const LINES = {
   start: [['よし、行こうか', '準備はできてる'], ['今日はどこから回る？', 'ついて行くよ']], spot: [['前に敵がいる。しゃがんで近づこう', '見つかる前に、場所を見ておこう'], ['敵の拠点だね', '奥に見張りがいる']],
   scout: [['見回りだ。こっちへ来る', '足音だ。構えておこう'], ['誰か来るよ。敵の見回りだ', '見つかる前に隠れる？']],
   car: [['運転は任せた', 'しっかりつかまってる！'], ['ドライブだ！', '後ろは見張っておくね']], wreck: [['車が…！無事か？', '派手にやったな'], ['びっくりした…', '次はゆっくりね']],
+  plane: [['空の輪が見えるか？ 順にくぐろう', '翼の上は任せろ'], ['わあ、高い！', '落とさないでね…']],
   omi: [['広場の西におみくじがあるぞ', '今日の運勢、見ていくか？'], ['おみくじ、引いていこうよ', '広場の西で運だめしできるよ']],
   alarm: [['気づかれた！', '来るぞ！'], ['見つかった。隠れて', '援軍に気をつけて']], take: [['取り返した！', 'この拠点はもう安心だ'], ['やったね', 'ここから復帰できるよ']], chest: [['いいもの出た？', '宝箱だ！'], ['ラッキーだね', 'まだ近くにあるかも']],
   down: [['すまん、やられた', '先に行っててくれ'], ['ごめん、倒れた', 'すぐ戻るね']], back: [['待たせた！', '追いついた'], ['おまたせ', '戻ったよ']], gate: [['砦の門が開いたぞ', 'いよいよだな'], ['赤い砦、行ってみよう', '最後の拠点だね']],
