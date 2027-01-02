@@ -50,6 +50,11 @@ test('深い水に落ちると、少し前に立っていた所へ戻る。浅�
   const { s, m, of } = make(); run(s, 0.6); const was = { x: m.x, z: m.z }, F = s.map; let sea = null, river = null; for (let x = -130; x < 130; x += 4) for (let z = -130; z < 130; z += 4) { const g = F.terrain.at(x, z); if (!sea && g < -4) sea = { x, z }; if (!river && g < WATER - 0.5 && g > ROAM.deep + 0.03 && Math.abs(x) < 60 && !s.phys.blocked(x, z, g)) river = { x, z }; }
   Object.assign(m, { ...sea, y: WATER, air: true }); run(s, 1.5); assert.equal(of('splash').length, 1); assert.ok(dist(m, was) < 1); Object.assign(m, { ...river, y: F.terrain.at(river.x, river.z), air: false }); run(s, 1); assert.ok(m.wet); assert.equal(of('splash').length, 1); assert.ok(m.fast < 1);
 });
+test('壁と急な斜面のあいだの溝に入っても、跳べるし、仲間はそこで立ち往生しない', () => {
+  const { s, m, of } = make({ save: { own: ALL } }), P = s.phys; s.rouse = () => {}; for (const S of [...s.sites, ...s.camps]) s.dismiss(S); const at = (x, z) => P.ground(x, z, P.base(x, z) + 0.05);
+  Object.assign(m, { x: -122.1, z: -86.4, y: at(-122.1, -86.4), vx: 0, vy: 0, vz: 0, air: true }); for (let i = 0; i < 30; i++) { s.move(m, 1 / 60); assert.ok(!m.hop); } assert.ok(m.hang > 0.1, '西の山ぎわの溝'); m.cmd.jump = true; s.move(m, 1 / 60); s.move(m, 1 / 60); assert.equal(of('jump').filter(e => e.a === m).length, 1); m.cmd.jump = false;
+  for (const z of [-75, -72, -70, -68]) { put(s, { x: 42, y: 7, z: -38 }); const n = of('splash').length; for (const a of s.mates) { Object.assign(a, { x: 47.1, z, y: at(47.1, z), vx: 0, vy: 0, vz: 0, air: true, safe: { x: 47.9, y: at(47.9, -75), z: -75 } }); a.brain.reset(); } run(s, 14); assert.ok(of('splash').length - n < 2, `${z} 戻された回数 ${of('splash').length - n}`); for (const a of s.mates) assert.ok(dist(a, m) < 10, `${z} から ${dist(a, m)}`); }
+});
 test('低い天井の下の坂をゆっくり登っても、めり込んで動けなくならない', () => {
   const T = new Terrain((x, z) => 0.5 * Math.max(0, 6 - z), 20), { s, m } = make(), lid = { k: 'deck', x0: -4, x1: 4, z0: -4, z1: 4, y0: 3.4, y1: 4 }; s.phys = new FieldPhysics([lid], T); s.map = { ...s.map, terrain: T }; for (const f of [1, 0.3, 0.08, 0.02]) { Object.assign(m, { x: 0, z: 6, y: 0, vx: 0, vy: 0, vz: 0, yaw: 0, air: false }); m.cmd.f = f; for (let i = 0; i < 1500; i++) s.move(m, 1 / 60); assert.equal(s.phys.blocked(m.x, m.z, m.y, MOVE.height, 0.3), false, '速さ' + f); m.cmd.f = -1; const z = m.z; for (let i = 0; i < 60; i++) s.move(m, 1 / 60); assert.ok(m.z > z + 1, '戻れる'); }
 });
@@ -66,6 +71,26 @@ test('味方の拠点なら装備をその場で替えられる', () => { const 
 test('取り返した拠点へは、戦っていなければ地図から移動できる', () => { const { s, m } = make({ save: { own: ['port'] } }); m.hurtT = 9; assert.equal(s.travel('wind'), false); s.heat = 5; assert.equal(s.travel('port'), false); s.heat = 0; assert.ok(s.travel('port')); assert.ok(dist(m, site(s, 'port')) < 24); for (const a of s.mates) assert.ok(dist(a, m) < 14, '仲間も一緒に来る'); });
 test('仲間はそばについて歩き、戦いが始まるまで撃たない', () => {
   const { s, m } = make({ save: { own: ALL } }); s.rouse = () => {}; for (const S of [...s.sites, ...s.camps]) s.dismiss(S); m.brain = new (class extends BotBrain { think() {} goal() { return { x: 20, y: 1, z: 76 }; } })(s, m); let far = 0; for (let i = 0; i < 20 * 60; i++) { s.step(1 / 60); if (i > 300) far = Math.max(far, ...s.mates.map(a => dist(a, m))); } assert.ok(far < 20, '離れすぎ ' + far); assert.ok(s.mates.every(a => dist(a, m) < 12)); assert.ok(s.mates.every(a => a.shots === 0));
+});
+test('仲間は、人と重なりそうなときと、歩く先や狙う先にいるときは、わきへよける', () => {
+  const { s, m } = make({ save: { own: ALL } }), P = s.phys, wide = p => { for (let a = 0; a < 6.28; a += 0.3) for (let r = 1; r < 8; r++) { const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, y = P.ground(x, z, p.y + 1.5); if (Math.abs(y - p.y) > 0.9 || P.blocked(x, z, y)) return false; } return true; }, O = s.map.open.find(wide), [a, b] = s.mates;
+  s.rouse = () => {}; for (const S of [...s.sites, ...s.camps]) s.dismiss(S); put(s, O); m.yaw = 0; const set = (q, dx, dz) => { Object.assign(q, { x: O.x + dx, z: O.z + dz, vx: 0, vz: 0, air: false }); q.y = P.ground(q.x, q.z, O.y + 1.5); q.brain.reset(); };
+  for (const [dx, dz] of [[0, 0], [0.3, 0], [0, -0.5], [-0.4, 0.3], [0, 0.6]]) { set(a, dx, dz); set(b, dx, dz); run(s, 1.2); for (const q of [a, b]) assert.ok(dist(q, m) > 1.5, `${dx},${dz} から ${dist(q, m)}`); }
+  const front = (ads, dx) => { set(a, dx, -3); set(b, 0, 4); for (let i = 0; i < 90; i++) { m.cmd.ads = ads; s.step(1 / 60); } return Math.abs(a.x - m.x); };
+  for (const dx of [0, 0.5, -0.5]) { assert.ok(front(true, dx) > 1, `狙う先は空ける ${dx} → ${front(true, dx)}`); assert.ok(front(false, dx) < 0.9, `見ているだけなら、よけない ${dx} → ${front(false, dx)}`); }
+  let near = 0, n = 0; for (let i = 0; i < 40 * 60; i++) { m.x = O.x + Math.sin(i / 90) * 4; m.z = O.z + Math.cos(i / 90) * 4; m.y = P.ground(m.x, m.z, O.y + 1.5); m.yaw = i / 90; s.step(1 / 60); n++; if (s.mates.some(q => dist(q, m) < 1)) near++; } assert.ok(near / n < 0.01, `歩き回っても重ならない ${near / n}`);
+});
+test('仲間は、桟橋や橋の上でよけても、足場のない側へは落ちない', () => {
+  const { s, m, of } = make({ save: { own: ALL } }), P = s.phys; s.rouse = () => {}; for (const S of [...s.sites, ...s.camps]) s.dismiss(S);
+  for (const [x, z0, z1, y] of [[69.2, 122, 137, 0.6], [6, 53, 72, 1.6]]) { put(s, { x, y, z: z0 }); for (const a of s.mates) { Object.assign(a, { x: x + (a.id % 2 ? 0.8 : -0.8), z: z0 + 2, y: P.ground(x, z0 + 2, y + 0.3), vx: 0, vz: 0, air: false }); a.brain.reset(); } const n = of('splash').length; let low = 9;
+    for (let i = 0; i < 50 * 60; i++) { const u = (i / 60 * 3.2) % ((z1 - z0) * 2), z = u < z1 - z0 ? z0 + u : z1 - (u - (z1 - z0)); m.yaw = z > m.z ? Math.PI : 0; m.vz = (z - m.z) * 60; m.x = x; m.z = z; m.y = P.ground(x, z, y + 0.3); s.step(1 / 60); for (const a of s.mates) if (Math.abs(a.z - (z0 + z1) / 2) < (z1 - z0) / 2 - 2 && Math.abs(a.x - x) < 9) low = Math.min(low, a.y - y); } assert.equal(of('splash').length - n, 0, `${x} で水に落ちた`); assert.ok(low > -1, `${x} で橋から落ちた ${low}`); }
+});
+test('仲間は、谷底や建物の下に残されても、見ていない間に追いつく。見ている前では消えない', () => {
+  const { s, m } = make({ save: { own: ALL } }); s.rouse = () => {}; for (const S of [...s.sites, ...s.camps]) s.dismiss(S); const set = (a, x, y, z) => { Object.assign(a, { x, z, y: s.phys.ground(x, z, y + 0.5), vx: 0, vy: 0, vz: 0, air: false }); a.brain.reset(); }, back = p => { m.yaw = Math.atan2(p.x - m.x, p.z - m.z); };
+  for (const [top, low] of [[{ x: -54, y: 8.1, z: -103 }, { x: -41.5, y: -1, z: -102.6 }], [{ x: -12, y: 11.5, z: 12 }, { x: -2, y: 1, z: 12 }]]) {
+    put(s, top); for (const a of s.mates) set(a, low.x, low.y, low.z); back(low); run(s, 16); for (const a of s.mates) assert.ok(dist(a, m) < 8 && Math.abs(a.y - m.y) < 2.5, `${top.x} ${dist(a, m)} ${a.y - m.y}`);
+  }
+  put(s, { x: -121, y: 10.7, z: -58 }); const a = s.mates[0]; set(a, -114.6, 7, -51.6); m.yaw = Math.atan2(m.x - a.x, m.z - a.z); assert.ok(m.y - a.y > 3 && s.seen(a), '9m先の下にいる仲間が見えている'); assert.equal(s.join(a), false); back(a); assert.equal(s.join(a), true); assert.ok(dist(a, m) < 6);
 });
 test('最初の拠点を取り返すまでは、同時に撃つ敵が1人少ない', () => {
   for (const [d, n] of Object.entries(ROAM.fire)) { assert.equal(make({ difficulty: d }).s.fire, n - 1); assert.equal(make({ difficulty: d, save: { own: ['bridge'] } }).s.fire, n); assert.equal(make({ difficulty: d, save: { round: 2 } }).s.fire, n, '2周目は、はじめから元の人数'); }

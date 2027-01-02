@@ -81,7 +81,7 @@ export const ROAM = {
 // 宝箱から出る強化。1枚ごとに step ずつ、max 枚まで。オープンワールドの中だけで効く
 export const CHIPS = {
   plus: { label: '体力', step: 6, unit: '', max: 5 }, quick: { label: '装填の速さ', step: 5, unit: '%', max: 5 }, fast: { label: '足の速さ', step: 2, unit: '%', max: 5 },
-  wit: { label: 'スキルのたまりやすさ', step: 8, unit: '%', max: 5 }, arm: { label: 'グレネードの補充', step: 8, unit: '%', max: 5 }, heal: { label: '回復の早さ', step: 8, unit: '%', max: 5 },
+  wit: { label: 'スキルの充電', step: 8, unit: '%', max: 5 }, arm: { label: 'グレネードの補充', step: 8, unit: '%', max: 5 }, heal: { label: '回復の早さ', step: 8, unit: '%', max: 5 },
 };
 export const RULES = { ...MODES, range: RANGE, roam: ROAM };
 export const cleanMode = m => typeof m === 'string' && Object.hasOwn(MODES, m) ? m : 'team';

@@ -67,7 +67,7 @@ export class RoamSim extends Sim {
     for (let i = 0; i < 30; i++) { const t = m.yaw + (i % 2 ? 1 : -1) * (0.3 + (i % 10) * 0.12), r = 3.5 + (i % 5) * 1.5, x = m.x + Math.sin(t) * r, z = m.z + Math.cos(t) * r, y = this.phys.ground(x, z, m.y + 1); if (Math.abs(y - m.y) > 1.6 || y < WATER - 0.6 || this.phys.blocked(x, z, y) || !this.phys.clear({ x, y: y + 1.2, z }, { x: m.x, y: m.y + 1.4, z: m.z })) continue; return { x, y, z, yaw: m.yaw }; }
     return { x: m.x, y: m.y, z: m.z, yaw: m.yaw };
   }
-  join(a) { const m = this.me; if (!m.alive || m.hop || m.air || this.seen(a, 12)) return false; Object.assign(a, this.beside(m), { vx: 0, vy: 0, vz: 0, air: false, hop: null, slide: 0 }); a.brain.path = null; a.brain.repathT = 0; return true; }
+  join(a) { const m = this.me; if (!m.alive || m.hop || m.air || this.seen(a, Math.abs(a.y - m.y) > 3 ? 0 : 12)) return false; Object.assign(a, this.beside(m), { vx: 0, vy: 0, vz: 0, air: false, hop: null, slide: 0 }); a.brain.path = null; a.brain.repathT = 0; return true; }
   seen(a, near = 0) { const m = this.me, d = dist(a, m); return d >= near && d < 70 && Math.cos(face(m, a) - m.yaw) > 0.5 && this.phys.clear(this.eye(m), { x: a.x, y: a.y + 1.2, z: a.z }); } // 人の画面に映っているか
   appear(a, at) { super.appear(a, at); Object.assign(a, { hop: null, sink: 0, hang: 0, jam: 0, swim: 0, sx0: at.x, sz0: at.z, wet: false, safe: { x: at.x, y: at.y, z: at.z }, safeT: 0 }); }
   boost() { // 強化チップを体に反映する
@@ -111,7 +111,7 @@ export class RoamSim extends Sim {
 
   // ---- 動き ----
   move(a, dt) {
-    if (a.hop) return this.soar(a, dt); const T = this.map.terrain; a.wet = !a.air && a.y < WATER - 0.3; a.fast = (a.base || 1) * (a.wet ? ROAM.wade : 1); const y = a.y; super.move(a, dt); a.hang = a.air && a.y === y ? a.hang + dt : 0; if (a.hang > 1.2) return this.rescue(a); // hang=急な斜面で、立てもすべれもしない
+    if (a.hop) return this.soar(a, dt); const T = this.map.terrain; a.wet = !a.air && a.y < WATER - 0.3; a.fast = (a.base || 1) * (a.wet ? ROAM.wade : 1); const y = a.y; super.move(a, dt); a.hang = a.air && a.y === y ? a.hang + dt : 0; if (a.hang > 0.1) a.coyote = 0.12; if (a.hang > 1.2) return this.rescue(a); // hang=急な斜面と壁のあいだの溝で、立てもすべれもしない。跳ぶことはできる
     if (a.y < ROAM.deep + 0.6 && T.at(a.x, a.z) < ROAM.deep) { if ((a.sink += dt) > 0.45) this.rescue(a); } else { a.sink = 0; if (!a.air && (a.safeT -= dt) <= 0) { a.safeT = 0.4; if (this.phys.blocked(a.x, a.z, a.y, a.low ? MOVE.crouchHeight : MOVE.height, 0.3) && !(a.mech > 0)) { if (++a.jam > 2) this.rescue(a); } else { a.jam = 0; if (!a.wet) { Object.assign(a.safe, { x: a.x, y: a.y, z: a.z }); a.swim = 0; } else if (!(a.cmd.f || a.cmd.r) || Math.hypot(a.x - a.sx0, a.z - a.sz0) > 1.5) { a.swim = 0; a.sx0 = a.x; a.sz0 = a.z; } else if (++a.swim > 9) this.rescue(a); } } } // jam=何かにめり込んだ swim=がけの下の水辺で進めない。どちらも、少し前に立っていた所へ戻す
   }
   meteor(a, dt) { a.hop = null; super.meteor(a, dt); }

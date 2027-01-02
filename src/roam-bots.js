@@ -54,13 +54,19 @@ export class BuddyBrain extends BotBrain {
   goal() {
     const a = this.a, S = this.sim, m = this.lead, L = this.lastSeen; if (!S.real) { const H = S.map.homes; return H[Math.floor(S.rand() * H.length)]; } if (!m.alive || m.hop) return a;
     if (L && this.lostT < 5 && a.hp > 35 && dist(L, m) < 30) return L; if (dist(a, m) < 4.5 && Math.abs(a.y - m.y) < 2.5) return a;
-    const t = m.yaw + (a.id % 2 ? 0.7 : -0.7); return { x: m.x + Math.sin(t) * 3, y: m.y, z: m.z + Math.cos(t) * 3 }; // 斜め後ろ
+    const at = t => ({ x: m.x + Math.sin(t) * 3, y: m.y, z: m.z + Math.cos(t) * 3 }), p = at(m.yaw + (a.id % 2 ? 0.7 : -0.7)); return S.phys.ground(p.x, p.z, m.y) < m.y - 1.2 ? at(m.yaw) : p; // 斜め後ろ。橋の上などで足場がなければ、真後ろ
   }
   update(dt) {
     const a = this.a, c = a.cmd, S = this.sim, m = this.lead, d = dist(a, m); a.base = d > 9 && !this.target ? 1.3 : 1.08; if (S.real && !this.target && d > 6 && this.repathT <= 0) this.path = null; super.update(dt); if (!S.real) { c.f *= 0.3; c.r *= 0.3; c.sprint = false; return; }
     if (!m.alive || a.mech > 0) return; if (!this.target && this.lostT > 3) { const k = clamp((d - 2) / 5, 0.3, 1); c.f *= k; c.r *= k; c.sprint &&= d > 8; if (d < 16 && m.low && !a.air) c.crouch = true; }
-    // 置いていかれたら、見えない所から追いつく
-    this.far = d > ROAM.join.far || d > 13 && !this.target && (!this.path || this.pi >= this.path.length) ? this.far + dt : Math.max(0, this.far - dt); if (d > ROAM.join.far && this.far > 0.5 || this.far > ROAM.join.wait) { this.far = 0; S.join(a); }
+    // 人と重なりそうなときと、人が歩く先や狙う先に立っているときは、足場のある側へよける
+    const rx = Math.cos(m.yaw), rz = -Math.sin(m.yaw), ox = a.x - m.x, oz = a.z - m.z, s = ox * rx + oz * rz, ahead = ox * rz - oz * rx, busy = m.cmd.fire || m.cmd.ads || Math.hypot(m.vx, m.vz) > 1.5;
+    if (Math.abs(a.y - m.y) < 1.5 && (d < 2 || busy && ahead > 0 && ahead < 6 && Math.abs(s) < 1.1)) {
+      const first = Math.abs(s) > 0.2 ? Math.sign(s) : a.id % 2 ? 1 : -1, k = [first, -first].find(k => S.phys.ground(a.x + rx * k, a.z + rz * k, a.y) > a.y - 0.6) || 0, x = rx * k + ox / (d || 1) * 0.6, z = rz * k + oz / (d || 1) * 0.6, l = Math.hypot(x, z) || 1, sn = Math.sin(a.yaw), cs = Math.cos(a.yaw);
+      if (k) { c.f = (-sn * x - cs * z) / l; c.r = (cs * x - sn * z) / l; c.sprint = false; }
+    }
+    // 置いていかれたり、がけや建物の下に残されたりしたら、見えない所から追いつく
+    this.far = d > ROAM.join.far || (d > 13 || Math.abs(a.y - m.y) > 3) && !this.target && (!this.path || this.pi >= this.path.length) ? this.far + dt : Math.max(0, this.far - dt); if (d > ROAM.join.far && this.far > 0.5 || this.far > ROAM.join.wait) { this.far = 0; S.join(a); }
   }
 }
 // 仲間のひとこと。二人で口ぶりを変える

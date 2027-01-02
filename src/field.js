@@ -60,7 +60,7 @@ for (const r of ROADS) for (const q of r.p) q[2] ??= land(q[0], q[1]);
 export function height(x, z) {
   let h = land(x, z), best = 0, y = 0, sum = 0;
   for (const r of ROADS) { const { d, i, t } = nearLine(r.p, x, z), k = 1 - sm(r.w, r.w + 7, d); if (k > 0) { const a = r.p[i][2], b = r.p[i + 1][2]; sum += k; y += k * mix(a, b, sm(0, 1, t)); best = Math.max(best, k); } } if (sum) h = mix(h, y / sum, best);
-  const q = nearLine(RIVER, x, z), w = mix(RIVER[q.i][2], RIVER[q.i + 1][2], q.t) + 1.2 * (noise(x / 9, z / 9) - 0.5); h = mix(-1.55, h, sm(w - 2.5, w + 4.5, q.d));
+  const q = nearLine(RIVER, x, z), w = mix(RIVER[q.i][2], RIVER[q.i + 1][2], q.t) + 1.2 * (noise(x / 9, z / 9) - 0.5); h = mix(-1.55, h, sm(w - 2.5, w + 4.5, q.d)); if (x > 44 && x < 48 && z < -62 && z > -82) h = Math.max(h, 6.4); // 高速道路と砦の斜面のあいだの溝を埋める
   return mix(h, -6, sea(x, z));
 }
 export const makeTerrain = () => new Terrain(height, HALF);
