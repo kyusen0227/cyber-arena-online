@@ -37,6 +37,7 @@ const PALM = new THREE.Vector3(-0.3, 0.13, -0.16), COCK = new THREE.Vector3(-0.4
 export class ViewModel {
   lightFrom(world) { const L = world.look; this.scene.environment = world.envMap; this.scene.environmentIntensity = L.env * 0.8; this.sun.position.copy(world.sun.position); this.sun.color.set(L.sun); this.sun.intensity = this.sunK = L.sunK; this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.ground); this.hemi.intensity = L.skyK; }
   constructor() {
+    this.lift = 0; // 縦に持ったスマホで、下のボタンに隠れないように銃を持ち上げる高さ
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(54, 1, 0.01, 10);
     this.sun = new THREE.DirectionalLight(); this.hemi = new THREE.HemisphereLight(); this.scene.add(this.sun, this.hemi);
@@ -79,7 +80,7 @@ export class ViewModel {
     const H = this.hold, side = clamp(a.cmd.r, -1, 1); this.side += (side - this.side) * ex(8);
     H.position.set(lerp(0.15, 0, A) + Math.cos(this.bob) * 0.0085 * mv * (1 + S) + this.sx * 0.35 * h + this.kx * 0.15, lerp(-0.178, -SIGHT_Y, A) - Math.abs(Math.sin(this.bob)) * 0.011 * mv * (1 + S * 0.8) + Math.sin(t * 1.5) * 0.0016 * h + this.sy * 0.25 * h - this.land * 0.035 - d * 0.28 + clamp(a.vy, -6, 6) * -0.0022 * h, lerp(-0.4, -0.2, A) + this.kz * 0.5);
     H.rotation.set(this.kr * 0.12 + this.sy * 1.0 * h - d * 0.9, this.sx * 1.2 * h + this.kx * 0.5 + S * 0.62, -this.side * 0.045 * h + this.sx * 1.1 * h + S * 0.28 + this.low * 0.32);
-    H.position.x -= S * 0.03; H.position.y -= S * 0.035 + this.low * 0.02; H.rotation.x -= S * 0.22;
+    H.position.y += this.lift * h; H.position.x -= S * 0.03; H.position.y -= S * 0.035 + this.low * 0.02; H.rotation.x -= S * 0.22;
     // スキル中は銃を下げる。光線のときは左手を前に出す
     this.skl += ((a.sk ? 1 : 0) - this.skl) * ex(13); this.palm += ((a.sk?.k === 'beam' ? 1 : 0) - this.palm) * ex(13); const Z = this.skl;
     H.position.y -= Z * 0.11; H.position.x += Z * 0.05; H.rotation.x -= Z * 0.32; H.rotation.z -= Z * 0.2;

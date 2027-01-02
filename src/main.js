@@ -86,7 +86,7 @@ function setStage(id) {
   fit(w); if (w.refl.on) w.refl.size(innerWidth * dpr, innerHeight * dpr);
 }
 const pace = new Pace();
-function size() { const w = innerWidth, h = innerHeight; dpr = Math.min(devicePixelRatio, QUALITY[opt.quality].dpr) * pace.scale; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(w, h, dpr); if (world.refl.on) world.refl.size(w * dpr, h * dpr); }
+function size() { const w = innerWidth, h = innerHeight; dpr = Math.min(devicePixelRatio, QUALITY[opt.quality].dpr) * pace.scale; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); vm.lift = COARSE && w < h ? 0.03 : 0; post.size(w, h, dpr); if (world.refl.on) world.refl.size(w * dpr, h * dpr); }
 
 const kitOf = a => a.cls + a.weapon, detail = () => opt.quality === 'low' ? 0 : 1, body = a => { const c = new Character(scene, a, a.team === (me ? me.team : 0), detail()); c.kit = kitOf(a); c.setFace(faceOf(a)); return c; };
 // その人の顔の画像。自分のものか、合言葉の部屋で届いたもの
