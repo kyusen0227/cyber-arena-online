@@ -4,14 +4,17 @@ import { rnd, tex, canvas, SIGNS, brush } from './textures.js';
 const { art, set, blotches, speckle, grey, px } = brush;
 
 // 御影石（1枚=2m）。細かい黒と白の粒。石段、灯籠、岩に使う
-export function granite() {
-  const S = 512, col = art(S, S, g => {
-    g.fillStyle = '#b4afa6'; g.fillRect(0, 0, S, S); blotches(g, S, S, 26, 40, 150, 'rgba(70,64,60,0.12)'); blotches(g, S, S, 22, 30, 120, 'rgba(236,226,208,0.13)');
-    for (let i = 0; i < 9000; i++) { g.fillStyle = ['rgba(30,28,30,.32)', 'rgba(255,252,244,.3)', 'rgba(150,112,96,.24)'][i % 3]; g.fillRect(rnd(0, S), rnd(0, S), rnd(0.8, 2.6), rnd(0.8, 2.6)); }
-  });
-  const hgt = art(S, S, g => { g.fillStyle = grey(140); g.fillRect(0, 0, S, S); blotches(g, S, S, 40, 10, 60, 'rgba(220,220,220,.1)'); speckle(g, S, S, 14000, 0.1); });
-  const ro = art(S, S, g => { g.fillStyle = grey(196); g.fillRect(0, 0, S, S); blotches(g, S, S, 30, 30, 120, 'rgba(110,110,110,.25)'); });
-  return set(col, hgt, ro, 1.5);
+const mikage = [(g, S) => { // 色
+  g.fillStyle = '#b4afa6'; g.fillRect(0, 0, S, S); blotches(g, S, S, 26, 40, 150, 'rgba(70,64,60,0.12)'); blotches(g, S, S, 22, 30, 120, 'rgba(236,226,208,0.13)');
+  for (let i = 0; i < 9000; i++) { g.fillStyle = ['rgba(30,28,30,.32)', 'rgba(255,252,244,.3)', 'rgba(150,112,96,.24)'][i % 3]; g.fillRect(rnd(0, S), rnd(0, S), rnd(0.8, 2.6), rnd(0.8, 2.6)); }
+}, (g, S) => { g.fillStyle = grey(140); g.fillRect(0, 0, S, S); blotches(g, S, S, 40, 10, 60, 'rgba(220,220,220,.1)'); speckle(g, S, S, 14000, 0.1); }, // 高さ
+(g, S) => { g.fillStyle = grey(196); g.fillRect(0, 0, S, S); blotches(g, S, S, 30, 30, 120, 'rgba(110,110,110,.25)'); }]; // ざらつき
+export const granite = () => set(...mikage.map(f => art(512, 512, g => f(g, 512))), 1.5);
+
+// 石畳（1枚=石4枚）。継ぎ目も絵に入れる。形のすき間で作ると、遠くでは1ピクセルより細くなり、点線に崩れてちらつく
+export function ishidatami() {
+  const S = 512, h = S / 2, seam = (g, c, k) => { g.fillStyle = c; for (const i of [0, h, S]) { g.fillRect(i - k / 2, 0, k, S); g.fillRect(0, i - k / 2, S, k); } }, lay = [[['rgba(52,42,34,.11)', 18], ['rgba(50,41,34,.22)', 10], ['rgba(46,38,31,.66)', 5]], [[grey(118), 14], [grey(84), 9], [grey(40), 5]], [[grey(226), 7]]];
+  return set(...mikage.map((f, i) => art(S, S, g => { f(g, S); for (const q of lay[i]) seam(g, ...q); })), 1.8);
 }
 
 // 石垣（1枚=4m）。大小の石を組んだ壁。近い石と2番目に近い石の差で、目地と石の丸みを作る

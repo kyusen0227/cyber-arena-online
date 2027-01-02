@@ -23,8 +23,9 @@ export class Bag {
     const p = g.attributes.position, n = g.attributes.normal;
     if (uv) {
       const a = new Float32Array(p.count * 2);
+      let ax = 0, ay = 0, az = 0; const F = this.face; // face=true なら、三角形ごとに投影の向きをそろえる。丸い形でも模様が引き伸ばされない
       for (let i = 0; i < p.count; i++) {
-        const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+        if (!F || i % 3 === 0) { ax = Math.abs(F ? n.getX(i) + n.getX(i + 1) + n.getX(i + 2) : n.getX(i)); ay = Math.abs(F ? n.getY(i) + n.getY(i + 1) + n.getY(i + 2) : n.getY(i)); az = Math.abs(F ? n.getZ(i) + n.getZ(i + 1) + n.getZ(i + 2) : n.getZ(i)); }
         a[i * 2] = (ay > ax && ay > az ? p.getX(i) : ax > az ? p.getZ(i) : p.getX(i)) / uv;
         a[i * 2 + 1] = (ay > ax && ay > az ? p.getZ(i) : p.getY(i)) / uv;
         if (along === 'x' && ax <= Math.max(ay, az) || along === 'z' && az <= Math.max(ax, ay)) { a[i * 2] = (ay > ax && ay > az ? (along === 'x' ? p.getZ(i) : p.getX(i)) : p.getY(i)) / uv; a[i * 2 + 1] = (along === 'x' ? p.getX(i) : p.getZ(i)) / uv; }
@@ -132,9 +133,9 @@ export class Reflection {
   }
 }
 
-const SURFACE = ['concrete', 'panel', 'corr', 'floor', 'f0', 'f1', 'f2', 'stone', 'ishi', 'wood', 'gravel'], METAL = new Set(['core', 'rail', 'crate', 'crateS', 'car', 'vending', 'container', 'containerZ', 'tower', 'cover', 'hwall', 'sill', 'roof', 'lowwall', 'desk', 'ac', 'bridge', 'tank', 'solar', 'boat', 'pad']);
+const SURFACE = ['concrete', 'panel', 'corr', 'floor', 'f0', 'f1', 'f2', 'stone', 'ishi', 'ishidatami', 'wood', 'gravel'], METAL = new Set(['core', 'rail', 'crate', 'crateS', 'car', 'vending', 'container', 'containerZ', 'tower', 'cover', 'hwall', 'sill', 'roof', 'lowwall', 'desk', 'ac', 'bridge', 'tank', 'solar', 'boat', 'pad']);
 // 軽い画質で、計算の軽い材質に替えるもの。つやの強い金属や塗装は元のまま
-const MATTE = ['concrete', 'panel', 'corr', 'dark', 'plant', 'cloth', 'f0', 'f1', 'f2', 'stone', 'ishi', 'wood', 'gravel', 'tile', 'lac', 'leaf'], bumpOf = k => k === 'corr' || k === 'panel' ? 0.2 : k === 'wood' ? 0.5 : 1;
+const MATTE = ['concrete', 'panel', 'corr', 'dark', 'plant', 'cloth', 'f0', 'f1', 'f2', 'stone', 'ishi', 'ishidatami', 'wood', 'gravel', 'tile', 'lac', 'leaf'], bumpOf = k => k === 'corr' || k === 'panel' ? 0.2 : k === 'wood' ? 0.5 : 1;
 function matte(k, m) {
   const l = new THREE.MeshLambertMaterial({ color: m.color.clone().multiplyScalar(1 - m.metalness * 0.3), map: m.map, normalMap: k === 'corr' || k === 'tile' ? m.normalMap : null, alphaTest: m.alphaTest, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity, vertexColors: true, side: m.side });
   l.onBeforeCompile = s => { m.userData.hook?.(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=irradiance*.028;'); }; // 省いたつやの分を、まわりの明るさから少し足す
