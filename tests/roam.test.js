@@ -103,6 +103,13 @@ test('仲間は、人やほかの仲間と同じ場所には現れない。狭�
   Object.assign(m, tight[0]); back(); assert.ok(!a.alive && a.respawn > 0, '狭い所では待つ'); put(s, s.map.open[0]); run(s, 1); assert.ok(a.alive && b.alive, '広い所へ出ると戻る');
   for (let i = 0; i < 20; i++) { m.yaw = i; back(); assert.ok(a.alive && b.alive); for (const [p, q] of [[a, b], [a, m], [b, m]]) assert.ok(dist(p, q) > 1.19, `2人いっしょに戻っても重ならない ${dist(p, q)}`); }
 });
+test('仲間は、静かなときは見える所を歩き、敵の近くやしゃがんでいる間は前に出ない', () => {
+  for (const narrow of [false, true]) {
+    const { s, m } = make({ save: { own: ALL } }), P = s.phys, H = s.map.homes; s.rouse = () => {}; for (const S of [...s.sites, ...s.camps]) s.dismiss(S); s.narrow = narrow; put(s, H[0]); const lim = narrow ? 0.36 : 0.95; let see = 0, n = 0, path = [], i = 0;
+    for (let f = 0; f < 40 * 60; f++) { if (f % 600 === 0) { s.nav.cap = 40000; path = s.nav.path(m, H[(f / 300 + 3) % H.length]) || []; i = 0; } const q = path[i]; m.cmd.f = q && f % 600 < 420 ? 0.7 : 0; if (q) { if (dist(q, m) < 1) i++; const y = Math.atan2(m.x - q.x, m.z - q.z) - m.yaw; m.yaw += Math.atan2(Math.sin(y), Math.cos(y)) * 0.12; } s.step(1 / 60); if (f > 180) { n++; if (s.mates.some(a => Math.abs(Math.atan2(Math.sin(Math.atan2(m.x - a.x, m.z - a.z) - m.yaw), Math.cos(Math.atan2(m.x - a.x, m.z - a.z) - m.yaw))) < lim)) see++; } }
+    assert.ok(see / n > (narrow ? 0.45 : 0.6), `${narrow ? '縦長' : '横長'} ${see / n}`); const b = s.mates[0].brain; m.cmd.f = 0; run(s, 1); m.low = false; assert.ok(b.leading); m.low = true; assert.ok(!b.leading); m.low = false; const e = s.actors.find(a => a.team); Object.assign(e, { alive: true, away: false, x: m.x + 20, z: m.z }); assert.ok(!b.leading, '敵が近ければ下がる');
+  }
+});
 test('最初の拠点を取り返すまでは、同時に撃つ敵が1人少ない', () => {
   for (const [d, n] of Object.entries(ROAM.fire)) { assert.equal(make({ difficulty: d }).s.fire, n - 1); assert.equal(make({ difficulty: d, save: { own: ['bridge'] } }).s.fire, n); assert.equal(make({ difficulty: d, save: { round: 2 } }).s.fire, n, '2周目は、はじめから元の人数'); }
   const { s } = make(), S = site(s, 'bridge'); put(s, S); wipe(s, S); assert.equal(s.fire, ROAM.fire.normal);

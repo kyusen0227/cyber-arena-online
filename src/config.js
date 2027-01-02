@@ -67,7 +67,7 @@ export const RANGE = {
 // tough=敵の体力の倍率（拠点の強さ順） hard=難しさでの倍率 round=1周ごとに足す分  wit/arm=敵のスキルとグレネードのたまりやすさ
 export const ROAM = {
   label: 'オープンワールド', short: '探索', name: 'ネオンフロンティア', goal: '敵の拠点を取り返しながら、自由に歩き回る',
-  allies: 2, join: { far: 42, wait: 7 }, wake: 58, sleep: 84, sight: 42, sneak: 17, alert: 68, leash: 24, notice: 0.7, calm: 9, back: 7, corpse: 2, wade: 0.72, deep: -1.62, day: 720, dawn: 0.34,
+  allies: 2, join: { far: 42, wait: 7, lead: 36 }, wake: 58, sleep: 84, sight: 42, sneak: 17, alert: 68, leash: 24, notice: 0.7, calm: 9, back: 7, corpse: 2, wade: 0.72, deep: -1.62, day: 720, dawn: 0.34,
   fire: { easy: 2, normal: 3, hard: 4 }, aim: [2.2, 1.7, 1.5, 1.4], rest: [1.9, 1.6, 1.5, 1.4], grace: 3, mate: { tough: 1.6, dmg: 0.6 },
   tough: [0.7, 0.8, 0.9, 1], hard: { easy: 0.8, normal: 1, hard: 1.12 }, round: 0.14, wit: 0.45, arm: 2.2,
   boss: { name: '隊長ガルム', armor: 900, tough: 2.2, when: 5, core: 9 }, // when=砦の残りが、隊長を入れてこの人数になると出てくる core=そのあとオーバーコアが現れるまで
