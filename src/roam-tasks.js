@@ -5,6 +5,11 @@ import { ROADS, gap } from './field.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), pick = (S, L) => L[Math.floor(S.rand() * L.length)], within = (S, L, a, b) => L.filter(p => { const d = dist(p, S.me); return d >= a && d <= b; });
 const reach = (S, p, r = ROAM.quest.reach) => S.me.alive && dist(S.me, p) < r && Math.abs(S.me.y - p.y) < 2.6, quiet = (S, p, r) => S.sites.every(s => s.own === 0 || gap(s, p.x, p.z) > r); // quiet=敵の拠点から離れている
+// 目印を出す所。建物の上にあるものへは、下にいる間は、そこへ飛べる飛び台の乗り場を指す。何段も乗り継ぐこともある
+export function way(S, p, n = 0) {
+  const m = S.me, up = q => q.y > S.map.terrain.at(q.x, q.z) + 3; if (p.y < m.y + 3 || n > 6 || !up(p)) return p;
+  const L = S.map.pads.filter(d => up(d.to) && Math.abs(d.to.y - p.y) < 1.5 && dist(d.to, p) < 12).sort((a, b) => dist(a.from, m) - dist(b.from, m)); return L.length ? way(S, L[0].from, n + 1) : p;
+}
 // 荷物の受け取り場所と届け先
 const stops = S => [{ id: 'town', name: '街', ...S.map.homes[4] }, ...S.camps.map(c => ({ id: c.id, name: c.name, ...c.at[0] })), ...S.sites.filter(s => s.own === 0).map(s => ({ id: s.id, name: s.name, ...s.back[0] }))];
 // 道に沿って並べた光の輪。敵の拠点の手前で切る
@@ -42,13 +47,13 @@ export const QUESTS = {
 };
 export function ask(S, kind) {
   const L = kind ? [kind] : S.mix(Object.keys(QUESTS)).sort((a, b) => (a === S.lastQ) - (b === S.lastQ)); // 同じ依頼が続かないようにする
-  for (const k of L) { const q = QUESTS[k].make(S); if (!q) continue; S.quest = { k, n: 0, need: 0, step: S.save.chain + 1, ...q }; S.lastQ = k; S.emit('quest', { q: S.quest, st: 'new' }); return S.quest; } S.askT = 10; return null;
+  for (const k of L) { const q = QUESTS[k].make(S); if (!q) continue; S.quest = { k, n: 0, need: 0, step: S.save.chain + 1, ...q, mark: q.at && way(S, q.at) }; S.lastQ = k; S.emit('quest', { q: S.quest, st: 'new' }); return S.quest; } S.askT = 10; return null;
 }
 function close(S, ok) {
   const q = S.quest, d = S.save; S.quest = null; S.askT = ROAM.quest.gap; if (!ok) { d.chain = 0; S.emit('quest', { q, st: 'fail' }); return; }
   d.quests++; S.emit('quest', { q, st: 'done' }); S.gain(ROAM.xp.quest, '依頼'); if (++d.chain >= ROAM.quest.chain) { d.chain = 0; S.gain(ROAM.xp.chain, '連続で達成'); S.chip('chain'); }
 }
-export function questStep(S, dt) { const q = S.quest; if (!q) { if (S.me.alive && (S.askT -= dt) <= 0) ask(S); return; } if (q.time !== undefined && (q.time -= dt) <= 0) close(S, false); else if (S.me.alive && QUESTS[q.k].step?.(S, q, dt)) close(S, true); }
+export function questStep(S, dt) { const q = S.quest; if (!q) { if (S.me.alive && (S.askT -= dt) <= 0) ask(S); return; } q.mark = q.at && way(S, q.at); if (q.time !== undefined && (q.time -= dt) <= 0) close(S, false); else if (S.me.alive && QUESTS[q.k].step?.(S, q, dt)) close(S, true); }
 export function questKill(S, k) { const q = S.quest; if (q && QUESTS[q.k].kill?.(S, q, k)) close(S, true); }
 
 // ---- 乱入 ----

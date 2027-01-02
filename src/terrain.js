@@ -70,11 +70,11 @@ export class FieldNav extends Nav {
     for (const [y, soil] of hs) if (!P.blocked(x, z, y) && Math.abs(P.ground(x, z, y) - y) <= MOVE.step) { c.push(new Spot(this, i, j, x, y, z, soil)); this.made++; } return c;
   }
   link(n) {
-    const P = this.phys, out = [], side = (i, j) => this.col(i, j).some(m => Math.abs(m.y - n.y) <= (n.soil && m.soil ? RISE : 0.01));
+    const P = this.phys, out = [], under = m => m.y < n.y - MOVE.step && P.ground(m.x, m.z, n.y, 0.05) > m.y + MOVE.step, side = (i, j) => this.col(i, j).some(m => Math.abs(m.y - n.y) <= (n.soil && m.soil ? RISE : 0.01));
     for (const [dx, dz] of DIRS) {
       if (dx && dz && !(side(n.i + dx, n.j) && side(n.i, n.j + dz))) continue;
       for (const m of this.col(n.i + dx, n.j + dz)) {
-        const dy = m.y - n.y, soft = n.soil && m.soil; if (dy > (soft ? RISE : 1.1) || dy < -3.2 || dx && dz && Math.abs(dy) > (soft ? RISE : 0.01)) continue;
+        const dy = m.y - n.y, soft = n.soil && m.soil; if (dy > (soft ? RISE : 1.1) || dy < -3.2 || dx && dz && Math.abs(dy) > (soft ? RISE : 0.01) || under(m)) continue; // under=あいだに床があって、落ちられない
         if (soft || dy > MOVE.step) { let y = n.y, bad = false; for (let k = 1; k <= 5; k++) { const x = n.x + dx * k / 5, z = n.z + dz * k / 5; if (P.blocked(x, z, y)) { bad = true; break; } y = P.ground(x, z, y); } if (bad || Math.abs(y - m.y) > MOVE.step) continue; } // 細かい階段は、実際に歩いてみて確かめる
         else if (P.blocked((n.x + m.x) / 2, (n.z + m.z) / 2, Math.max(n.y, m.y)) || dy < -MOVE.step && P.blocked(m.x, m.z, n.y)) continue;
         out.push(new Link(n, m, (Math.hypot(dx, dz) + (dy < -MOVE.step && !soft ? 1.5 : Math.abs(dy))) * (m.soil && m.y < this.water ? WET : 1)));
@@ -83,7 +83,7 @@ export class FieldNav extends Nav {
     // 台のふちの真下は、体がつかえて点がない。1つ先の点へ飛び降りる道も作り、屋根や箱の上に取り残されないようにする
     if (!n.soil) for (const [dx, dz] of DIRS.slice(0, 4)) {
       if (this.col(n.i + dx, n.j + dz).some(m => m.y < n.y + 1.1 && m.y > n.y - 3.2)) continue; let run = 0; for (let k = 1; k <= 10 && run === k - 1; k++) if (!P.blocked(n.x + dx * k / 5, n.z + dz * k / 5, n.y)) run = k; if (run < 10) continue;
-      for (const m of this.col(n.i + dx * 2, n.j + dz * 2)) if (m.y < n.y - 0.05 && m.y > n.y - 3.2) out.push(new Link(n, m, 3.5));
+      for (const m of this.col(n.i + dx * 2, n.j + dz * 2)) if (m.y < n.y - 0.05 && m.y > n.y - 3.2 && !under(m)) out.push(new Link(n, m, 3.5));
     }
     return out;
   }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RoamSim, cleanRoam, rankOf } from '../src/roam.js';
-import { QUESTS, EVENTS, ask, stir } from '../src/roam-tasks.js';
+import { QUESTS, EVENTS, ask, stir, way } from '../src/roam-tasks.js';
 import { BotBrain } from '../src/bots.js';
 import { Terrain, FieldPhysics } from '../src/terrain.js';
 import { field, CHEST_IDS, WATER } from '../src/field.js';
@@ -67,6 +67,10 @@ test('取り返した拠点へは、戦っていなければ地図から移動�
 test('仲間はそばについて歩き、戦いが始まるまで撃たない', () => {
   const { s, m } = make({ save: { own: ALL } }); s.rouse = () => {}; for (const S of [...s.sites, ...s.camps]) s.dismiss(S); m.brain = new (class extends BotBrain { think() {} goal() { return { x: 20, y: 1, z: 76 }; } })(s, m); let far = 0; for (let i = 0; i < 20 * 60; i++) { s.step(1 / 60); if (i > 300) far = Math.max(far, ...s.mates.map(a => dist(a, m))); } assert.ok(far < 20, '離れすぎ ' + far); assert.ok(s.mates.every(a => dist(a, m) < 12)); assert.ok(s.mates.every(a => a.shots === 0));
 });
+test('最初の拠点を取り返すまでは、同時に撃つ敵が1人少ない', () => {
+  for (const [d, n] of Object.entries(ROAM.fire)) { assert.equal(make({ difficulty: d }).s.fire, n - 1); assert.equal(make({ difficulty: d, save: { own: ['bridge'] } }).s.fire, n); assert.equal(make({ difficulty: d, save: { round: 2 } }).s.fire, n, '2周目は、はじめから元の人数'); }
+  const { s } = make(), S = site(s, 'bridge'); put(s, S); wipe(s, S); assert.equal(s.fire, ROAM.fire.normal);
+});
 test('気づかれるまでは敵は撃たず、しゃがめば近づける。同時に撃つ敵の数には上限がある', () => {
   const { s, m } = make(), S = site(s, 'bridge'); for (const a of s.mates) { a.alive = false; a.respawn = 1e9; } put(s, S, 30); const e = [...S.up][0], look = (d, low, yaw = 0) => { Object.assign(e, { x: 0, z: 0, y: 1, yaw, eyeH: 1.6 }); Object.assign(m, { x: 0, z: -d, y: 1, low }); return e.brain.visible(m); }, ray = s.phys.clear; s.phys.clear = () => true; assert.ok(look(36, false)); assert.ok(!look(36, true)); assert.ok(look(14, true)); assert.ok(!look(14, false, Math.PI), '後ろからは見えない'); e.brain.wary = 5; assert.ok(look(60, false), '警戒すると遠くまで見る'); s.phys.clear = ray;
   put(s, S); m.hp = m.maxHp = 1e9; let most = 0; for (let i = 0; i < 900; i++) { s.step(1 / 60); most = Math.max(most, [...s.turns].filter(a => a.alive && dist(a, m) >= 9).length); } assert.ok(s.turns.size > 0); assert.ok(most <= ROAM.fire.normal + 1, '同時に ' + most);
@@ -75,6 +79,10 @@ test('依頼は、どの種類も果たせる。三つ続けると強化がも�
   for (const k in QUESTS) { const { s, m, of } = make({ save: { own: ['bridge', 'wind', 'port'] }, seed: 11 }); put(s, { x: 20, y: 1, z: 30 }); let q = null; for (let i = 0; i < 20 && !q; i++) q = ask(s, k); assert.ok(q, k); assert.ok(q.text, k); m.hp = m.maxHp = 1e9;
     for (let i = 0; i < 200 && s.quest; i++) { m.hp = 1e9; if (k === 'camp') { put(s, q.c); for (const e of [...q.c.up]) hit(s, e); } else if (k === 'style') { const S = site(s, 'power'); put(s, S); const e = [...S.up][0]; if (e) { e.brain.spotted = q.style !== 'quiet'; hit(s, e, { head: q.style === 'head', kind: q.style === 'nade' ? 'nade' : q.style === 'skill' ? 'beam' : 'rifle' }); } } else put(s, q.at); run(s, 0.4); } assert.equal(s.quest, null, k + ' を果たせない'); assert.equal(s.save.quests, 1, k); assert.equal(of('quest').at(-1).st, 'done'); }
   const { s, of } = make({ save: { chain: 2, own: ALL } }); put(s, { x: 20, y: 1, z: 30 }); let q = null; while (!q) q = ask(s, 'view'); put(s, q.at); run(s, 0.1); assert.equal(s.save.chain, 0); assert.equal(of('chip')[0].why, 'chain'); while (!(q = ask(s, 'race'))); put(s, q.at); run(s, 0.1); put(s, { x: 20, y: 1, z: 30 }); run(s, q.time + 0.5); assert.equal(of('quest').at(-1).st, 'fail'); assert.equal(s.save.chain, 0);
+});
+test('建物の上が目当ての依頼は、下にいる間は飛び台を指し、上がると目当てそのものを指す', () => {
+  const { s } = make(), v = s.map.views.find(v => v.name === '宿の屋上'), pad = s.map.pads.find(p => dist(p.to, v) < 12 && Math.abs(p.to.y - v.y) < 1.5); put(s, { x: 20, y: 1, z: 30 }); let q = null; for (let i = 0; i < 60 && q?.at !== v; i++) { s.lastView = ''; q = ask(s, 'view'); }
+  assert.equal(q.at, v); assert.equal(q.mark, pad.from); run(s, 0.1); assert.equal(s.quest.mark, pad.from); put(s, pad.to, 1); s.me.x = v.x + 4; assert.equal(way(s, v), v); assert.equal(s.sites.every(S => way(s, S.flag) === S.flag), true, '拠点はいつも旗を指す'); put(s, v); run(s, 0.1); assert.equal(s.quest, null);
 });
 test('乱入は四種類とも、果たすことも逃すこともできる', () => {
   const begin = (k, save) => { const g = make({ save, seed: 5 }); put(g.s, { x: 20, y: 1, z: 40 }); g.m.hp = g.m.maxHp = 1e9; let e = null; for (let i = 0; i < 30 && !e; i++) e = stir(g.s, k); assert.ok(e, k); return { ...g, e }; }; assert.deepEqual(Object.keys(EVENTS).sort(), ['bounty', 'core', 'raid', 'supply']);

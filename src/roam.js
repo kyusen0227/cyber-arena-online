@@ -28,7 +28,7 @@ export class RoamSim extends Sim {
     super({ ...o, mode: 'team', emit: () => {} }); Object.assign(this, { mode: 'roam', target: Infinity, time: 1e6, phase: 'live', count: 0, emit: o.emit || (() => {}) }); this.core.t = Infinity; this.survey(0);
   }
   setup({ save, human = true, difficulty }) {
-    const F = field(), d = this.save = cleanRoam(save); this.map = { ...F, mech: { ...F.mech } }; this.real = human; this.hard = ROAM.hard[difficulty] || 1; this.fire = ROAM.fire[difficulty] || 3; // real=人が遊んでいる。タイトルの背景では仲間だけが街を歩く
+    const F = field(), d = this.save = cleanRoam(save); this.map = { ...F, mech: { ...F.mech } }; this.real = human; this.hard = ROAM.hard[difficulty] || 1; this.guns = ROAM.fire[difficulty] || 3; // real=人が遊んでいる。タイトルの背景では仲間だけが街を歩く
     this.chests = [...F.chests, ...F.sites.map(s => ({ ...s.chest, id: s.id + '!', at: s.id, lock: s.id }))]; this.opened = new Set(d.open); this.bands = []; this.turns = new Set(); this.turnT = 0; // bands=乱入で来る組 turns=いま撃ってよい敵
     Object.assign(this, { heat: 0, night: 0, main: null, quest: null, event: null, boss: null, coreIn: 0, askT: ROAM.quest.first, evT: ROAM.event.first, tick4: 0, place: '', sayT: 6, idleT: 40, lockT: 0, padT: 0 }); this.reset();
   }
@@ -51,6 +51,7 @@ export class RoamSim extends Sim {
   data() { const d = this.save; return { ...d, own: [...d.own], open: [...d.open], seen: [...d.seen], chips: { ...d.chips }, day: this.day, time: Math.floor(d.time + this.clock) }; }
 
   // ---- 出てくる、戻ってくる ----
+  get fire() { const d = this.save; return this.guns - (d.round === 1 && !d.own.length ? 1 : 0); } // 同時に撃ってよい敵の数。最初の拠点を取り返すまでは1人少ない
   bases() { return [{ id: 'town', name: PLACES.town.name, ...PLACES.town, back: this.map.homes }, ...this.sites.filter(s => s.own === 0)]; }
   foes(p, r) { return this.actors.some(e => e.alive && e.team && dist(e, p) < r); }
   spawn(a) {

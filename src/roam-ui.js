@@ -74,7 +74,7 @@ export class RoamUi {
   refresh() {
     const s = this.sim, m = this.me, M = s.main, S = M?.S, q = s.quest, e = s.event, far = p => `${Math.round(dist(p, m))}m`, join = (...L) => L.filter(Boolean).join('　'), n = o => o.need > 1 ? ` ${Math.min(o.n, o.need)}/${o.need}` : '';
     this.put('gmain', !M ? '' : M.near ? S.id === 'fort' ? '赤の砦を落とす' : `${S.name}を取り返す` : M.text + (M.of ? ` ${M.n}/${M.of}` : ''), !M ? '' : M.near ? `残り${S.left}人` : join(M.name, far(M.at)));
-    this.put('gquest', q ? q.text + n(q) : '', q ? join(q.name, q.at && far(q.at), q.time !== undefined && clock(q.time)) : ''); this.put('gevent', e ? e.text + n(e) : '', e ? join(e.name !== e.text && e.name, far(e.at), clock(e.time)) : '');
+    this.put('gquest', q ? q.text + n(q) : '', q ? join(q.mark !== q.at ? `飛び台で${q.name}へ` : q.name, q.mark && far(q.mark), q.time !== undefined && clock(q.time)) : ''); this.put('gevent', e ? e.text + n(e) : '', e ? join(e.name !== e.text && e.name, far(e.at), clock(e.time)) : '');
     const R = s.rank, k = `${R.n}|${R.have}|${R.need}|${s.place}`; if (this.last.rank !== k) { this.last.rank = k; $('rankn').textContent = `ランク ${R.n}`; $('here').textContent = PLACES[s.place]?.name || ''; $('rankb').style.transform = `scaleX(${R.have / R.need})`; }
     this.foe();
   }
@@ -86,10 +86,10 @@ export class RoamUi {
   // 隊長と戦っている間に出るオーバーコア。乱入ではないが、同じ目印で示す
   get orb() { const s = this.sim, C = s.core; return s.boss && !s.event && (C.on || C.t < MECH.warn) && C.rider < 0 ? { at: s.map.mech, name: 'オーバーコア' } : null; }
   // 地図とレーダーに出す目印
-  marks() { const s = this.sim, L = [], e = s.event || this.orb; if (s.main?.at) L.push({ ...pos(s.main.at), k: 'main', c: HUES.main }); if (e?.at) L.push({ ...pos(e.at), k: 'event', c: HUES.event }); if (s.quest?.at) L.push({ ...pos(s.quest.at), k: 'quest', c: HUES.quest }); return L; }
+  marks() { const s = this.sim, L = [], e = s.event || this.orb; if (s.main?.at) L.push({ ...pos(s.main.at), k: 'main', c: HUES.main }); if (e?.at) L.push({ ...pos(e.at), k: 'event', c: HUES.event }); if (s.quest?.mark) L.push({ ...pos(s.quest.mark), k: 'quest', c: HUES.quest }); return L; }
   // 画面に重ねる目印。近い向きに並ぶときは、上下にずらす
   points(on) {
-    const s = this.sim, m = this.me, M = s.main, q = s.quest, e = s.event || this.orb, a = p => Math.atan2(p.x - m.x, p.z - m.z), L = [['mark', M?.at && !M.near && M.at, 3.6, M?.name, 0], ['zmark', q?.at, q?.k === 'chest' ? 1.1 : 2.3, q && (q.k === 'race' ? `光の輪 ${q.n + 1}/${q.need}` : q.name || q.text), 30], ['emark', e?.at, 2.6, e?.name, -30]], used = [];
+    const s = this.sim, m = this.me, M = s.main, q = s.quest, e = s.event || this.orb, a = p => Math.atan2(p.x - m.x, p.z - m.z), L = [['mark', M?.at && !M.near && M.at, 3.6, M?.name, 0], ['zmark', q?.mark, q?.k === 'chest' && q.mark === q.at ? 1.1 : 2.3, q && (q.mark !== q.at ? '飛び台' : q.k === 'race' ? `光の輪 ${q.n + 1}/${q.need}` : q.name || q.text), 30], ['emark', e?.at, 2.6, e?.name, -30]], used = [];
     for (const [id, at, h, name, dy] of L) { const el = $(id), show = on && !!at && dist(at, m) > 1.5; if (el.hidden === show) el.hidden = !show; if (!show) continue; const t = a(at), side = used.some(u => Math.abs(Math.atan2(Math.sin(u - t), Math.cos(u - t))) < 0.1); used.push(t); this.g.point(el, at.x, at.y + h, at.z, name, side ? dy : 0); }
   }
   // 場所と時刻から、まわりの音の混ざり具合を決める

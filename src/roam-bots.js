@@ -9,11 +9,11 @@ const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.
 const direct = (b, p, big) => { const a = b.a, N = b.sim.nav; return dist(a, p) < 50 && N.straight(a, p, big) ? [{ x: p.x, y: p.y, z: p.z }] : N.path(a, p, big); };
 
 export class GuardBrain extends BotBrain {
-  get diff() { const d = this.sim.diff; return this.D ||= { ...d, err: d.err * ROAM.aim, rest: d.rest.map(v => v * ROAM.rest), nade: d.nade * 0.7 }; } // 何人もいるので、1人ずつは試合のCPUより甘くする
+  get diff() { if (this.D) return this.D; const d = this.sim.diff, n = Math.min(ROAM.aim.length - 1, (this.squad?.lv || 0) + this.sim.save.round - 1); return this.D = { ...d, err: d.err * ROAM.aim[n], rest: d.rest.map(v => v * ROAM.rest[n]), nade: d.nade * 0.7 }; } // 何人もいるので、1人ずつは試合のCPUより甘くする。はじめの拠点ほど甘い
   route(p, big) { return direct(this, p, big); }
   reset() { super.reset(); Object.assign(this, { spotted: false, wary: 0, stay: this.rnd(0, 5), lookT: this.rnd(0, 2), gaze: this.a.yaw || 0 }); } // spotted=いまの相手を、もう見つけている wary=警戒が残っている秒数 stay=その場にとどまる秒数
   // 組に入って持ち場につく。hot=戦いの最中に来た援軍は、相手のいる方へまっすぐ向かう
-  join(squad, post, hot) { this.squad = squad; this.post = post; this.gaze = this.a.yaw; if (hot) this.warn(this.sim.me); }
+  join(squad, post, hot) { this.squad = squad; this.D = null; this.post = post; this.gaze = this.a.yaw; if (hot) this.warn(this.sim.me); }
   get calm() { return !this.target && this.wary <= 0; }
   warn(p) { this.wary = ROAM.calm; if (this.target) return; this.lastSeen = { x: p.x, y: p.y, z: p.z }; this.lostT = 0.5; this.repathT = 0; }
   // ふだんは近くの正面しか見えず、しゃがんだ相手と夜には気づきにくい。警戒すると遠くまで見る
