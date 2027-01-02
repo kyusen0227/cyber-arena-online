@@ -8,7 +8,7 @@ export class BotBrain {
   constructor(sim, actor) { this.sim = sim; this.a = actor; this.reset(); }
   reset() {
     Object.assign(this, { path: null, pi: 0, target: null, seenT: 0, lostT: 9, thinkT: 0, repathT: 0,
-      burst: 0, restT: 0, strafe: 1, strafeT: 0, ex: 0, ey: 0, stuckT: 0, lx: 0, lz: 0, lastSeen: null });
+      burst: 0, restT: 0, strafe: 1, strafeT: 0, ex: 0, ey: 0, stuckT: 0, lx: 0, lz: 0, lastSeen: null, scopeT: 0 });
   }
   rnd(a, b) { return a + this.sim.rand() * (b - a); }
 
@@ -29,7 +29,7 @@ export class BotBrain {
       if (s < bs) { bs = s; best = e; }
     }
     if (best !== this.target) {
-      if (best) { this.seenT = 0; const k = sim.diff.err * 2.5; this.ex = this.rnd(-k, k); this.ey = this.rnd(-k, k) * 0.6; }
+      this.scopeT = 0; if (best) { this.seenT = 0; const k = sim.diff.err * 2.5; this.ex = this.rnd(-k, k); this.ey = this.rnd(-k, k) * 0.6; }
       this.target = best;
     }
     if (best) { this.lastSeen = { x: best.x, y: best.y, z: best.z }; this.lostT = 0; }
@@ -98,7 +98,7 @@ export class BotBrain {
     let sprint = !t && (a.hp > 35 || big) && !(held && this.lostT < 4);
     if (t) {
       this.seenT += dt;
-      const eye = sim.eye(a), ty = t.y + (big ? 0.35 : t.mech > 0 ? 1.7 : t.low ? 0.65 : 1.2); // メックは足元を狙って爆風を当てる
+      const eye = sim.eye(a), ty = t.y + (big ? 0.35 : t.mech > 0 ? 1.7 : t.low ? 0.65 : W.aimT ? 1 : 1.2); // メックは足元を狙って爆風を当てる
       // 誤差はゆっくり揺れながら縮む。遠いほど当てにくい
       const k = Math.exp(-dt * 2.2), w = D.err * (W.aimT ? 0.8 : 1) * (1 + Math.hypot(t.vx, t.vz) * 0.06) * Math.sqrt(dt) * 2;
       this.ex = this.ex * k + this.rnd(-w, w); this.ey = this.ey * k + this.rnd(-w, w) * 0.6;
@@ -129,7 +129,7 @@ export class BotBrain {
       const tol = Math.max(0.035, (big ? 1.2 : 0.55) / Math.max(dist, 1));
       if (Math.abs(wrap(wantYaw - a.yaw)) < tol && Math.abs(wantPitch - a.pitch) < tol) {
         if (this.burst <= 0) this.burst = Math.round(this.rnd(D.burst[0], D.burst[1]) * W.hold);
-        c.fire = !W.aimT || a.aim >= 1 || dist < 7; // のぞき込む銃は、狙いが定まるまで待つ
+        c.fire = !W.aimT || dist < 7 || a.aim >= 1 && (this.scopeT += dt) > D.scope; // のぞき込む銃は、相手が気づける間だけ狙い続けてから撃つ
       }
     }
     if (!big) if (a.ammo === 0 || (!t && a.ammo < W.mag * 0.4 && this.lostT > 1.5)) c.reload = true;

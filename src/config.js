@@ -1,11 +1,11 @@
 // ゲームの数値はすべてここに集約する
-export const VERSION = 'v6.20';
+export const VERSION = 'v6.21';
 
 export const MOVE = {
   walk: 7.2, sprint: 10, adsMul: 0.55, crouchMul: 0.5,
   jump: 6.6, gravity: 18, step: 0.55,
   slideSpeed: 14.5, slideTime: 0.55, slideCd: 1.2,
-  radius: 0.4, height: 1.8, crouchHeight: 1.15,
+  radius: 0.4, height: 1.8, crouchHeight: 1.15, slip: [0.08, 0.16, 0.25], // slip=角をかすめたときに横へずらす幅
   eye: 1.6, crouchEye: 1.0, slideEye: 0.9,
 };
 
@@ -66,10 +66,11 @@ export const MATCH = {
 };
 
 // react=発見から撃つまで(秒) err=照準の誤差(rad) turn=振り向き速度(rad/s) burst=連射数 core=オーバーコアを取りに行く割合
+// scope=CPU がのぞき込む銃で狙いを定めてから撃つまでの秒数。狙われた側が気づいて隠れる間になる
 export const DIFFICULTY = {
-  easy: { label: 'やさしい', react: 0.65, err: 0.085, turn: 4.0, burst: [2, 4], rest: [0.5, 1.0], core: 0.4 },
-  normal: { label: 'ふつう', react: 0.38, err: 0.05, turn: 6.5, burst: [3, 6], rest: [0.3, 0.65], core: 0.75 },
-  hard: { label: 'つよい', react: 0.2, err: 0.026, turn: 10, burst: [5, 9], rest: [0.15, 0.35], core: 1 },
+  easy: { label: 'やさしい', react: 0.65, scope: 1.2, err: 0.085, turn: 4.0, burst: [2, 4], rest: [0.5, 1.0], core: 0.4 },
+  normal: { label: 'ふつう', react: 0.38, scope: 0.8, err: 0.05, turn: 6.5, burst: [3, 6], rest: [0.3, 0.65], core: 0.75 },
+  hard: { label: 'つよい', react: 0.2, scope: 0.5, err: 0.026, turn: 10, burst: [5, 9], rest: [0.15, 0.35], core: 1 },
 };
 
 // CPU が持つ銃。試合ごとに、クラスに合う中から選ぶ

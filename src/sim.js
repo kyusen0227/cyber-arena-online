@@ -163,12 +163,15 @@ export class Sim {
       this.emit('jump', { a });
     }
     const h = big ? MECH.height : a.low ? MOVE.crouchHeight : MOVE.height;
-    const nx = a.x + a.vx * dt, nz = a.z + a.vz * dt, foot = big ? R - 0.02 : 0.3; // 大きな体は縁に深く引っかかるので、足元も体の幅で見る
+    const ox = a.x, oz = a.z, nx = a.x + a.vx * dt, foot = big ? R - 0.02 : 0.3; // 大きな体は縁に深く引っかかるので、足元も体の幅で見る
     const w = P.blocked(a.x, a.z, a.y, h, R) ? foot : R; // 台の縁をかすめて落ちると、足は乗らないのに体だけ重なる。その間は細い体で調べ、動けなくなるのを防ぐ
-    if (!P.blocked(nx, a.z, a.y, h, w)) a.x = nx; else { a.vx = 0; if (Math.abs(a.sx) > 0.7) a.slide = 0; }
-    if (!P.blocked(a.x, nz, a.y, h, w)) a.z = nz; else { a.vz = 0; if (Math.abs(a.sz) > 0.7) a.slide = 0; }
+    const free = !big && !c.ads && w === R, ux = a.slide > 0 ? a.sx : dx, uz = a.slide > 0 ? a.sz : dz;
+    if (!P.blocked(nx, a.z, a.y, h, w)) a.x = nx; else if (free && Math.abs(ux) > 0.6 && this.slip(a, 'z', ux, uz, h, w, dt)) a.vx *= 0.9; else { a.vx = 0; if (Math.abs(a.sx) > 0.7) a.slide = 0; }
+    const nz = a.z + a.vz * dt; // 上で横へずれた分も含める
+    if (!P.blocked(a.x, nz, a.y, h, w)) a.z = nz; else if (free && Math.abs(uz) > 0.6 && this.slip(a, 'x', uz, ux, h, w, dt)) a.vz *= 0.9; else { a.vz = 0; if (Math.abs(a.sz) > 0.7) a.slide = 0; }
 
-    const g = P.ground(a.x, a.z, a.y, foot);
+    let g = P.ground(a.x, a.z, a.y, foot);
+    if (g > a.y + 0.01 && P.blocked(a.x, a.z, g, h, w) && !P.blocked(ox, oz, a.y, h, w)) { a.x = ox; a.z = oz; a.vx = a.vz = 0; g = P.ground(ox, oz, a.y, foot); } // 段に上がると頭や肩がつかえる所へは上がらない
     a.vy -= MOVE.gravity * dt;
     let ny = a.y + a.vy * dt;
     if (a.vy > 0) { const top = P.ceiling(a.x, a.z, a.y, h, foot); if (ny + h > top) { ny = top - h; a.vy = 0; } }
@@ -182,6 +185,16 @@ export class Sim {
 
     const sp = Math.hypot(a.vx, a.vz);
     if (!a.air && a.slide <= 0) { a.stepD += sp * dt; if (a.stepD > (a.sprinting ? 2.6 : 2.1)) { a.stepD = 0; if (!a.low) this.emit('step', { a }); } }
+  }
+
+  // 柱や壁の角に少しかすっただけなら、止めずに横へずらして通す。k=ずらす軸、fwd=進みたい向き、side=横への入力
+  slip(a, k, fwd, side, h, w, dt) {
+    const P = this.phys, at = (o, f) => k === 'z' ? [a.x + f, a.z + o] : [a.x + o, a.z + f], f = Math.sign(fwd) * 0.3, first = Math.sign(side) || 1;
+    for (const o of MOVE.slip) for (const s of Math.abs(side) > 0.35 ? [first] : [first, -first]) {
+      if (P.blocked(...at(o * s, 0), a.y, h, w) || P.blocked(...at(o * s, f), a.y, h, w) || !a.air && P.ground(...at(o * s, 0), a.y) < a.y - MOVE.step) continue; // 横が空いていて、その先へ進めて、足場もあるときだけ
+      a[k] += s * Math.min(o, MOVE.walk * 0.7 * dt); return true;
+    }
+    return false;
   }
 
   combat(a, dt) {

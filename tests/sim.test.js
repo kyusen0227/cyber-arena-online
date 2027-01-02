@@ -4,7 +4,7 @@ import { buildMap, STAGES } from '../src/map-data.js';
 import { Physics } from '../src/physics.js';
 import { Nav } from '../src/nav.js';
 import { Sim } from '../src/sim.js';
-import { MATCH, WEAPONS, CLASSES, SKILL, MOVE, BOT_GUNS } from '../src/config.js';
+import { MATCH, WEAPONS, CLASSES, SKILL, MOVE, BOT_GUNS, DIFFICULTY } from '../src/config.js';
 
 const RIFLE = WEAPONS.rifle;
 const live = (o = {}) => { const s = new Sim({ seed: 1, ...o }); s.phase = 'live'; return s; };
@@ -179,4 +179,25 @@ test('台の縁をかすめて着地しても、どの向きへも歩いて抜�
 for (const stage of Object.keys(STAGES)) test('復帰した瞬間に敵から見えることは、ほとんどない: ' + stage, () => {
   let n = 0, seen = 0; for (let seed = 1; seed <= 3; seed++) { let s = null; s = new Sim({ stage, seed, human: false, difficulty: 'normal', emit: (k, e) => { if (k !== 'spawn' || !s) return; const a = e.a; n++; if (s.actors.some(o => o.alive && o.team !== a.team && s.phys.clear(s.eye(o), { x: a.x, y: a.y + 1.3, z: a.z }))) seen++; } }); run(s, 200); }
   assert.ok(n > 30 && seen / n < 0.12, `${seen} / ${n}`);
+});
+
+// 動きの手直し（v6.21）
+const walker = (o = {}) => { const s = new Sim({ stage: 'shrine', seed: 1, human: true, emit() {}, ...o }); s.phase = 'live'; s.core.t = 1e9; for (const q of s.actors) q.brain = null; return { s, a: s.actors[0] }; };
+const go = (s, a, n) => { for (let i = 0; i < n; i++) s.move(a, 1 / 60); };
+test('柱の角に少しかすっただけなら、横へずれて通り抜ける。深く当たれば止まる。狙っている間はずれない', () => {
+  const { s, a } = walker(), post = { x0: -0.3, x1: 0.3, y0: 0, y1: 3, z0: -0.3, z1: 0.3 }, P = s.phys.constructor; s.phys = new P([post]);
+  const from = (x, ads = false) => { Object.assign(a, { x, y: 0, z: 3, yaw: 0, vx: 0, vz: 0, vy: 0, air: false, slide: 0, sx: 0, sz: 0 }); Object.assign(a.cmd, { f: 1, r: 0, sprint: false, crouch: false, ads }); go(s, a, ads ? 120 : 60); return a; };
+  for (const sd of [1, -1]) { assert.ok(from(0.5 * sd).z < -2, '20cm のかすり z=' + a.z); assert.ok(Math.abs(a.x) < 0.75, '必要なだけずれる ' + a.x); assert.ok(!s.phys.blocked(a.x, a.z, a.y)); }
+  assert.ok(from(0.1).z > 0.6, '正面からは止まる'); assert.ok(from(0.5, true).z > 0.6, '隠れて狙っているときに、物かげから出ない');
+});
+test('横へずれても、足場の外には落ちない', () => {
+  const { s, a } = walker(), P = s.phys.constructor; s.phys = new P([{ x0: -0.35, x1: 0.35, y0: 0, y1: 2, z0: -5, z1: 5 }, { x0: -0.35, x1: 0.05, y0: 2, y1: 5, z0: -0.3, z1: 0.3 }]);
+  Object.assign(a, { x: 0.3, y: 2, z: 3, yaw: 0, vx: 0, vz: 0, vy: 0, air: false, slide: 0, sx: 0, sz: 0 }); Object.assign(a.cmd, { f: 1, r: 0, ads: false }); go(s, a, 60); assert.equal(a.y, 2);
+});
+test('CPU のスナイパーは、狙い始めてすぐには撃たない', () => {
+  for (const [d, wait] of Object.entries(DIFFICULTY).map(([k, v]) => [k, v.scope])) {
+    const s = new Sim({ stage: 'shrine', seed: 3, difficulty: d, human: false, emit() {} }); s.phase = 'live'; s.core.t = 1e9; s.phys = new s.phys.constructor([]); const [a, , , e] = s.actors; for (const q of s.actors) if (q !== a) { q.brain = null; q.alive = q === e; q.respawn = 1e9; }
+    a.weapon = 'sniper'; s.spawn(a); s.spawn(e); Object.assign(a, { x: 0, y: 0, z: 12, yaw: 0, protect: 0, charge: 0 }); Object.assign(e, { x: 0, y: 0, z: -12, protect: 0, hp: 1e4 }); let t = 0; while (a.shots === 0 && t < 12) { s.step(1 / 60); t += 1 / 60; }
+    assert.ok(a.shots === 1, d); assert.ok(t > wait, `${d} ${t.toFixed(2)}秒`);
+  }
 });
