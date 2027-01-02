@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { RoamSim, cleanRoam, rankOf } from '../src/roam.js';
+import { QUESTS, EVENTS, ask, stir } from '../src/roam-tasks.js';
+import { BotBrain } from '../src/bots.js';
+import { Terrain, FieldPhysics } from '../src/terrain.js';
+import { field, CHEST_IDS, WATER } from '../src/field.js';
+import { ROAM, CHIPS, CLASSES, MECH, MOVE } from '../src/config.js';
+
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), ALL = ['bridge', 'wind', 'port', 'power', 'shrine'];
+// calm=依頼も乱入も起こさない。log=起きたこと
+const make = (o = {}) => { const log = [], s = new RoamSim({ seed: 7, ...o, emit: (k, e) => log.push([k, e]) }); s.emit = (k, e) => log.push([k, e]); if (!o.wild) s.askT = s.evT = 1e9; return { s, m: s.me, log, of: k => log.filter(q => q[0] === k).map(q => q[1]) }; };
+const run = (s, t) => { for (let i = 0; i < t * 60; i++) s.step(1 / 60); }, put = (s, p, dx = 0, dz = 0) => { const x = p.x + dx, z = p.z + dz; Object.assign(s.me, { x, z, y: s.phys.ground(x, z, (p.y ?? 50) + 0.3), vx: 0, vy: 0, vz: 0, air: false, hop: null }); s.survey(0); };
+const site = (s, id) => s.sites.find(q => q.id === id), hit = (s, e, o = {}) => { e.protect = 0; if (e.mech > 0) s.damage(e, s.me, 1e7); e.protect = 0; s.damage(e, s.me, 1e7, o); };
+const wipe = (s, S, t = 60) => { s.me.hp = s.me.maxHp = 1e9; for (let i = 0; i < t * 60 && S.left > 0; i++) { for (const e of [...S.up]) hit(s, e); s.step(1 / 60); } }; // 出てくる敵を、出たそばから倒す
+
+test('壊れた保存でも、読める分だけで始まる', () => {
+  for (const bad of [null, undefined, 5, 'x', [], { own: 'bridge', open: [3, 'nope'], chips: 7, round: -4, xp: NaN, day: 'noon', at: 'moon' }]) { const d = cleanRoam(bad); assert.equal(d.round, 1); assert.equal(d.xp, 0); assert.equal(d.at, 'town'); assert.deepEqual([d.own, d.open, d.seen], [[], [], []]); assert.equal(d.chips.plus, 0); assert.ok(d.day >= 0 && d.day < 1); new RoamSim({ save: bad, seed: 1 }); }
+  const d = cleanRoam({ own: ['bridge', 'fort', 'bridge'], at: 'bridge', open: [CHEST_IDS[0], CHEST_IDS[0]], chips: { plus: 99, fast: 2.9 }, xp: 1234.5, chain: 7, day: 5.25 }); assert.deepEqual([d.own, d.at, d.open, d.chips.plus, d.chips.fast, d.xp, d.chain, d.day], [['bridge'], 'bridge', [CHEST_IDS[0]], CHIPS.plus.max, 2, 1234, 1, 0.25]); // 5つそろわないのに砦だけ、は捨てる
+  const { s } = make({ save: { own: ['wind'], at: 'wind', xp: 500, chips: { plus: 3 } } }); const again = cleanRoam(JSON.parse(JSON.stringify(s.data()))); assert.deepEqual({ ...again, day: 0 }, { ...s.data(), day: 0 }); assert.equal(s.me.maxHp, CLASSES.esper.hp + 3 * CHIPS.plus.step); assert.ok(dist(s.me, site(s, 'wind')) < 20, '前に使った拠点から始まる');
+});
+test('ランクは経験値で上がり、上がるほど多く要る', () => { assert.deepEqual([rankOf(0).n, rankOf(99).n, rankOf(100).n, rankOf(100).have], [1, 1, 2, 0]); const { s, m, of } = make(); m.hp = 5; m.charge = 3; s.gain(100, '試し'); assert.equal(s.rank.n, 2); assert.deepEqual([m.hp, m.charge, of('rank').length], [m.maxHp, 100, 1]); });
+test('敵は近づくと立ち、離れると片づく', () => {
+  const { s, m } = make(), S = site(s, 'bridge'); assert.equal(s.actors.filter(a => a.team).length, ROAM.crew.length); put(s, { x: 60, z: -30 }); assert.equal(S.on, false); assert.equal(S.up.size, 0);
+  put(s, S, 40); assert.ok(S.on); assert.equal(S.up.size, S.max); for (const a of S.up) { assert.ok(a.alive && !a.away && dist(a, S) < 24); assert.ok(a.brain.calm); } hit(s, [...S.up][0]); assert.equal(S.left, S.n - 1); m.hp = m.maxHp = 1e9;
+  put(s, { x: 6, z: 20, y: 1 }, 60, 0); assert.equal(S.on, false); assert.equal(S.up.size, 0); assert.ok(s.actors.every(a => a.unit !== S)); put(s, S, 40); assert.equal(S.left, S.n - 1, '倒した分は、戻ってきても減ったまま'); assert.equal(S.up.size, S.max, 'ほかの組を片づけてでも、近い組を立たせる');
+});
+test('拠点を取り返すと旗が青になり、そこから復帰でき、宝箱が開く', () => {
+  const { s, m, of } = make(), S = site(s, 'bridge'), chest = s.chests.find(c => c.id === 'bridge!'); put(s, chest, 0.5); run(s, 0.5); assert.equal(of('locked').length, 1); assert.equal(of('chest').length, 0);
+  put(s, S); wipe(s, S); assert.equal(S.own, 0); assert.equal(S.left, 0); assert.equal(of('take').length, 1); assert.ok(s.save.own.includes('bridge')); assert.equal(m.hp, m.maxHp); s.actors.filter(a => a.team && a.alive).forEach(a => s.remove(a));
+  put(s, chest, 0.5); run(s, 0.5); assert.equal(of('chest').length, 1); assert.equal(of('chip').length, 1); m.hp = 1; m.protect = 0; put(s, S, 30); s.damage(m, s.actors.at(-1), 1e10); run(s, 3.2); assert.ok(m.alive); assert.ok(dist(m, S) < 20, '近くの拠点から復帰する'); assert.ok(m.protect > 1);
+});
+test('五つそろうと赤の砦の門が開き、隊長を倒して街へ戻ると次の周になる', () => {
+  const { s, m, of } = make({ save: { own: ALL.slice(0, 4) } }), F = site(s, 'fort'), last = site(s, 'shrine'), out = { x: 82, y: 0, z: -46 }, far = { ...F.boss }; put(s, out); assert.equal(F.on, false); assert.equal(s.gate, false); s.nav.cap = 40000; const shut = s.nav.path({ ...out, y: m.y }, far); assert.ok(!shut || dist(shut.at(-1), far) > 3, '門が閉じている間は入れない');
+  put(s, last); wipe(s, last); assert.equal(of('gate').length, 1); assert.ok(s.gate); s.nav.cap = 40000; put(s, out); const open = s.nav.path(m, far); assert.ok(open && dist(open.at(-1), far) < 2); assert.ok(F.on); assert.equal(s.main.S, F);
+  put(s, F.flag); m.hp = m.maxHp = 1e9; for (let i = 0; i < 9000 && !s.boss; i++) { for (const e of [...F.up]) hit(s, e); s.step(1 / 60); } assert.ok(s.boss.mech > 0 && s.boss.armor >= ROAM.boss.armor); assert.equal(s.boss.name, ROAM.boss.name);
+  for (let i = 0; i < (ROAM.boss.core + MECH.warn + 2) * 60 && m.mech <= 0; i++) { m.hp = 1e9; if (s.core.on) put(s, s.map.mech); s.step(1 / 60); } assert.ok(m.mech > 0, '砦のオーバーコアに人が乗れる'); const b = s.boss; b.protect = 0; s.damage(b, m, 1e6); assert.ok(b.alive && !(b.mech > 0)); assert.ok(m.mech > 0, '隊長のメックが壊れても、人のメックはそのまま');
+  wipe(s, F); assert.equal(of('clear').length, 1); assert.ok(s.won); m.mech = 0; for (const a of s.actors) if (a.team) s.remove(a); s.heat = 0; m.hurtT = 9; put(s, s.main.at, 3, 3); s.survey(0); assert.equal(of('round').length, 1); assert.equal(s.save.round, 2); assert.deepEqual([s.save.own, s.save.open, s.gate, s.won], [[], [], false, false]); assert.ok(s.strength(0) > ROAM.tough[0]); assert.ok(site(s, 'bridge').n > S0);
+});
+const S0 = field().sites[0].n;
+test('飛び台は、どれも決めた場所へ着地する', () => {
+  for (const p of field().pads) { const { s, m } = make({ save: { own: ALL } }); for (const a of s.mates) a.alive = false; put(s, p.from); m.y = p.from.y; let up = 0; for (let i = 0; i < 400 && !(m.hop === null && i > 30); i++) { s.step(1 / 60); up = Math.max(up, m.y); } assert.ok(dist(m, p.to) < 1.2 && Math.abs(m.y - p.to.y) < 0.6, JSON.stringify([p, m.x, m.y, m.z])); assert.ok(up > Math.max(p.from.y, p.to.y) + p.up - 0.5); assert.equal(s.phys.blocked(m.x, m.z, m.y), false); }
+});
+test('深い水に落ちると、少し前に立っていた所へ戻る。浅い川は歩ける', () => {
+  const { s, m, of } = make(); run(s, 0.6); const was = { x: m.x, z: m.z }, F = s.map; let sea = null, river = null; for (let x = -130; x < 130; x += 4) for (let z = -130; z < 130; z += 4) { const g = F.terrain.at(x, z); if (!sea && g < -4) sea = { x, z }; if (!river && g < WATER - 0.5 && g > ROAM.deep + 0.03 && Math.abs(x) < 60 && !s.phys.blocked(x, z, g)) river = { x, z }; }
+  Object.assign(m, { ...sea, y: WATER, air: true }); run(s, 1.5); assert.equal(of('splash').length, 1); assert.ok(dist(m, was) < 1); Object.assign(m, { ...river, y: F.terrain.at(river.x, river.z), air: false }); run(s, 1); assert.ok(m.wet); assert.equal(of('splash').length, 1); assert.ok(m.fast < 1);
+});
+test('低い天井の下の坂をゆっくり登っても、めり込んで動けなくならない', () => {
+  const T = new Terrain((x, z) => 0.5 * Math.max(0, 6 - z), 20), { s, m } = make(), lid = { k: 'deck', x0: -4, x1: 4, z0: -4, z1: 4, y0: 3.4, y1: 4 }; s.phys = new FieldPhysics([lid], T); s.map = { ...s.map, terrain: T }; for (const f of [1, 0.3, 0.08, 0.02]) { Object.assign(m, { x: 0, z: 6, y: 0, vx: 0, vy: 0, vz: 0, yaw: 0, air: false }); m.cmd.f = f; for (let i = 0; i < 1500; i++) s.move(m, 1 / 60); assert.equal(s.phys.blocked(m.x, m.z, m.y, MOVE.height, 0.3), false, '速さ' + f); m.cmd.f = -1; const z = m.z; for (let i = 0; i < 60; i++) s.move(m, 1 / 60); assert.ok(m.z > z + 1, '戻れる'); }
+});
+test('強化は重ねるほど効き、全部そろうと経験値に変わる', () => {
+  const { s, m, of } = make(); for (let i = 0; i < 30; i++) assert.ok(s.chip('試し')); assert.ok(Object.keys(CHIPS).every(k => s.save.chips[k] === CHIPS[k].max)); const xp = s.save.xp; assert.equal(s.chip('試し'), null); assert.equal(s.save.xp, xp + ROAM.xp.full); assert.equal(of('chip').length, 30);
+  assert.equal(m.maxHp, CLASSES.esper.hp + 30); assert.ok(m.base > 1.09 && m.quick < 0.76 && m.wit > 1.39 && m.arm < 0.61 && m.heal < 0.61); m.y = s.phys.ground(m.x, m.z, m.y); s.move(m, 1 / 60); assert.ok(m.fast > 1.09);
+});
+test('味方の拠点なら装備をその場で替えられる', () => { const { s, m, of } = make(); m.next = { cls: 'tank', weapon: 'lmg' }; m.hurtT = 9; s.survey(0); assert.deepEqual([m.cls, m.weapon, m.maxHp, m.hp, of('kit').length], ['tank', 'lmg', CLASSES.tank.hp, CLASSES.tank.hp, 1]); put(s, { x: -30, z: 60 }); m.next = { cls: 'esper', weapon: 'smg' }; s.survey(0); assert.equal(m.cls, 'tank'); });
+test('取り返した拠点へは、戦っていなければ地図から移動できる', () => { const { s, m } = make({ save: { own: ['port'] } }); m.hurtT = 9; assert.equal(s.travel('wind'), false); s.heat = 5; assert.equal(s.travel('port'), false); s.heat = 0; assert.ok(s.travel('port')); assert.ok(dist(m, site(s, 'port')) < 24); for (const a of s.mates) assert.ok(dist(a, m) < 14, '仲間も一緒に来る'); });
+test('仲間はそばについて歩き、戦いが始まるまで撃たない', () => {
+  const { s, m } = make({ save: { own: ALL } }); m.brain = new (class extends BotBrain { think() {} goal() { return { x: 20, y: 1, z: 76 }; } })(s, m); let far = 0; for (let i = 0; i < 20 * 60; i++) { s.step(1 / 60); if (i > 300) far = Math.max(far, ...s.mates.map(a => dist(a, m))); } assert.ok(far < 20, '離れすぎ ' + far); assert.ok(s.mates.every(a => dist(a, m) < 12)); assert.ok(s.mates.every(a => a.shots === 0));
+});
+test('気づかれるまでは敵は撃たず、しゃがめば近づける。同時に撃つ敵の数には上限がある', () => {
+  const { s, m } = make(), S = site(s, 'bridge'); for (const a of s.mates) { a.alive = false; a.respawn = 1e9; } put(s, S, 30); const e = [...S.up][0], look = (d, low, yaw = 0) => { Object.assign(e, { x: 0, z: 0, y: 1, yaw, eyeH: 1.6 }); Object.assign(m, { x: 0, z: -d, y: 1, low }); return e.brain.visible(m); }, ray = s.phys.clear; s.phys.clear = () => true; assert.ok(look(36, false)); assert.ok(!look(36, true)); assert.ok(look(14, true)); assert.ok(!look(14, false, Math.PI), '後ろからは見えない'); e.brain.wary = 5; assert.ok(look(60, false), '警戒すると遠くまで見る'); s.phys.clear = ray;
+  put(s, S); m.hp = m.maxHp = 1e9; let most = 0; for (let i = 0; i < 900; i++) { s.step(1 / 60); most = Math.max(most, [...s.turns].filter(a => a.alive && dist(a, m) >= 9).length); } assert.ok(s.turns.size > 0); assert.ok(most <= ROAM.fire.normal + 1, '同時に ' + most);
+});
+test('依頼は、どの種類も果たせる。三つ続けると強化がもらえる', () => {
+  for (const k in QUESTS) { const { s, m, of } = make({ save: { own: ['bridge', 'wind', 'port'] }, seed: 11 }); put(s, { x: 20, y: 1, z: 30 }); let q = null; for (let i = 0; i < 20 && !q; i++) q = ask(s, k); assert.ok(q, k); assert.ok(q.text, k); m.hp = m.maxHp = 1e9;
+    for (let i = 0; i < 200 && s.quest; i++) { m.hp = 1e9; if (k === 'camp') { put(s, q.c); for (const e of [...q.c.up]) hit(s, e); } else if (k === 'style') { const S = site(s, 'power'); put(s, S); const e = [...S.up][0]; if (e) { e.brain.spotted = q.style !== 'quiet'; hit(s, e, { head: q.style === 'head', kind: q.style === 'nade' ? 'nade' : q.style === 'skill' ? 'beam' : 'rifle' }); } } else put(s, q.at); run(s, 0.4); } assert.equal(s.quest, null, k + ' を果たせない'); assert.equal(s.save.quests, 1, k); assert.equal(of('quest').at(-1).st, 'done'); }
+  const { s, of } = make({ save: { chain: 2, own: ALL } }); put(s, { x: 20, y: 1, z: 30 }); let q = null; while (!q) q = ask(s, 'view'); put(s, q.at); run(s, 0.1); assert.equal(s.save.chain, 0); assert.equal(of('chip')[0].why, 'chain'); while (!(q = ask(s, 'race'))); put(s, q.at); run(s, 0.1); put(s, { x: 20, y: 1, z: 30 }); run(s, q.time + 0.5); assert.equal(of('quest').at(-1).st, 'fail'); assert.equal(s.save.chain, 0);
+});
+test('乱入は四種類とも、果たすことも逃すこともできる', () => {
+  const begin = (k, save) => { const g = make({ save, seed: 5 }); put(g.s, { x: 20, y: 1, z: 40 }); g.m.hp = g.m.maxHp = 1e9; let e = null; for (let i = 0; i < 30 && !e; i++) e = stir(g.s, k); assert.ok(e, k); return { ...g, e }; }; assert.deepEqual(Object.keys(EVENTS).sort(), ['bounty', 'core', 'raid', 'supply']);
+  { const { s, m, e } = begin('core'); run(s, MECH.warn + 0.3); assert.ok(s.core.on); put(s, e.at); run(s, 0.2); assert.ok(m.mech > 0); assert.equal(s.event, null); assert.equal(s.save.events, 1); m.mech = 0.01; m.boot = 0; run(s, 0.2); assert.equal(s.core.t, Infinity, 'ひとりでに次は出ない'); }
+  { const { s, e } = begin('core'); run(s, MECH.warn + 0.3); e.time = 0.1; run(s, 0.3); assert.equal(s.event, null); assert.equal(s.core.on, false); }
+  { const { s, e, of } = begin('supply'); put(s, e.at, 12); run(s, 6.2); assert.equal(of('pod').length, 1); assert.ok(e.band.up.size + e.band.left > 0); put(s, e.at, 1.5); run(s, 1.8); assert.equal(s.event, null); assert.equal(of('chip')[0].why, 'supply'); }
+  { const { s, e } = begin('bounty'); assert.ok(e.a.hero && e.a.maxHp > CLASSES[e.a.cls].hp * 1.5); hit(s, e.a); run(s, 0.1); assert.equal(s.event, null); assert.equal(s.save.events, 1); }
+  for (const win of [true, false]) { const { s, e, of } = begin('raid', { own: ['port', 'bridge'] }); put(s, e.s); if (win) wipe(s, e.band); else { e.time = 20; s.me.alive = false; s.me.respawn = 1e9; run(s, 21); } assert.equal(s.event, null); assert.equal(e.s.own, win ? 0 : 1); assert.equal(of('lost').length, win ? 0 : 1); assert.equal(s.save.own.includes(e.s.id), win); }
+});
+test('タイトルの背景では、仲間だけが街を歩く', () => { const { s, log } = make({ human: false }); run(s, 12); assert.ok(s.actors.filter(a => a.team).every(a => a.away && !a.alive)); assert.ok(s.actors.filter(a => !a.team).every(a => a.alive && dist(a, { x: 6, z: 20 }) < 40)); assert.ok(!log.some(q => ['shot', 'area', 'quest', 'xp'].includes(q[0]))); });
+test('自動操縦で歩かせても、壊れず、拠点を取り返せる', () => {
+  const { s, m } = make({ wild: true, seed: 21 }); m.brain = new (class extends BotBrain { goal() { return this.lastSeen && this.lostT < 5 ? this.lastSeen : this.sim.main.at; } })(s, m); s.nav.cap = 20000; let at = { ...m }, still = 0;
+  for (let i = 0; i < 110 * 60; i++) { if (i % 30 === 0) { m.hp = m.maxHp; if (dist(m, at) > 2) { at = { x: m.x, z: m.z }; still = 0; } else still += 0.5; assert.ok(still < 30, `動けない ${m.x},${m.y},${m.z}`); } s.step(1 / 60); for (const a of s.actors) assert.ok(Number.isFinite(a.x + a.y + a.z + a.yaw + a.hp), a.name); } assert.ok(s.save.took >= 1); assert.ok(s.save.xp > 300);
+});

@@ -59,7 +59,31 @@ export const RANGE = {
   label: '射撃練習', short: '練習', goal: '60秒間、的を撃つ。頭と速さで加点', time: 60, nade: 4, targets: 3, hp: 100, far: 30, scope: 48, again: 0.9, kill: 100, head: 50, quick: 50, slow: 3,
   levels: { easy: { move: 0.2, duck: 0.2, speed: 0.45 }, normal: { move: 0.55, duck: 0.2, speed: 0.75 }, hard: { move: 0.85, duck: 0.15, speed: 1, jump: true } },
 };
-export const RULES = { ...MODES, range: RANGE };
+// オープンワールド。動きは roam.js、CPU は roam-bots.js、依頼と乱入は roam-tasks.js、土地は field.js
+// wake/sleep=拠点のふちからの距離。近づくと敵が立ち、離れると片づける  sight=敵の視力 sneak=しゃがんだ相手に気づく距離 alert=警戒中の視力 leash=持ち場から追いかける距離
+// join=仲間が置いていかれたとみなす距離と、道がないときに待つ秒数
+// notice=気づいてから撃つまでに、ふだんの敵が余分にかける秒数  calm=見失ってから落ち着くまで  back=仲間が戻るまで  wade=水の中の足の速さ  deep=地面がこれより低い所は深くて入れない  day=1日の長さ(秒)
+// fire=同時に撃ってくる敵の数。残りは動いて機会を待つ  aim/rest=試合のCPUと比べた、敵の照準の誤差と、撃つ合間の長さ  grace=復帰した直後に守られる秒数  mate=仲間の体力と与えるダメージの倍率
+// tough=敵の体力の倍率（拠点の強さ順） hard=難しさでの倍率 round=1周ごとに足す分  wit/arm=敵のスキルとグレネードのたまりやすさ
+export const ROAM = {
+  label: 'オープンワールド', short: '探索', name: 'ネオンフロンティア', goal: '敵の拠点を取り返しながら、自由に歩き回る',
+  allies: 2, join: { far: 42, wait: 7 }, wake: 58, sleep: 84, sight: 42, sneak: 17, alert: 68, leash: 24, notice: 0.7, calm: 9, back: 7, corpse: 2, wade: 0.72, deep: -1.62, day: 720, dawn: 0.34,
+  fire: { easy: 2, normal: 3, hard: 4 }, aim: 1.5, rest: 1.5, grace: 3, mate: { tough: 1.6, dmg: 0.6 },
+  tough: [0.7, 0.8, 0.9, 1], hard: { easy: 0.8, normal: 1, hard: 1.12 }, round: 0.14, wit: 0.45, arm: 2.2,
+  boss: { name: '隊長ガルム', armor: 900, tough: 2.2, when: 5, core: 9 }, // when=砦の残りがこの人数になると出てくる core=そのあとオーバーコアが現れるまで
+  hero: [['早撃ちのシズク', 'esper-burst'], ['赤毛のバルド', 'tank-lmg'], ['影走りのヨウ', 'assassin-smg'], ['鉄壁のゴウ', 'tank-scatter'], ['遠目のリン', 'esper-sniper']], heroTough: 2.6, // 賞金首
+  crew: ['esper-rifle', 'assassin-smg', 'tank-scatter', 'support-rifle', 'esper-burst', 'assassin-smg', 'esper-sniper', 'tank-lmg', 'esper-rifle', 'assassin-scatter', 'support-lmg', 'esper-burst', 'esper-sniper', 'tank-lmg'], // 敵の顔ぶれ。この人数を使い回す
+  names: { rifle: '歩兵', smg: '突撃兵', scatter: '突破兵', burst: '射手', sniper: '狙撃兵', lmg: '機関銃兵' },
+  camp: { wake: 46, rest: 240 }, chest: { r: 1.8, t: 0.3 }, pad: 1.15,
+  quest: { first: 30, gap: 14, chain: 3, reach: 3 }, event: { first: 90, gap: [95, 150] },
+  xp: { kill: 10, head: 5, quiet: 5, help: 4, area: 15, chest: 25, full: 60, camp: 40, site: 150, fort: 500, quest: 70, chain: 80, event: 90 }, next: r => 60 + r * 40, // next=そのランクから次へ上がるのに要る量
+};
+// 宝箱から出る強化。1枚ごとに step ずつ、max 枚まで。オープンワールドの中だけで効く
+export const CHIPS = {
+  plus: { label: '体力', step: 6, unit: '', max: 5 }, quick: { label: '装填の速さ', step: 5, unit: '%', max: 5 }, fast: { label: '足の速さ', step: 2, unit: '%', max: 5 },
+  wit: { label: 'スキルのたまりやすさ', step: 8, unit: '%', max: 5 }, arm: { label: 'グレネードの補充', step: 8, unit: '%', max: 5 }, heal: { label: '回復の早さ', step: 8, unit: '%', max: 5 },
+};
+export const RULES = { ...MODES, range: RANGE, roam: ROAM };
 export const cleanMode = m => typeof m === 'string' && Object.hasOwn(MODES, m) ? m : 'team';
 // エリア制圧。エリアに片方のチームだけがいる間、1秒ごとに得点が入る
 export const ZONE = { stay: 45, first: 10, warn: 8, perSec: 1, up: 1.7 };

@@ -1,6 +1,7 @@
 // オープンワールド「ネオンフロンティア」の土地。地面の高さ、道、川、建物の当たり判定、木や岩の置き場所を持つ。
 // 見た目は stage-roam.js。x は東、z は南が正。画面には依存しない。
 import { Terrain } from './terrain.js';
+import { Physics } from './physics.js';
 
 export const HALF = 140, WATER = -0.7; // 中心から端までの広さと、水面の高さ
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
@@ -45,7 +46,8 @@ export const ROADS = [
 export function nearLine(L, x, z) {
   let d = Infinity, i = 0, t = 0; for (let k = 0; k < L.length - 1; k++) { const [ax, az] = L[k], [bx, bz] = L[k + 1], ux = bx - ax, uz = bz - az, q = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz), 0, 1), e = Math.hypot(x - ax - ux * q, z - az - uz * q); if (e < d) { d = e; i = k; t = q; } } return { d, i, t };
 }
-const gap = (p, x, z) => p.r ? Math.max(0, Math.hypot(x - p.x, z - p.z) - p.r) : Math.hypot(Math.max(0, Math.abs(x - p.x) - p.w / 2), Math.max(0, Math.abs(z - p.z) - p.d / 2));
+// 場所のふちまでの距離。中なら 0
+export const gap = (p, x, z) => p.r ? Math.max(0, Math.hypot(x - p.x, z - p.z) - p.r) : Math.hypot(Math.max(0, Math.abs(x - p.x) - p.w / 2), Math.max(0, Math.abs(z - p.z) - p.d / 2));
 const away = (p, x, z) => { const d = gap(p, x, z); return d && Math.max(0, d + (noise(x / 7, z / 7) - 0.5) * Math.min(d, 5)); }; // 場所のふちは、少しゆらす
 // 海。東と南東。0=陸 1=沖
 export const sea = (x, z) => { const c = 124 + 5 * noise(z / 26, 3) - sm(70, 130, z) * 8, s = 124 + 7 * noise(x / 24, 8) + (1 - sm(0, 46, x)) * 40; return Math.max(sm(c - 9, c + 5, x) * sm(-74, -50, z), sm(s - 9, s + 5, z)); };
@@ -212,23 +214,26 @@ const WRECKS = [[-26, 7.2, 0, 2], [-80, 10.5, 1, 3], [61, 6.2, 0, 2], [60.5, 41.
 const GUIDES = [[-71, 7.2, [['奥の宮', 'n'], ['風の丘', 's']]], [1.6, -30, [['展望塔', 'n'], ['街', 's']]], [43.6, 15.2, [['発電所', 'e'], ['みなと', 's']]], [11.4, 71.4, [['ひまわり農場', 'w'], ['白い浜', 'e']]], [93, -33, [['赤の砦', 'n'], ['発電所', 's']]], [-36.6, -2.8, [['西の橋', 'w'], ['街', 'e']]], [43, 34.6, [['みなと', 'e'], ['街', 'w']]], [0.6, -75, [['墜落した船', 'n'], ['展望塔', 's']]]];
 
 // ---- 拠点 ----
-// n=倒す人数 max=同時に出る人数 lv=強さ posts=見張りの立つ所 rear=援軍が出てくる所 flag=旗 chest=取り返すと開く宝箱 back=復帰する所。[x, z, 床からの高さ]
+// n=倒す人数 max=同時に出る人数 lv=強さ kits=いる敵の武器 posts=見張りの立つ所 rear=援軍が出てくる所 flag=旗 chest=取り返すと開く宝箱 back=復帰する所。[x, z, 床からの高さ]
 export const SITES = [
-  { id: 'bridge', n: 7, max: 4, lv: 0, flag: [-0.6, 1], chest: [-9.4, -3.6], back: [[-3, 6], [-6, 7], [3.4, 1]], posts: [[4, 0], [4.6, -4], [-3, -10, 4], [-7, -2], [0, 9.4], [-9, 2.6], [12, 0, 0.2]], rear: [[-12.4, 14.6], [-12.5, -7], [-6, -13.4]] },
-  { id: 'wind', n: 8, max: 4, lv: 1, flag: [1, 2], chest: [-13.6, 5], back: [[3, 6], [-3, 6], [0, 9]], posts: [[3, -2], [-11, 4], [11.2, 5], [-7, 9.6], [-13, 4, 3.55], [14, -9], [0, 14.6], [-8, -8]], rear: [[-18, 8], [16, 14], [8, -17]] },
-  { id: 'port', n: 9, max: 5, lv: 1, flag: [2, 2.6], chest: [-18, 13.4, 3.2], back: [[0, 5.6], [5, 0], [-3, 2]], posts: [[-10, -10], [1, -15], [-8, 15.4], [9, 11], [28.6, 4, 1.8], [13, -2], [-10, 3], [7, 16], [-17.9, 20, 3.2]], rear: [[-19, 27], [18, -28], [-19, -27], [18, 27]] },
-  { id: 'power', n: 9, max: 5, lv: 2, flag: [1.4, -2.6], chest: [9.8, 13.8, 3.6], back: [[-2, 2], [4, 1.4], [0.6, -7]], posts: [[-4, -7], [-10, 9], [9, 12.4, 3.6], [-12, 15.2, 3.4], [7.6, 0], [-16, 3], [2, 8], [-14.6, -7]], rear: [[21, -18], [-21, -17], [-21, 17.6], [14, 18.4]] },
-  { id: 'shrine', n: 9, max: 5, lv: 2, flag: [0, 5], chest: [0, -15.2, 1.5], back: [[3, 1.4], [-3, 1.4], [0, 9]], posts: [[0, 1], [0, -6, 1.5], [14, 0], [-10, 4], [8, 8], [-7, -7, 1.5], [0, 18], [7, -7, 1.5]], rear: [[-16, -12], [17, -12], [-20, 3]] },
+  { id: 'bridge', n: 7, max: 4, lv: 0, kits: ['rifle', 'smg', 'rifle', 'scatter'], flag: [-0.6, 1], chest: [-9.4, -3.6], back: [[-3, 6], [-6, 7], [3.4, 1]], posts: [[4, 0], [4.6, -4], [-3, -10, 4], [-7, -2], [0, 9.4], [-9, 2.6], [12, 0, 0.2]], rear: [[-12.4, 14.6], [-12.5, -7], [-6, -13.4]] },
+  { id: 'wind', n: 8, max: 4, lv: 1, kits: ['rifle', 'burst', 'sniper', 'smg'], flag: [1, 2], chest: [-13.6, 5], back: [[3, 6], [-3, 6], [0, 9]], posts: [[3, -2], [-11, 4], [11.2, 5], [-7, 9.6], [-13, 4, 3.55], [14, -9], [0, 14.6], [-8, -8]], rear: [[-18, 8], [16, 14], [8, -17]] },
+  { id: 'port', n: 9, max: 5, lv: 1, kits: ['smg', 'scatter', 'lmg', 'rifle'], flag: [2, 2.6], chest: [-18, 13.4, 3.2], back: [[0, 5.6], [5, 0], [-3, 2]], posts: [[-10, -10], [1, -15], [-8, 15.4], [9, 11], [28.6, 4, 1.8], [13, -2], [-10, 3], [7, 16], [-17.9, 20, 3.2]], rear: [[-19, 27], [18, -28], [-19, -27], [18, 27]] },
+  { id: 'power', n: 9, max: 5, lv: 2, kits: ['burst', 'lmg', 'rifle', 'scatter'], flag: [1.4, -2.6], chest: [9.8, 13.8, 3.6], back: [[-2, 2], [4, 1.4], [0.6, -7]], posts: [[-4, -7], [-10, 9], [9, 12.4, 3.6], [-12, 15.2, 3.4], [7.6, 0], [-16, 3], [2, 8], [-14.6, -7]], rear: [[21, -18], [-21, -17], [-21, 17.6], [14, 18.4]] },
+  { id: 'shrine', n: 9, max: 5, lv: 2, kits: ['smg', 'scatter', 'sniper', 'burst'], flag: [0, 5], chest: [0, -15.2, 1.5], back: [[3, 1.4], [-3, 1.4], [0, 9]], posts: [[0, 1], [0, -6, 1.5], [14, 0], [-10, 4], [8, 8], [-7, -7, 1.5], [0, 18], [7, -7, 1.5]], rear: [[-16, -12], [17, -12], [-20, 3]] },
 ];
-export const FORT = { id: 'fort', n: 12, max: 6, lv: 3, flag: [0, 13], chest: [0, -6.6], back: [[0, 18], [3, 17], [-3, 17]], posts: [[0, 10], [-10, 6], [10, 6], [-20, -2], [20, -2], [-20, -2, 3.65], [20, -2, 3.65], [0, -5], [-14, 16], [14, 16], [-15, -7], [15, -7]], rear: [[-25, -18], [25, -18], [-25, 17], [25, 17]], boss: [0, -6] };
+export const FORT = { id: 'fort', n: 12, max: 6, lv: 3, kits: ['rifle', 'lmg', 'burst', 'scatter', 'smg', 'sniper'], flag: [0, 13], chest: [0, -6.6], back: [[0, 18], [3, 17], [-3, 17]], posts: [[0, 10], [-10, 6], [10, 6], [-20, -2], [20, -2], [-20, -2, 3.65], [20, -2, 3.65], [0, -5], [-14, 16], [14, 16], [-15, -7], [15, -7]], rear: [[-25, -18], [25, -18], [-25, 17], [25, 17]], boss: [0, -6] };
 // 街（いつでも安全）の復帰する所と、野営地や道の見回り
 const HOME = [[-4, -4], [4, -4], [-7, 8], [7, 8], [0, 13]];
-const CAMPS = [{ id: 'camp', at: [[2, 4], [-1.4, -3], [6.4, -1.6]] }, { id: 'farm', at: [[-14, -6], [0, 4.6], [4, -6]] }, { id: 'ship', at: [[-7, 0], [6, -4.6], [2, 4.4]] }, { id: 'tower', at: [[6, -3], [-6.4, 3], [1, 7]] }, { id: 'beach', at: [[-8, 2], [2.4, -1.6], [5, 6, 0.5]] }, { id: 'ring', at: [[3, 3], [-4, 2], [0, -5]] }];
+const CAMPS = [{ id: 'camp', kits: ['rifle', 'smg', 'scatter'], at: [[2, 4], [-1.4, -3], [6.4, -1.6]] }, { id: 'farm', kits: ['rifle', 'scatter', 'smg'], at: [[-14, -6], [0, 4.6], [4, -6]] }, { id: 'ship', kits: ['lmg', 'rifle', 'burst'], at: [[-7, 0], [6, -4.6], [2, 4.4]] }, { id: 'tower', kits: ['burst', 'smg', 'rifle'], at: [[6, -3], [-6.4, 3], [1, 7]] }, { id: 'beach', kits: ['rifle', 'smg', 'burst'], at: [[-8, 2], [2.4, -1.6], [5, 6, 0.5]] }, { id: 'ring', kits: ['smg', 'rifle', 'scatter'], at: [[3, 3], [-4, 2], [0, -5]] }];
 const CHESTS = { // 場所ごとの宝箱
   town: [[19.3, -22], [-16, -8, 10.5], [-29.6, 12.4]], wind: [[14, -14]], port: [[30.6, 8.4, 1.8], [-6.4, -18.6, 2.7]], power: [[-18, 15.3, 3.4], [20.6, -17.6]], shrine: [[-16.4, -13.4], [19, 2]], fort: [[20, -4, 3.65], [-20, -4, 3.65], [7.6, -21]], tower: [[1.9, 2.8, 24]],
   ship: [[-12.5, 0], [22.6, -2.4]], farm: [[-18.6, -3.4], [14.6, 4], [-7.6, -14.4]], camp: [[-8.8, 0.4]], ring: [[0, 3.2]], beach: [[5, 18, 0.5], [-14, -2, 0.2]], fall: [[0, -5.6, 1.7]],
 };
 const WILD_CHESTS = [[42.4, -78, 7], [42.4, -57.4, 7], [-118, 18], [-31, -96], [110, 30], [-112, 47], [50, 92], [-62, -24], [-26.5, -113.4], [112, -40]];
+export const CHEST_IDS = [...Object.entries(CHESTS).flatMap(([id, L]) => L.map((_, i) => id + i)), ...WILD_CHESTS.map((_, i) => 'wild' + i), ...[...SITES, FORT].map(s => s.id + '!')]; // id! は、拠点を取り返すと開く宝箱
+// 見晴らしのよい所 [場所, x, z, 高さ, 呼び名]
+const VIEWS = [['tower', 1.9, 1.2, 24, '展望塔の一番上'], ['town', -18, -6, 10.5, '宿の屋上'], ['port', 28.6, -15.8, 1.8, '貨物船のへさき'], ['wind', -11, 4, 3.55, '風の丘の小屋の屋根'], [null, 42.4, -76, 7, '高速道路の端'], ['shrine', 0, -5.4, 1.5, '奥の宮の拝殿前']];
 // 飛び台。from から to へ、up だけ高く弧を描いて飛ぶ [場所, x, z, 高さ]
 const PADS = [
   { from: ['tower', -7.6, 0], to: ['tower', -2.6, 0, 6], up: 2 }, { from: ['tower', -3, 2.4, 6], to: ['tower', 2.2, 2.4, 12], up: 2 }, { from: ['tower', 3, -2.4, 12], to: ['tower', -2.2, -2.4, 18], up: 2 }, { from: ['tower', -3, 2.4, 18], to: ['tower', 2.2, 2.4, 24], up: 2 },
@@ -236,6 +241,19 @@ const PADS = [
   { from: ['power', -2, 18.4], to: ['port', -2, -28], up: 10 }, { from: ['port', -20, 6], to: ['ring', 2, 9], up: 9 }, { from: ['ring', -7, 4.6], to: ['town', 29, 8], up: 8 }, { from: ['ship', 7, 7], to: ['tower', 1, -8.6], up: 9 },
 ];
 const WOODS = [[-108, -22, 44, 0.85], [-58, -44, 24, 0.5], [8, -94, 34, 0.5], [-70, 40, 24, 0.42], [28, 86, 20, 0.4], [60, -24, 20, 0.34], [-104, 52, 26, 0.5], [70, 46, 16, 0.3], [-20, -34, 26, 0.3], [110, 24, 18, 0.34], [-36, 74, 18, 0.34], [60, -120, 16, 0.3], [-60, -112, 24, 0.5], [-116, -84, 24, 0.5]]; // 林 [x, z, 半径, 濃さ]
+
+// 浮いた箱を地面に着け、下をくぐると頭がつかえる低いすき間は、土台（foot）でふさぐ
+function seat(F, T) {
+  const G = new Physics(F.solids), all = [...F.solids], LOW = 1.95, under = (b, x, z) => { const g = T.at(x, z); return G.near(x, z).some(o => o !== b && o.y0 < b.y0 && o.y1 > g + 0.2 && x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1) ? null : b.y0 - g; }; // 別の箱が下にある所は数えない
+  const gaps = (b, x0, x1, z0, z1) => { let lo = Infinity, hi = -Infinity; const n = Math.max(1, Math.ceil((x1 - x0) / 0.6)), m = Math.max(1, Math.ceil((z1 - z0) / 0.6)); for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const d = under(b, x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * j / m); if (d === null) continue; lo = Math.min(lo, d); hi = Math.max(hi, d); } return [lo, hi]; };
+  for (const b of all) {
+    if (b.k === 'bound' || b.k === 'shield') continue; let [lo, hi] = gaps(b, b.x0, b.x1, b.z0, b.z1); if (hi < 0.05 || lo > LOW && b.k !== 'tpost') continue;
+    if (lo > 0 && ['boat', 'car', 'rock', 'trunk'].includes(b.k)) { b.y -= lo; b.y0 -= lo; b.y1 -= lo; hi -= lo; lo = 0; } // 形の決まったものは、伸ばさずに下ろす
+    if ((hi < LOW + 0.3 || b.k === 'tpost') && !['boat', 'car'].includes(b.k)) { b.y0 -= hi + 0.05; b.h = b.y1 - b.y0; b.y = (b.y0 + b.y1) / 2; continue; }
+    const X = b.x1 - b.x0 > b.z1 - b.z0, a = X ? b.x0 : b.z0, L = (X ? b.x1 : b.z1) - a, n = Math.max(1, Math.ceil(L)); let run = null; // 長いものは、低い所だけを輪切りにしてふさぐ
+    for (let i = 0; i <= n; i++) { const u = a + L * i / n, v = a + L * (i + 1) / n, g = i < n && (X ? gaps(b, u, v, b.z0, b.z1) : gaps(b, b.x0, b.x1, u, v)), bad = g && g[0] < LOW && g[1] > 0.05; if (bad) run = run ? [run[0], v, Math.max(run[2], g[1])] : [u, v, g[1]]; else if (run) { const [p, q, d] = run, x0 = X ? p : b.x0, x1 = X ? q : b.x1, z0 = X ? b.z0 : p, z1 = X ? b.z1 : q, h = d + 0.05; F.solids.push({ k: 'foot', of: b.k, w: x1 - x0, h, d: z1 - z0, x: (x0 + x1) / 2, y: b.y0 - h / 2, z: (z0 + z1) / 2, x0, x1, y0: b.y0 - h, y1: b.y0, z0, z1, at: b.at }); run = null; } }
+  }
+}
 
 export function buildField() {
   const F = { solids: [], things: [] }, T = makeTerrain(), B = { x: HALF - 3, z: HALF - 3 }; let seed = 20270102; const R = (a = 0, b = 1) => { seed = seed * 16807 % 2147483647; return a + seed / 2147483647 * (b - a); };
@@ -251,13 +269,18 @@ export function buildField() {
   // 宝箱、拠点、飛び台を、足もとの高さに合わせて置く。上に何かがあって開けられない所は、テストで見つける
   const top = (x, z, y) => { let g = T.at(x, z); for (const b of F.solids) if (b.k !== 'bound' && b.k !== 'shield' && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y + 0.6 && b.y1 > g) g = b.y1; return g; }, spot = (id, [x, z, h = 0]) => { const p = PLACES[id], X = p.x + x, Z = p.z + z; return { x: X, y: top(X, Z, p.y + h), z: Z }; };
   const sites = [...SITES, FORT].map(s => { const on = L => L.map(q => spot(s.id, q)), p = PLACES[s.id]; return { ...s, name: p.name, x: p.x, z: p.z, y: p.y, r: p.r || Math.max(p.w, p.d) / 2, flag: spot(s.id, s.flag), chest: spot(s.id, s.chest), back: on(s.back), posts: on(s.posts), rear: on(s.rear), ...(s.boss && { boss: spot(s.id, s.boss) }) }; });
-  const chests = [...Object.entries(CHESTS).flatMap(([id, L]) => L.map(q => ({ ...spot(id, q), at: id }))), ...WILD_CHESTS.map(([x, z, y]) => ({ x, z, y: top(x, z, y ?? 99), at: 'wild' }))], camps = CAMPS.map(c => ({ id: c.id, name: PLACES[c.id].name, x: PLACES[c.id].x, z: PLACES[c.id].z, at: c.at.map(q => spot(c.id, q)) })), pads = PADS.map(({ from, to, up }) => ({ from: spot(from[0], from.slice(1)), to: spot(to[0], to.slice(1)), up }));
+  const chests = [...Object.entries(CHESTS).flatMap(([id, L]) => L.map((q, i) => ({ ...spot(id, q), at: id, id: id + i }))), ...WILD_CHESTS.map(([x, z, y], i) => ({ x, z, y: top(x, z, y ?? 99), at: 'wild', id: 'wild' + i }))], camps = CAMPS.map(c => ({ id: c.id, kits: c.kits, name: PLACES[c.id].name, x: PLACES[c.id].x, z: PLACES[c.id].z, at: c.at.map(q => spot(c.id, q)) })), pads = PADS.map(({ from, to, up }) => ({ from: spot(from[0], from.slice(1)), to: spot(to[0], to.slice(1)), up }));
   // 木と岩。道、水、建物、宝箱や飛び台のまわりは空ける
   const keep = [...chests, ...pads.flatMap(p => [p.from, p.to]), ...sites.flatMap(s => s.rear)], clear = (x, z, r) => keep.every(q => Math.hypot(q.x - x, q.z - z) > r), trees = []; const kind = (x, z) => { const near = id => Math.hypot(x - PLACES[id].x, z - PLACES[id].z); return near('shrine') < 52 ? R() < 0.45 ? 'maple' : R() < 0.3 ? 'ginkgo' : 'sugi' : near('fort') < 52 ? 'dead' : near('beach') < 34 || x > 112 ? 'palm' : x < -52 || z < -84 ? R() < 0.72 ? 'sugi' : 'broad' : near('town') < 58 && R() < 0.28 ? 'sakura' : R() < 0.84 ? 'broad' : 'sugi'; };
   for (let j = -HALF; j < HALF; j += 5.8) for (let i = -HALF; i < HALF; i += 5.8) {
     const x = i + R(0.3, 5.5), z = j + R(0.3, 5.5), q = R(), y = T.at(x, z); let k = 0.075; for (const [a, b, r, d] of WOODS) k = Math.max(k, d * (1 - sm(r * 0.45, r, Math.hypot(x - a, z - b)))); if (Math.abs(x) > HALF - 5 || Math.abs(z) > HALF - 5 || wet(x, z, 3) || road(x, z, 2.2) || home(x, z, 2.5) || T.steep(x, z) || y > 24 || busy(x, z, 1.4) || !clear(x, z, 3.4)) continue;
     if (q < k) { const v = kind(x, z), s = R(0.85, 1.35); trees.push({ v, x, y, z, s, ry: R(0, 6.28) }); W.b('trunk', 0.5, 4, 0.5, x, y - 0.3, z); } else if (q > 0.955 - 0.05 * sm(8, 16, y)) { const s = R(0.8, 2), h = s * R(0.7, 1.25); W.b('rock', s * 1.5, h + 0.4, s * 1.35, x, y - 0.4, z, { ry: R(0, 6.28) }); }
   }
+  seat(F, T);
+  // 何もない開けた所。乱入の場所に使う
+  const open = []; for (let x = -HALF + 16; x < HALF - 16; x += 7) for (let z = -HALF + 16; z < HALF - 16; z += 7) { const y = T.at(x, z); if (y > 14 || wet(x, z, 4) || busy(x, z, 3) || home(x, z, 9) || gap(PLACES.town, x, z) < 15 || gap(PLACES.fort, x, z) < 16) continue; let d = 0; for (let i = 0; i < 8; i++) d = Math.max(d, Math.abs(T.at(x + Math.sin(i * 0.785) * 3, z + Math.cos(i * 0.785) * 3) - y)); if (d < 0.9) open.push({ x, y, z }); }
+  const views = VIEWS.map(([id, x, z, h, name]) => ({ ...(id ? spot(id, [x, z, h]) : { x, y: top(x, z, h), z }), name }));
   const mech = { ...spot('fort', [0, 4]), r: 2.2, top: 3.3 }; mech.top += mech.y; const face = (q, to) => Math.atan2(q.x - to.x, q.z - to.z), homes = HOME.map(q => { const p = spot('town', q); return { ...p, yaw: face(p, PLACES.town) + Math.PI }; });
-  return { stage: 'roam', bounds: B, terrain: T, solids: F.solids, things: [...F.things, ...trees.map(t => ({ k: 'tree', ...t }))], sites, camps, chests, pads, homes, spawns: [homes, homes], line: [homes, homes], mech, range: homes[0], zones: [], points: [PLACES.town, ...Object.values(PLACES)].map(p => ({ x: p.x, y: p.y, z: p.z })) };
+  return { stage: 'roam', bounds: B, terrain: T, solids: F.solids, things: [...F.things, ...trees.map(t => ({ k: 'tree', ...t }))], sites, camps, chests, pads, open, views, homes, spawns: [homes, homes], line: [homes, homes], mech, range: homes[0], zones: [], points: [PLACES.town, ...Object.values(PLACES)].map(p => ({ x: p.x, y: p.y, z: p.z })) };
 }
+let made = null; export const field = () => made ||= buildField(); // 土地は一度だけ作り、ルールと絵で同じものを使う

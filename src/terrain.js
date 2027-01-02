@@ -22,13 +22,13 @@ export class Terrain {
 }
 
 export class FieldPhysics extends Physics {
-  constructor(solids, terrain) { super(solids); this.terrain = terrain; this.shots = new Map([...this.grid].map(([k, L]) => [k, L.filter(b => !b.see)])); } // see=柵など、体は通れないが弾は通るもの
+  constructor(solids, terrain) { super(solids); this.terrain = terrain; this.deep = -Infinity; this.shots = new Map([...this.grid].map(([k, L]) => [k, L.filter(b => !b.see)])); } // see=柵など、体は通れないが弾は通るもの
   drop(list) { const S = new Set(list); this.solids = this.solids.filter(b => !S.has(b)); for (const G of [this.grid, this.shots]) for (const [k, L] of G) if (L.some(b => S.has(b))) G.set(k, L.filter(b => !S.has(b))); } // 門を開けるときなど
-  base(x, z) { return this.terrain.at(x, z); }
-  blocked(x, z, y, h, r) { const g = this.terrain.at(x, z); return g > y + MOVE.step || g > y + 1e-3 && this.terrain.steep(x, z) || super.blocked(x, z, y, h, r); }
+  base(x, z) { return this.terrain.at(x, z); } // deep=これより低い地面は深い水の底。歩いては入れない
+  blocked(x, z, y, h, r) { const g = this.terrain.at(x, z); return g < this.deep && y < this.deep + 0.5 || g > y + MOVE.step || g > y + 1e-3 && this.terrain.steep(x, z) || super.blocked(x, z, y, h, r); }
   settle(a, dt) { // 急な崖には立てず、下へすべる
     const t = this.terrain.tri(a.x, a.z), l = Math.hypot(t.gx, t.gz); if (l <= CLIFF || a.y > t.y + 0.02) return; const s = 7 * dt, x = a.x - t.gx / l * s, z = a.z - t.gz / l * s;
-    if (!this.blocked(x, z, a.y)) { a.x = x; a.z = z; } a.y = this.ground(a.x, a.z, a.y); a.air = true; a.coyote = 0;
+    const deep = this.deep; this.deep = -Infinity; if (!this.blocked(x, z, a.y)) { a.x = x; a.z = z; } this.deep = deep; a.y = this.ground(a.x, a.z, a.y); a.air = true; a.coyote = 0; // がけの下が深い水なら、そのまま落ちて、少し前の場所へ戻る（roam.js）
   }
   ray(o, d, max, list) { const b = list ? this.hit(o, d, max, list) : this.walk(o, d, max); return this.soil(o, d, b ? b.t : max) || b; }
   walk(o, d, max) { // 通る区画の箱だけを、手前から順に調べる
@@ -80,12 +80,22 @@ export class FieldNav extends Nav {
         out.push(new Link(n, m, (Math.hypot(dx, dz) + (dy < -MOVE.step && !soft ? 1.5 : Math.abs(dy))) * (m.soil && m.y < this.water ? WET : 1)));
       }
     }
+    // 台のふちの真下は、体がつかえて点がない。1つ先の点へ飛び降りる道も作り、屋根や箱の上に取り残されないようにする
+    if (!n.soil) for (const [dx, dz] of DIRS.slice(0, 4)) {
+      if (this.col(n.i + dx, n.j + dz).some(m => m.y < n.y + 1.1 && m.y > n.y - 3.2)) continue; let run = 0; for (let k = 1; k <= 10 && run === k - 1; k++) if (!P.blocked(n.x + dx * k / 5, n.z + dz * k / 5, n.y)) run = k; if (run < 10) continue;
+      for (const m of this.col(n.i + dx * 2, n.j + dz * 2)) if (m.y < n.y - 0.05 && m.y > n.y - 3.2) out.push(new Link(n, m, 3.5));
+    }
     return out;
+  }
+  // p のまわり r メートルを、近い方から1回に n マスずつ先に調べておく。CPUが初めて通るときに、計算がまとまって重くならない
+  warm(p, r, n) {
+    const i = Math.floor(p.x), j = Math.floor(p.z), W = this.ring ||= { i, j, k: 0, t: 0 }; if (Math.hypot(W.i - i, W.j - j) > r * 0.3) Object.assign(W, { i, j, k: 0, t: 0 });
+    for (let tries = n * 12; n > 0 && tries > 0 && W.k <= r; tries--) { const k = W.k, t = W.t, [x, z] = !k ? [0, 0] : t < 2 * k ? [t - k, -k] : t < 4 * k ? [k, t - 3 * k] : t < 6 * k ? [5 * k - t, k] : [-k, 7 * k - t]; if (++W.t >= Math.max(1, 8 * k)) { W.k++; W.t = 0; } const c = this.col(W.i + x, W.j + z); if (c.done) continue; c.done = true; for (const s of c) s.links; n--; }
   }
   // 地面の高さに合わせて、まっすぐ歩いて行けるか
   straight(a, b, big = false) {
-    const P = this.phys, l = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.ceil(l / 0.5)); let y = a.y;
-    for (let i = 1; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n, g = P.ground(x, z, y, 0.1); if (g - y > MOVE.step || y - g > 0.4 || P.blocked(x, z, big ? g + 0.1 : g, big ? MECH.height : MOVE.height, big ? MECH.radius + 0.08 : 0.5)) return false; y = g; }
+    const P = this.phys, T = P.terrain, l = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.ceil(l / 0.5)); let y = a.y;
+    for (let i = 1; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n, g = P.ground(x, z, y, 0.1); if (g - y > MOVE.step || y - g > 0.4 || g > y + 1e-3 && g < T.at(x, z) + 0.02 && T.steep(x, z) || P.blocked(x, z, big ? g + 0.1 : g, big ? MECH.height : MOVE.height, big ? MECH.radius + 0.08 : 0.5)) return false; y = g; }
     return Math.abs(y - b.y) < 0.35;
   }
 }

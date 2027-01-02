@@ -179,7 +179,7 @@ export class Sim {
     if (!P.blocked(a.x, nz, a.y, h, w)) a.z = nz; else if (free && Math.abs(uz) > 0.6 && this.slip(a, 'x', uz, ux, h, w, dt)) a.vz *= 0.9; else { a.vz = 0; if (Math.abs(a.sz) > 0.7) a.slide = 0; }
 
     let g = P.ground(a.x, a.z, a.y, foot);
-    if (g > a.y + 0.01 && P.blocked(a.x, a.z, g, h, w) && !P.blocked(ox, oz, a.y, h, w)) { a.x = ox; a.z = oz; a.vx = a.vz = 0; g = P.ground(ox, oz, a.y, foot); } // 段に上がると頭や肩がつかえる所へは上がらない
+    if (g > a.y + 1e-6 && P.blocked(a.x, a.z, g, h, w) && !P.blocked(ox, oz, a.y, h, w)) { a.x = ox; a.z = oz; a.vx = a.vz = 0; g = P.ground(ox, oz, a.y, foot); } // 段に上がると頭や肩がつかえる所へは上がらない
     a.vy -= MOVE.gravity * dt;
     let ny = a.y + a.vy * dt;
     if (a.vy > 0) { const top = P.ceiling(a.x, a.z, a.y, h, foot); if (ny + h > top) { ny = top - h; a.vy = 0; } }

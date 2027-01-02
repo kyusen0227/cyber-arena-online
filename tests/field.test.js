@@ -1,7 +1,7 @@
 // オープンワールドの土地。敵も味方も行けて、宝箱が開けられ、赤の砦は門が開くまで入れないか
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildField, height, HALF, WATER, ROADS, PLACES, nearLine } from '../src/field.js';
+import { buildField, CHEST_IDS, height, HALF, WATER, ROADS, PLACES, nearLine } from '../src/field.js';
 import { FieldPhysics, FieldNav } from '../src/terrain.js';
 
 const M = buildField(), P = new FieldPhysics(M.solids, M.terrain);
@@ -12,6 +12,10 @@ const free = p => !P.blocked(p.x, p.z, p.y) && Math.abs(P.ground(p.x, p.z, p.y) 
 test('拠点の見張り、援軍、旗、復帰の場所は、どれも立てて、街から歩いて行ける', () => {
   for (const s of M.sites) for (const [n, L] of Object.entries({ flag: [s.flag], back: s.back, posts: s.posts, rear: s.rear, boss: s.boss ? [s.boss] : [] })) for (const p of L) { assert.ok(free(p), `${s.id} ${n} が埋まっている ${p.x},${p.y},${p.z}`); assert.ok(open(p) < 1.4, `${s.id} ${n} へ行けない ${p.x},${p.y},${p.z}`); }
   for (const c of M.camps) for (const p of c.at) assert.ok(free(p) && open(p) < 1.4, `${c.id} ${p.x},${p.y},${p.z}`); for (const p of M.homes) assert.ok(free(p));
+});
+test('開けた場所と見晴らし台は、空いていて、歩くか飛び台で行ける。宝箱の名前は重ならない', () => {
+  assert.ok(M.open.length > 40, `${M.open.length}`); for (const p of M.open) assert.ok(free(p) && open(p) < 1.6, `開けた場所 ${p.x},${p.z}`); assert.equal(M.views.length, 6); for (const p of M.views) assert.ok(free(p) && (open(p) < 1.6 || p.y > 6), `見晴らし ${p.name}`);
+  assert.deepEqual([...M.chests.map(c => c.id), ...M.sites.map(s => s.id + '!')].sort(), [...CHEST_IDS].sort()); assert.equal(new Set(CHEST_IDS).size, CHEST_IDS.length);
 });
 test('赤の砦は、門が開くまで外から入れない', () => { const f = M.sites.at(-1); for (const p of [f.flag, ...f.posts, M.mech]) { assert.ok(shut(p) > 5, '閉まっている間は入れない'); assert.ok(open(p) < 1.4, '開けば入れる'); } });
 test('援軍は、復帰する所のすぐ近くには出ない', () => { for (const s of M.sites) for (const r of s.rear) for (const b of s.back) assert.ok(Math.hypot(r.x - b.x, r.z - b.z) > 9, `${s.id} ${r.x},${r.z}`); });
