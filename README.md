@@ -3,7 +3,7 @@
 インストール不要でブラウザからそのまま遊べる無料の対戦FPS。ビルドなしでそのまま動きます。
 
 - プレイ: https://kyusen0227.github.io/cyber-arena-online/
-- 版: v6.30
+- 版: v6.31
 - 旧版（v5.04）: https://kyusen0227.github.io/cyber-arena-online/classic/ 。個人戦、オープンワールド、エイムラボは旧版だけにあります。コードは `classic/` にあり、今の版とは独立しています
 
 - 遊べる内容: ステージ3つ「雨上がりの駅前」「真昼の海上基地」「夕暮れの神社」、武器6つ（ライフル、ショットガン、SMG、3点バースト、スナイパー、マシンガン）、投げるグレネード、スキルの違うクラス4つ、ルール3つ（3対3のチーム戦、3対3のエリア制圧、一人の射撃練習）、オンライン対戦（ランダムマッチと合言葉、最大6人）、顔の画像（装備画面で選んで貼る）、中央のオーバーコアで乗れるメック、試合の激しさに合わせて変わるBGM、戦績と称号
@@ -34,6 +34,7 @@
 | `src/zone.js` | エリア制圧の床の光 |
 | `src/world.js` `stage-sea.js` `stage-shrine.js` | ステージの見た目。`world.js` は駅前と、3つに共通の土台 |
 | `src/shrine-parts.js` `shrine-tex.js` | 神社の部品（屋根、葉、岩、縄、提灯、像）と画像 |
+| `src/props.js` `props-data.js` | 駅前と海上基地の小物の置き場所と、その形・色のデータ |
 | `src/textures.js` | 看板、床、壁などの画像 |
 | `src/ao.js` | すみの暗さの表と、床や壁の色むら・汚れ・細かい凹凸 |
 | `src/weapon.js` `fx.js` `puffs.js` `post.js` | 銃、効果、炎と煙、画質 |
@@ -95,6 +96,13 @@ G キー（タッチは「投げる」、ゲームパッドは LB）を押して
 - 曲は `score.js` の `SONGS` に、和音、ドラムの並び、メロディとして書いてあります。音楽ファイルは使いません。
 - 試合中は静か、戦闘、最高潮の3段階を小節の頭で切り替えます。段階の決め方は `levelOf()`、激しさの数え方は `main.js` の `mood()` です。
 - 曲ごとの大きさは `SONGS` の `vol`、楽器ごとの大きさは `music.js` の `MIX` です。考え方は `docs/2027-01-01-music.md` にあります。
+
+## 小物
+
+- 置き場所は `props.js` の `PLACES` です。1つ書くと、180度回した所にも同じ物が置かれます。当たり判定はないので、人が立てない壁ぎわか頭より上にだけ置きます（`tests/props.test.js` で調べます）。
+- 形を足すときは、`tools/props.mjs` の一覧に加えて `props-data.js` を作り直します。やり方はそのファイルの先頭にあります。
+- 元のモデルは [Mint の無料モデル集](https://mint.gg/free-3d-models)にある Poly Haven の作品で、すべて CC0 です。作者: GurJas Studios（ごみ箱）、Benny Weimer（ごみ袋）、Rahul Chaudhary（段ボール）、James Ray Cock（配電箱、浮標）、Kuutti Siitonen（浮標）、Garrison Gager と Yann Kervran（監視カメラ）、UM JOORIN（消火器）、Ulan Cabanilla（ガスボンベ）、PierreB3D（収納箱）、Serhii Khromov（ドラム缶）、Hank Kaamura（救命浮き輪）、Sean Buckley（携行缶）、Mateusz Sadek（工具箱）
+- 考え方は `docs/2027-01-02-props.md` にあります。
 
 ## ステージの増やし方
 

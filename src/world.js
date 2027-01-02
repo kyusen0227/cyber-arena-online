@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as T from './textures.js';
 import { bakeAO, aoTexture, useAO, withAO } from './ao.js';
+import { furnish } from './props.js';
 const { rnd, SIGNS } = T;
 
 export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -17,7 +18,8 @@ export class Bag {
   // tint を渡すと、場所と向きから頂点の色を決める(苔、木の陰など)。[r,g,b] を返す
   // along='x' などを渡すと、模様の縦をその向きにそろえる（梁の木目）
   add(name, geo, x = 0, y = 0, z = 0, { ry = 0, rx = 0, rz = 0, uv = 0, color, edge = 0, tint, along } = {}) {
-    let g = geo.index ? geo.toNonIndexed() : geo.clone(); const N = edge && g.attributes.normal.array.slice(); // edge = 面取りした角を明るくして、使い込んだ縁に見せる
+    let g = geo.index ? geo.toNonIndexed() : geo.clone(); const N = edge && g.attributes.normal.array.slice(), own = g.attributes.color; // own = 形がもともと持っている色
+    // edge = 面取りした角を明るくして、使い込んだ縁に見せる
     g.applyMatrix4(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(1, 1, 1)));
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
     const p = g.attributes.position, n = g.attributes.normal;
@@ -33,7 +35,7 @@ export class Bag {
       g.setAttribute('uv', new THREE.BufferAttribute(a, 2));
     }
     const c = new THREE.Color(color ?? 0xffffff), ca = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) { const a = N ? Math.abs(N[i * 3]) : 0, k = a > 0.15 && a < 0.97 ? 1 + edge : 1; const q = tint ? tint(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i)) : ONE; ca[i * 3] = c.r * k * q[0]; ca[i * 3 + 1] = c.g * k * q[1]; ca[i * 3 + 2] = c.b * k * q[2]; }
+    for (let i = 0; i < p.count; i++) { const a = N ? Math.abs(N[i * 3]) : 0, k = a > 0.15 && a < 0.97 ? 1 + edge : 1; const q = tint ? tint(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i)) : ONE; ca[i * 3] = c.r * k * q[0]; ca[i * 3 + 1] = c.g * k * q[1]; ca[i * 3 + 2] = c.b * k * q[2]; if (own) { ca[i * 3] *= own.getX(i); ca[i * 3 + 1] *= own.getY(i); ca[i * 3 + 2] *= own.getZ(i); } }
     g.setAttribute('color', new THREE.BufferAttribute(ca, 3));
     if (!this.m.has(name)) this.m.set(name, []);
     this.m.get(name).push(g);
@@ -135,7 +137,7 @@ export class Reflection {
 
 const SURFACE = ['concrete', 'panel', 'corr', 'floor', 'f0', 'f1', 'f2', 'stone', 'ishi', 'ishidatami', 'wood', 'gravel'], METAL = new Set(['core', 'rail', 'crate', 'crateS', 'car', 'vending', 'container', 'containerZ', 'tower', 'cover', 'hwall', 'sill', 'roof', 'lowwall', 'desk', 'ac', 'bridge', 'tank', 'solar', 'boat', 'pad']);
 // 軽い画質で、計算の軽い材質に替えるもの。つやの強い金属や塗装は元のまま
-const MATTE = ['concrete', 'panel', 'corr', 'dark', 'plant', 'cloth', 'f0', 'f1', 'f2', 'stone', 'ishi', 'ishidatami', 'wood', 'gravel', 'tile', 'lac', 'leaf'], bumpOf = k => k === 'corr' || k === 'panel' ? 0.2 : k === 'wood' ? 0.5 : 1;
+const MATTE = ['concrete', 'panel', 'corr', 'dark', 'plant', 'cloth', 'f0', 'f1', 'f2', 'stone', 'ishi', 'ishidatami', 'wood', 'gravel', 'tile', 'lac', 'leaf', 'prop'], bumpOf = k => k === 'corr' || k === 'panel' ? 0.2 : k === 'wood' ? 0.5 : 1;
 function matte(k, m) {
   const l = new THREE.MeshLambertMaterial({ color: m.color.clone().multiplyScalar(1 - m.metalness * 0.3), map: m.map, normalMap: k === 'corr' || k === 'tile' ? m.normalMap : null, alphaTest: m.alphaTest, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity, vertexColors: true, side: m.side });
   l.onBeforeCompile = s => { m.userData.hook?.(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=irradiance*.028;'); }; // 省いたつやの分を、まわりの明るさから少し足す
@@ -182,7 +184,7 @@ export class World {
       concrete: std({ ...T.concrete(), envMapIntensity: 0.7 }), panel: std({ ...T.panel(), metalness: 0.35, envMapIntensity: 0.9 }),
       corr: std({ ...T.corrugated(), metalness: 0.3, envMapIntensity: 0.8 }), metal: std({ color: 0x5b616e, roughness: 0.38, metalness: 0.85 }),
       dark: std({ color: 0x14161d, roughness: 0.55, metalness: 0.3 }), paint: std({ roughness: 0.22, metalness: 0.45, envMapIntensity: 1.3 }),
-      plant: std({ roughness: 0.8, side: THREE.DoubleSide }), cloth: std({ roughness: 0.9, side: THREE.DoubleSide }),
+      prop: std({ roughness: 0.55, metalness: 0.05 }), plant: std({ roughness: 0.8, side: THREE.DoubleSide }), cloth: std({ roughness: 0.9, side: THREE.DoubleSide }),
       f0: fac(0), f1: fac(1), f2: fac(2), glass, sign, neon: glow(0xffffff, 2.6), lamp: glow(0xffffff, 1.5), floor: floorMaterial(this.refl),
     };
   }
@@ -343,8 +345,8 @@ export class World {
         B.add('metal', new THREE.CylinderGeometry(0.07, 0.12, 5.6, 10), s * 19, 2.8, z); B.add('metal', box(1.5, 0.08, 0.14), s * 18.4, 5.6, z); this.strip(0.9, 0.05, 0.16, s * 17.9, 5.53, z, 0xffe2b8); this.sign('h6', 0.5, s * 18.9, 3.4, z + 0.1, 0);
       }
       this.strip(2, 0.05, 0.12, s * 3, 2.57, 0, 0xffe2b8);
-      for (let n = 0; n < 9; n++) { const x = s * rnd(23.4, 24.4), z = rnd(-36, 36); if (Math.abs(z) > 15 && Math.abs(z) < 23) continue; B.add('dark', new THREE.SphereGeometry(rnd(0.24, 0.36), 10, 8), x, 0.22, z, { color: 0x2a3040 }); }
     }
+    furnish(B, 'station');
   }
   hologram() { // 中央に浮かぶ猫の立体映像
     const g = new THREE.Group(); g.position.set(0, 5.6, 0);

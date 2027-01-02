@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as T from './textures.js';
 import { World, box, V } from './world.js';
+import { prop, furnish } from './props.js';
 const { rnd } = T;
 
 const SUN = V(-0.45, 0.78, 0.43).normalize(), HAZE = new THREE.Color(0xa9d3e6), SEA_Y = -5;
@@ -54,7 +55,7 @@ export class SeaWorld extends World {
     this.anim.push(t => { this.sea.material.uniforms.t.value = t; });
     this.materials(); this.env(renderer); this.lights();
     for (const b of solids) this.solid(b);
-    this.platform(); this.outside(); this.bag.build(this.mats, this.group); this.gulls();
+    this.platform(); this.outside(); furnish(this.bag, 'sea'); this.bag.build(this.mats, this.group); this.gulls(); this.buoys();
   }
   materials() {
     const std = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), off = m => { m.userData.noCast = true; return m; };
@@ -62,7 +63,7 @@ export class SeaWorld extends World {
     this.mats = {
       concrete: std({ ...T.concrete() }), panel: std({ ...T.panel(), metalness: 0.02 }), corr: std({ ...T.corrugated(), metalness: 0.15 }),
       metal: std({ color: 0x8a949c, roughness: 0.4, metalness: 0.7 }), dark: std({ color: 0x2a3038, roughness: 0.6, metalness: 0.2 }), paint: std({ roughness: 0.34, metalness: 0.08 }),
-      plant: std({ roughness: 0.8, side: THREE.DoubleSide }), glass: off(std({ color: 0xbfe8f4, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.28, depthWrite: false })),
+      prop: std({ roughness: 0.55, metalness: 0.05 }), plant: std({ roughness: 0.8, side: THREE.DoubleSide }), glass: off(std({ color: 0xbfe8f4, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.28, depthWrite: false })),
       pv: std({ roughness: 0.18, metalness: 0.55 }), sign: off(std({ map: T.seaSigns(), roughness: 0.5, transparent: true, alphaTest: 0.3, polygonOffset: true, polygonOffsetFactor: -2 })),
       neon: std({ roughness: 0.4 }), lamp: std({ roughness: 0.5 }), floor: std({ ...fl, metalness: 0.1 }), paintline: off(std({ roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1 })),
     };
@@ -203,6 +204,9 @@ export class SeaWorld extends World {
     sb.build(this.mats, ship); ship.position.set(-40, SEA_Y, -165); this.group.add(ship); this.anim.push(t => { ship.position.x = ((t * 1.1 + 130) % 340) - 170; });
   }
   light(x, z) { const B = this.bag; B.add('paint', cyl(0.08, 0.13, 6.4, 10), x, 3.2, z, { color: 0xf3f5f3 }); B.add('paint', box(0.34, 0.14, 1.5), x, 6.4, z, { color: 0x3c4a54 }); const f = new THREE.PlaneGeometry(1.5, 0.9); f.translate(0.75, 0, 0); const m = new THREE.Mesh(f, new THREE.MeshStandardMaterial({ color: TEAMS[z > 0 ? 0 : 1], side: THREE.DoubleSide, roughness: 0.9 })); m.position.set(x + 0.1, 5.5, z); m.castShadow = true; this.group.add(m); this.anim.push(t => { m.rotation.y = 0.5 + Math.sin(t * 2.3 + x) * 0.22; m.scale.x = 0.94 + Math.sin(t * 5 + z) * 0.05; }); }
+  buoys() { // 沖で揺れる浮標
+    for (const [x, z, o] of [[46, 2, 0], [-46, -2, 2], [-17, 50, 4], [17, -50, 1]]) { const m = new THREE.Mesh(prop('buoy'), this.mats.prop); m.scale.setScalar(1.35); this.group.add(m); this.anim.push(t => { m.position.set(x, SEA_Y - 1.5 + Math.sin(t * 0.9 + o) * 0.35, z); m.rotation.set(Math.sin(t * 0.7 + o) * 0.09, o, Math.cos(t * 0.8 + o) * 0.09); }); }
+  }
   gulls() {
     const s = new THREE.BufferGeometry(); s.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.16, 0, 0, 0.16, 0.62, 0.12, 0, 0.62, 0.12, 0, 0, 0, 0.16, 1.2, 0, 0.14], 3)); s.computeVertexNormals(); const mat = new THREE.MeshBasicMaterial({ color: 0xf4f7f8, side: THREE.DoubleSide });
     for (let i = 0; i < 9; i++) { const g = new THREE.Group(), L = new THREE.Mesh(s, mat), R = new THREE.Mesh(s, mat); R.scale.x = -1; g.add(L, R); this.group.add(g); const r = 24 + i * 5, y = 13 + (i * 7) % 11, v = (i % 2 ? 1 : -1) * (0.13 + (i % 3) * 0.02); this.anim.push(t => { const a = t * v + i * 2.1, f = Math.sin(t * 6 + i * 1.7) * (Math.sin(t * 0.5 + i) > 0 ? 0.5 : 0.08); g.position.set(Math.sin(a) * r, y + Math.sin(t * 0.4 + i) * 1.5, Math.cos(a) * r * 0.8); g.rotation.y = a + (v > 0 ? Math.PI / 2 : -Math.PI / 2); L.rotation.z = f; R.rotation.z = -f; }); }
