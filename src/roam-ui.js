@@ -23,7 +23,7 @@ export const wipe = () => saveRoam(cleanRoam(null));
 
 export class RoamUi {
   // g = { hud, audio, fx, point, later(秒, 関数), quake(場所, 強さ), buzz(ミリ秒, 強さ), resume, rec, keep() 戦績を保存 }
-  constructor(g) { this.g = g; this.sim = null; this.last = {}; $('pins').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) this.choose(b.dataset.p); }); $('trav').addEventListener('click', e => { if (e.target.closest('button')) this.go(); }); addEventListener('resize', () => this.shown && this.draw()); }
+  constructor(g) { this.g = g; this.sim = null; this.last = {}; this.box = []; $('pins').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) this.choose(b.dataset.p); }); $('trav').addEventListener('click', e => { if (e.target.closest('button')) this.go(); }); addEventListener('resize', () => this.shown && this.draw()); }
   start(sim, me) { Object.assign(this, { sim, me, q: [], nT: 1.2, lineT: 0, saveT: 20, tickT: 0, airT: 0, seenAt: {}, last: {}, t: 0, tT: 0, pick: '', shown: false, wet: 0 }); $('gain').innerHTML = ''; $('line').className = ''; for (const id of ['emark', 'foe']) $(id).hidden = true; $('rhud').hidden = false; $('dnote').textContent = '近くの味方の拠点から復帰します'; plan(sim.map); this.draw(); this.refresh(); } // 地図の絵は描くのに時間がかかるので、歩き出す前に作っておく
   stop() { if (!this.sim) return; this.save(); this.sim = null; $('rhud').hidden = $('emark').hidden = true; $('dnote').textContent = 'まもなく復帰'; $('zmark').style.color = ''; }
   save() { const s = this.sim; if (!s) return; saveRoam(s.data()); const r = this.g.rec, add = Math.floor(s.clock - this.tT); if (add > 0) { this.tT += add; countRoam(r, 'time', { s: add }); } this.saveT = 20; this.g.keep(); }
@@ -76,7 +76,7 @@ export class RoamUi {
     this.put('gmain', !M ? '' : M.near ? S.id === 'fort' ? '赤の砦を落とす' : `${S.name}を取り返す` : M.text + (M.of ? ` ${M.n}/${M.of}` : ''), !M ? '' : M.near ? `残り${S.left}人` : join(M.name, far(M.at)));
     this.put('gquest', q ? q.text + n(q) : '', q ? join(q.mark !== q.at ? `飛び台で${q.name}へ` : q.name, q.mark && far(q.mark), q.time !== undefined && clock(q.time)) : ''); this.put('gevent', e ? e.text + n(e) : '', e ? join(e.name !== e.text && e.name, far(e.at), clock(e.time)) : '');
     const R = s.rank, k = `${R.n}|${R.have}|${R.need}|${s.here}`; if (this.last.rank !== k) { this.last.rank = k; $('rankn').textContent = `ランク ${R.n}`; $('here').textContent = s.here; $('rankb').style.transform = `scaleX(${R.have / R.need})`; }
-    this.foe();
+    this.foe(); this.fence();
   }
   // 近くの拠点の残り人数、隊長や賞金首の体力
   foe() {
@@ -87,11 +87,13 @@ export class RoamUi {
   get orb() { const s = this.sim, C = s.core; return s.boss && !s.event && (C.on || C.t < MECH.warn) && C.rider < 0 ? { at: s.map.mech, name: 'オーバーコア' } : null; }
   // 地図とレーダーに出す目印
   marks() { const s = this.sim, L = [], e = s.event || this.orb; if (s.main?.at) L.push({ ...pos(s.main.at), k: 'main', c: HUES.main }); if (e?.at) L.push({ ...pos(e.at), k: 'event', c: HUES.event }); if (s.quest?.mark) L.push({ ...pos(s.quest.mark), k: 'quest', c: HUES.quest }); return L; }
-  // 画面に重ねる目印。近い向きに並ぶときは、上下にずらす
+  // 画面に重ねる目印。遠いほど少し高く出して、まっすぐ見たときに照準と重ならないようにする
   points(on) {
-    const s = this.sim, m = this.me, M = s.main, q = s.quest, e = s.event || this.orb, a = p => Math.atan2(p.x - m.x, p.z - m.z), L = [['mark', M?.at && !M.near && M.at, 3.6, M?.name, 0], ['zmark', q?.mark, q?.k === 'chest' && q.mark === q.at ? 1.1 : 2.3, q && (q.mark !== q.at ? '飛び台' : q.k === 'race' ? `光の輪 ${q.n + 1}/${q.need}` : q.name || q.text), 30], ['emark', e?.at, 2.6, e?.name, -30]], used = [];
-    for (const [id, at, h, name, dy] of L) { const el = $(id), show = on && !!at && dist(at, m) > 1.5; if (el.hidden === show) el.hidden = !show; if (!show) continue; const t = a(at), side = used.some(u => Math.abs(Math.atan2(Math.sin(u - t), Math.cos(u - t))) < 0.1); used.push(t); this.g.point(el, at.x, at.y + h, at.z, name, side ? dy : 0); }
+    const s = this.sim, m = this.me, M = s.main, q = s.quest, e = s.event || this.orb, used = [...this.box];
+    for (const [id, at, h, name] of [['mark', M?.at && !M.near && M.at, 3.6, M?.name], ['zmark', q?.mark, q?.k === 'chest' && q.mark === q.at ? 1.1 : 2.3, q && (q.mark !== q.at ? '飛び台' : q.k === 'race' ? `光の輪 ${q.n + 1}/${q.need}` : q.name || q.text)], ['emark', e?.at, 2.6, e?.name]]) { const el = $(id), d = at ? dist(at, m) : 0, show = on && d > 1.5; if (el.hidden === show) el.hidden = !show; if (show) this.g.point(el, at.x, at.y + h + Math.max(0, d - 10) * 0.05, at.z, name, 0, used); }
   }
+  // 目印を重ねない所。照準のまわりと、画面の上の端から左上の地図と一覧までと、指で押すボタンから下の端まで
+  fence() { const L = this.box = [{ px: innerWidth / 2, py: innerHeight / 2, w: 26, tall: 26 }], add = (el, top) => { const r = el.getBoundingClientRect(), a = top ? 0 : r.top, b = top ? r.bottom : innerHeight; if (r.width) L.push({ px: (r.left + r.right) / 2, py: (a + b) / 2, w: r.width, tall: b - a }); }; for (const id of ['rank', 'goals', 'foe']) add($(id), true); for (const b of document.querySelectorAll('#touch button:not([data-b=map],[data-b=pause])')) add(b); }
   // 場所と時刻から、まわりの音の混ざり具合を決める
   air() { const m = this.me, s = this.sim, at = k => dist(PLACES[k], m), near = (d, r) => 1 / (1 + (d / r) ** 2), r = nearLine(RIVER, m.x, m.z), town = Math.max(0, 1 - at('town') / 62); return { sea: clamp(sea(m.x, m.z) * 1.1 + near(Math.max(0, 128 - m.x), 22) * 0.7 * clamp((m.z + 60) / 40, 0, 1) + near(Math.max(0, 128 - m.z), 20) * clamp((m.x - 10) / 40, 0, 1), 0, 1), river: near(Math.max(0, r.d - 3), 9) * (m.y < 9 ? 1 : 0.4), fall: near(at('fall'), 17), city: town * 0.8 + near(at('power'), 26) * 0.6, wood: clamp(0.35 + near(at('camp'), 40) * 0.6 + near(at('shrine'), 40) * 0.7 + clamp((m.y - 6) / 12, 0, 1) * 0.5 - town * 0.3, 0.1, 1.2), night: s.night, town, dusk: at('shrine') < 60 && s.day > 0.66 && s.day < 0.8, port: at('port') < 60 || at('beach') < 50 }; }
 

@@ -3,6 +3,11 @@ import { Radar } from './radar.js';
 import { WEAPONS, CLASSES, SKILL, ZONE, TEAM, MECH, GRENADE } from './config.js';
 import { worth } from './kit.js';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// 目印を出す縦の位置。used=重ねたくない所（ほかの目印や、画面の表示）の中心と大きさ。ぶつかるときは、いま出ている所(now)に近い方へずらす。迷ったら、照準にかからない上へ。空きがなければ、そのまま
+export function slot(py, now, px, w, tall, used, H) {
+  const L = used.filter(u => Math.abs(u.px - px) < (u.w + w) / 2), free = v => v > tall / 2 && v < H - tall / 2 && L.every(u => Math.abs(u.py - v) > (u.tall + tall) / 2 - 0.1);
+  return free(py) ? py : L.flatMap(u => [-1, 1].map(s => u.py + s * (u.tall + tall) / 2)).filter(free).map(v => [Math.abs(v - now) + (v > py ? 30 : 0), v]).sort((a, b) => a[0] - b[0])[0]?.[1] ?? py;
+}
 export class Hud {
   constructor() { this.last = {}; this.dirs = []; this.hmT = 0; this.pops = []; this.radar = new Radar($('radar')); }
   set(id, v) { if (this.last[id] !== v) { this.last[id] = v; $(id).textContent = v; } }

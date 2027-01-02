@@ -23,7 +23,7 @@ import { Audio3 } from './audio.js';
 import { Music } from './music.js';
 import { Input } from './input.js';
 import { ASSIST } from './assist.js';
-import { Hud } from './hud.js';
+import { Hud, slot } from './hud.js';
 import { Coach, cleanTaught } from './coach.js';
 import { Post, QUALITY } from './post.js';
 import { aoDetail } from './ao.js';
@@ -279,16 +279,20 @@ const tagEls = []; const pv = V(), project = (x, y, z) => { pv.set(x, y, z).proj
 function tags() { // 味方の名前を頭上に出す
   sim.actors.forEach((a, i) => { const el = tagEls[i] ||= $('tags').appendChild(document.createElement('div')); if (a === me || a.team !== me.team) { el.hidden = true; return; } el.className = 't' + a.team; pv.set(a.x, a.y + (a.mech > 0 ? 3.05 : 2.15), a.z).project(cam); const on = a.alive && pv.z < 1 && Math.abs(pv.x) < 1.05 && state === 'play'; el.hidden = !on; if (!on) return; if (el.textContent !== a.name) el.textContent = a.name; el.style.transform = `translate(${((pv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - pv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; }); mark();
 }
-// 場所の方向と距離。画面の外にあるときは端に出す
-function point(el, x0, y0, z0, name, dy = 0) {
-  pv.set(x0, y0, z0).applyMatrix4(cam.matrixWorldInverse); const back = pv.z > -0.1, h = Math.tan(cam.fov * Math.PI / 360), d = Math.max(0.1, Math.abs(pv.z)); let x = pv.x / d / h / cam.aspect, y = pv.y / d / h; if (back) { x = pv.x < 0 ? -9 : 9; y = 0; } if (el.firstChild.textContent !== name) { el.firstChild.textContent = name; el.wide = 0; } const k = Math.max(Math.abs(x) / Math.min(0.86, 1 - ((el.wide ||= el.offsetWidth) + 12) / innerWidth), Math.abs(y) / 0.62, 1); x /= k; y /= k; // 長い名前も、画面の外へはみ出させない
-  el.lastChild.textContent = `${Math.round(Math.hypot(me.x - x0, me.z - z0))}m`; el.classList.toggle('edge', k > 1); el.style.transform = `translate(${((x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - y) / 2 * innerHeight + dy).toFixed(1)}px) translate(-50%,-50%)`;
+// 場所の方向と距離。画面の外にあるときは端に出す。used=重ねたくない所（先に置いた目印や、画面の表示）。重なるときは縦にずらす
+function point(el, x0, y0, z0, name, dy = 0, used = []) {
+  const open = roaming(), W = innerWidth, H = innerHeight, slim = open && input.touch && Math.min(W, H) < 600, pad = W > H ? 540 : 20; // slim=スマホ。画面の外や、横持ちで右のボタンと重なる所では、名前を省いて矢印だけにする。名前と距離は左上の一覧にある
+  pv.set(x0, y0, z0).applyMatrix4(cam.matrixWorldInverse); const back = pv.z > -0.1, h = Math.tan(cam.fov * Math.PI / 360), d = Math.max(0.1, Math.abs(pv.z)); let x = pv.x / d / h / cam.aspect, y = pv.y / d / h; if (back) { x = pv.x < 0 ? -9 : 9; y = 0; } if (el.firstChild.textContent !== name) { el.firstChild.textContent = name; el.wide = 0; }
+  const wide = open ? name.length * 13 + 16 : el.wide ||= el.offsetWidth, side = Math.min(slim ? 1 : 0.86, 1 - (wide + 12) / W), kx = Math.max(x / (slim && W > H ? Math.max(0.05, 1 - (512 + wide) / W) : side), -x / side), k = Math.max(kx, Math.abs(y) / 0.62, 1), arrow = el.arrow = slim && kx > (el.arrow ? 0.92 : 1); x /= k; y /= k; if (arrow) x = x < 0 ? Math.min(pad, 40) / W - 1 : Math.max(0.05, 1 - pad / W); // 長い名前も、画面の外へはみ出させない
+  el.lastChild.textContent = `${Math.round(Math.hypot(me.x - x0, me.z - z0))}m`; el.classList.toggle('edge', k > 1); el.classList.toggle('arrow', arrow); el.classList.toggle('left', x < 0);
+  const w = arrow ? 13 : wide, tall = arrow ? 26 : 54, px = (x + 1) / 2 * W, py = (1 - y) / 2 * H + dy, to = slot(py, py + (el.off || 0), px, w, tall, used, H); used.push({ px, py: to, w, tall });
+  el.off = (el.off || 0) + (to - py - (el.off || 0)) * 0.3; el.classList.toggle('faint', open && me.cmd.ads && Math.abs(px - W / 2) < w / 2 + 50 && Math.abs(py + el.off - H / 2) < 80); el.style.transform = `translate(${px.toFixed(1)}px,${(py + el.off).toFixed(1)}px) translate(-50%,-50%)`;
 }
 function mark() {
   if (roaming()) return roam.points(state === 'play' && me.alive);
-  const live = state === 'play' && me.alive && sim.phase === 'live', C = sim.core, M = sim.map.mech, soon = !C.on && C.rider < 0 && C.t <= MECH.warn && sim.time > C.t + MECH.last, on = live && (C.on || soon), Z = sim.zone, L = sim.map.zones, go = !!Z && Z.open && Z.t < ZONE.warn, q = Z && L[go ? (Z.i + 1) % L.length : Z.i], near = live && !!Z && (go || !sim.inZone(me, q)), gap = on && near && Math.hypot(q.x - M.x, q.z - M.z) < 2 ? 27 : 0; // 同じ場所を指すときは、上下に分けて重ねない
-  $('mark').hidden = !on; if (on) point($('mark'), M.x, M.y + 2.6, M.z, C.on ? 'オーバーコア' : `オーバーコアまで ${Math.ceil(C.t)}秒`, -gap); $('zmark').hidden = !near; if (!near) return; // エリアは、移る少し前から次の場所を教える
-  const w = go || !Z.open ? '' : Z.both ? 'both' : Z.own < 0 ? '' : 't' + Z.own; if (hud.last.zm !== w) { hud.last.zm = w; $('zmark').className = w; } point($('zmark'), q.x, q.y + 2.2, q.z, go || !Z.open ? '次のエリア' : Z.both ? '取り合い中' : Z.own === me.team ? '守る' : Z.own < 0 ? 'エリア' : '奪い返す', gap);
+  const live = state === 'play' && me.alive && sim.phase === 'live', C = sim.core, M = sim.map.mech, soon = !C.on && C.rider < 0 && C.t <= MECH.warn && sim.time > C.t + MECH.last, on = live && (C.on || soon), Z = sim.zone, L = sim.map.zones, go = !!Z && Z.open && Z.t < ZONE.warn, q = Z && L[go ? (Z.i + 1) % L.length : Z.i], near = live && !!Z && (go || !sim.inZone(me, q)), used = [], gap = on && near && Math.hypot(q.x - M.x, q.z - M.z) < 2 ? 27 : 0; // 同じ場所を指すときは、上下に分けて重ねない
+  $('mark').hidden = !on; if (on) point($('mark'), M.x, M.y + 2.6, M.z, C.on ? 'オーバーコア' : `オーバーコアまで ${Math.ceil(C.t)}秒`, -gap, used); $('zmark').hidden = !near; if (!near) return; // エリアは、移る少し前から次の場所を教える
+  const w = go || !Z.open ? '' : Z.both ? 'both' : Z.own < 0 ? '' : 't' + Z.own; if (hud.last.zm !== w) { hud.last.zm = w; $('zmark').className = w; } point($('zmark'), q.x, q.y + 2.2, q.z, go || !Z.open ? '次のエリア' : Z.both ? '取り合い中' : Z.own === me.team ? '守る' : Z.own < 0 ? 'エリア' : '奪い返す', gap, used);
 }
 
 const rule = () => { const m = opt.mode, open = m === 'roam'; $('goal').innerHTML = { zone: '光るエリアを守る。<br>先に100点で勝ち。', range: '一人で撃ち方を練習。<br>60秒で的を倒す。', team: '3対3のチーム戦。<br>先に20撃破で勝ち。', roam: '広い街と野山を歩き回る。<br>敵の拠点を取り返そう。' }[m]; $('stages').hidden = open; $('trip').hidden = !open; $('play').textContent = open ? drawTrip() ? '続きから' : '出発する' : m === 'range' ? '練習する' : '出撃する'; };
