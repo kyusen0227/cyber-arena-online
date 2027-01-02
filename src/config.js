@@ -1,5 +1,5 @@
 // ゲームの数値はすべてここに集約する
-export const VERSION = 'v7.00';
+export const VERSION = 'v7.01';
 
 export const MOVE = {
   walk: 7.2, sprint: 10, adsMul: 0.55, crouchMul: 0.5,
@@ -67,7 +67,7 @@ export const RANGE = {
 // tough=敵の体力の倍率（拠点の強さ順） hard=難しさでの倍率 round=1周ごとに足す分  wit/arm=敵のスキルとグレネードのたまりやすさ
 export const ROAM = {
   label: 'オープンワールド', short: '探索', name: 'ネオンフロンティア', goal: '敵の拠点を取り返しながら、自由に歩き回る',
-  allies: 2, join: { far: 42, wait: 7 }, wake: 58, sleep: 84, sight: 42, sneak: 17, alert: 68, leash: 24, notice: 0.7, calm: 9, back: 7, corpse: 2, wade: 0.72, deep: -1.62, day: 720, dawn: 0.34,
+  allies: 2, join: { far: 42, wait: 7, lead: 36 }, wake: 58, sleep: 84, sight: 42, sneak: 17, alert: 68, leash: 24, notice: 0.7, calm: 9, back: 7, corpse: 2, wade: 0.72, deep: -1.62, day: 720, dawn: 0.34,
   fire: { easy: 2, normal: 3, hard: 4 }, aim: [2.2, 1.7, 1.5, 1.4], rest: [1.9, 1.6, 1.5, 1.4], grace: 3, mate: { tough: 1.6, dmg: 0.6 },
   tough: [0.7, 0.8, 0.9, 1], hard: { easy: 0.8, normal: 1, hard: 1.12 }, round: 0.14, wit: 0.45, arm: 2.2,
   boss: { name: '隊長ガルム', armor: 900, tough: 2.2, when: 5, core: 9 }, // when=砦の残りが、隊長を入れてこの人数になると出てくる core=そのあとオーバーコアが現れるまで
@@ -75,7 +75,7 @@ export const ROAM = {
   crew: ['esper-rifle', 'assassin-smg', 'tank-scatter', 'support-rifle', 'esper-burst', 'assassin-smg', 'esper-sniper', 'tank-lmg', 'esper-rifle', 'assassin-scatter', 'support-lmg', 'esper-burst', 'esper-sniper', 'tank-lmg'], // 敵の顔ぶれ。この人数を使い回す
   names: { rifle: '歩兵', smg: '突撃兵', scatter: '突破兵', burst: '射手', sniper: '狙撃兵', lmg: '機関銃兵' },
   camp: { wake: 46, rest: 240 }, chest: { r: 1.8, t: 0.3 }, pad: 1.15,
-  quest: { first: 30, gap: 14, chain: 3, reach: 3 }, event: { first: 90, gap: [95, 150] },
+  quest: { first: 30, gap: 14, chain: 3, reach: 3 }, event: { first: 90, gap: [95, 150] }, scout: { first: 35, gap: 150, left: 2, from: [30, 58], time: 100 }, // scout=しばらく戦いがないと、見回りの2人が人のいる方へ歩いてくる
   xp: { kill: 10, head: 5, quiet: 5, help: 4, area: 15, chest: 25, full: 60, camp: 40, site: 150, fort: 500, quest: 70, chain: 80, event: 90 }, next: r => 60 + r * 40, // next=そのランクから次へ上がるのに要る量
 };
 // 宝箱から出る強化。1枚ごとに step ずつ、max 枚まで。オープンワールドの中だけで効く

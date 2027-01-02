@@ -76,7 +76,11 @@ export class RoamUi {
     this.put('gmain', !M ? '' : M.near ? S.id === 'fort' ? '赤の砦を落とす' : `${S.name}を取り返す` : M.text + (M.of ? ` ${M.n}/${M.of}` : ''), !M ? '' : M.near ? `残り${S.left}人` : join(M.name, far(M.at)));
     this.put('gquest', q ? q.text + n(q) : '', q ? join(q.mark !== q.at ? `飛び台で${q.name}へ` : q.name, q.mark && far(q.mark), q.time !== undefined && clock(q.time)) : ''); this.put('gevent', e ? e.text + n(e) : '', e ? join(e.name !== e.text && e.name, far(e.at), clock(e.time)) : '');
     const R = s.rank, k = `${R.n}|${R.have}|${R.need}|${s.here}`; if (this.last.rank !== k) { this.last.rank = k; $('rankn').textContent = `ランク ${R.n}`; $('here').textContent = s.here; $('rankb').style.transform = `scaleX(${R.have / R.need})`; }
-    this.foe(); this.fence();
+    s.narrow = innerWidth < innerHeight; this.pals(); this.foe(); this.fence();
+  }
+  // 仲間の名前、いる向き、距離。画面の外にいても分かるように、いつも左上に出す。変わったときだけ書きかえる
+  pals() {
+    const m = this.me, R = this.rows ||= [...$('mates').children]; this.sim.mates.forEach((a, i) => { const el = R[i], t = a.alive ? Math.round((m.yaw - Math.atan2(m.x - a.x, m.z - a.z)) * 12 / Math.PI) * 15 : 0, d = a.alive ? `${Math.round(dist(a, m))}m` : '復帰中', k = `${a.name}|${t}|${d}`; if (this.last['pal' + i] === k) return; this.last['pal' + i] = k; el.className = a.alive ? '' : 'out'; el.children[0].style.transform = `rotate(${t}deg)`; el.children[1].textContent = a.name; el.children[2].textContent = d; });
   }
   // 近くの拠点の残り人数、隊長や賞金首の体力
   foe() {

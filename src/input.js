@@ -2,6 +2,7 @@
 import { assist } from './assist.js';
 import { WEAPONS } from './config.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), $ = id => document.getElementById(id);
+export const DRAG = { x: 1.8, y: 1.05 }, TILT = 1.4; // 指で1px なぞったときの動き（上下は控えめ。真上や真下まで振れないように）と、見上げ・見下ろしの限界（約80度）
 export class Input {
   constructor(canvas, opt, { onPause, onTab }) {
     Object.assign(this, { canvas, opt, active: false, keys: {}, mouse: {}, dx: 0, dy: 0, lock: false, noLock: false, stick: { f: 0, r: 0 }, t: {}, touch: matchMedia('(pointer:coarse)').matches, slideQ: false, adsT: false, pad: { f: 0, r: 0 }, aid: { id: -1 }, padT: -99, now: 0 }); // padT=最後にゲームパッドを触った時刻
@@ -22,7 +23,7 @@ export class Input {
   reset() { this.keys = {}; this.mouse = {}; this.stick = { f: 0, r: 0 }; this.t = {}; this.dx = this.dy = 0; this.slideQ = this.skillQ = this.nadeQ = false; }
   initTouch(onPause) {
     const root = $('touch'), knob = $('knob'), base = $('stick'); let sid = null, lid = null, sx = 0, sy = 0, lx = 0, ly = 0;
-    const look = e => { this.dx += (e.clientX - lx) * 2.3; this.dy += (e.clientY - ly) * 2.3; lx = e.clientX; ly = e.clientY; };
+    const look = e => { this.dx += (e.clientX - lx) * DRAG.x; this.dy += (e.clientY - ly) * DRAG.y; lx = e.clientX; ly = e.clientY; };
     root.addEventListener('pointerdown', e => { e.preventDefault(); const b = e.target.closest('[data-b]'); if (b) { const k = b.dataset.b; if (k === 'pause' || k === 'map') return onPause(); if (k === 'ads') { this.adsT = !this.adsT; b.classList.toggle('on', this.adsT); } else this.t[k] = true; if (k === 'slide') this.slideQ = true; if (k === 'skill') this.skillQ = true; if (k === 'nade') this.nadeQ = true; if (k === 'fire' || k === 'nade') { lid = e.pointerId; lx = e.clientX; ly = e.clientY; } b.setPointerCapture(e.pointerId); return; }
       if (e.clientX < innerWidth * 0.45 && sid === null) { sid = e.pointerId; sx = e.clientX; sy = e.clientY; base.style.left = sx + 'px'; base.style.top = sy + 'px'; base.classList.add('on'); } else if (lid === null) { lid = e.pointerId; lx = e.clientX; ly = e.clientY; } root.setPointerCapture(e.pointerId); });
     root.addEventListener('pointermove', e => { if (e.pointerId === sid) { const dx = e.clientX - sx, dy = e.clientY - sy, l = Math.hypot(dx, dy), m = Math.min(1, l / 52); this.stick.r = l ? dx / l * m : 0; this.stick.f = l ? -dy / l * m : 0; knob.style.transform = `translate(${this.stick.r * 44}px,${-this.stick.f * 44}px)`; } else if (e.pointerId === lid) look(e); });
@@ -41,7 +42,7 @@ export class Input {
   apply(a, dt, sim) { // 視点と行動を反映する。戻り値は銃の揺れに使う
     this.now += dt; this.gamepad(dt); const k = this.keys, c = a.cmd, P = this.pad, T = this.t, S = this.stick, W = WEAPONS[a.weapon];
     const ar = dt * 900; if (k.ArrowLeft) this.dx -= ar; if (k.ArrowRight) this.dx += ar; if (k.ArrowUp) this.dy -= ar * 0.7; if (k.ArrowDown) this.dy += ar * 0.7;
-    const act = this.dx || this.dy || S.f || S.r || P.f || P.r || T.fire || P.fire, aid = this.soft && sim ? assist(sim, a, this.aid, this.opt.assist, act) : 1, s = 0.0022 * this.opt.sens * (c.ads ? W.aimT ? 1 + (W.adsSens - 1) * a.aim : W.adsSens : 1) * aid, look = { dx: this.dx, dy: this.dy }; a.yaw -= this.dx * s; a.pitch = clamp(a.pitch - this.dy * s * (this.opt.invert ? -1 : 1), -1.5, 1.5); this.dx = this.dy = 0;
+    const act = this.dx || this.dy || S.f || S.r || P.f || P.r || T.fire || P.fire, aid = this.soft && sim ? assist(sim, a, this.aid, this.opt.assist, act) : 1, s = 0.0022 * this.opt.sens * (c.ads ? W.aimT ? 1 + (W.adsSens - 1) * a.aim : W.adsSens : 1) * aid, look = { dx: this.dx, dy: this.dy }; a.yaw -= this.dx * s; a.pitch = clamp(a.pitch - this.dy * s * (this.opt.invert ? -1 : 1), -TILT, TILT); this.dx = this.dy = 0;
     c.f = clamp((k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) + S.f + P.f, -1, 1); c.r = clamp((k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) + S.r + P.r, -1, 1);
     c.fire = !!(this.mouse[0] || k.KeyF || T.fire || P.fire); c.ads = !!(this.mouse[2] || k.KeyV || this.adsT || P.ads) && a.reload <= 0 && !(a.nadeH > 0); c.jump = !!(k.Space || T.jump || P.jump); c.reload = !!(k.KeyR || T.reload || P.reload); c.skill = !!(this.skillQ || k.KeyQ || T.skill || P.skill); this.skillQ = false; c.nade = !!(this.nadeQ || k.KeyG || T.nade || P.nade) && !(a.mech > 0); this.nadeQ = false;
     if (a.mech > 0) { if (this.adsT) { this.adsT = false; document.querySelector('#touch [data-b=ads]').classList.remove('on'); } c.skill ||= c.ads; c.ads = false; } // メックでは「狙う」もパンチになる

@@ -2,6 +2,7 @@
 // どちらも、撃ち方や避け方は試合のCPU（bots.js）と同じ。ここでは「どこへ行くか」と「いつ気づくか」だけを決める。
 import { BotBrain } from './bots.js';
 import { ROAM, SKILL, WEAPONS } from './config.js';
+import { WATER } from './field.js';
 
 const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.PI * 2 : a) - Math.PI; }, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -53,12 +54,17 @@ export class BuddyBrain extends BotBrain {
   zoneMoved() { } coreOn() { }
   goal() {
     const a = this.a, S = this.sim, m = this.lead, L = this.lastSeen; if (!S.real) { const H = S.map.homes; return H[Math.floor(S.rand() * H.length)]; } if (!m.alive || m.hop) return a;
-    if (L && this.lostT < 5 && a.hp > 35 && dist(L, m) < 30) return L; if (dist(a, m) < 4.5 && Math.abs(a.y - m.y) < 2.5) return a;
+    if (L && this.lostT < 5 && a.hp > 35 && dist(L, m) < 30) return L; this.ahd = false; const lead = this.leading, near = Math.abs(a.y - m.y) < 2.5;
+    if (lead && near) { const d = dist(a, m), front = -((a.x - m.x) * Math.sin(m.yaw) + (a.z - m.z) * Math.cos(m.yaw)) / (d || 1); if (d > 2.5 && d < 8 && front > 0.5 && Math.hypot(m.vx, m.vz) < 1) return a; const p = this.ahead(); if (p) { this.ahd = true; return p; } }
+    if (dist(a, m) < 4.5 && near) return a;
     const at = t => ({ x: m.x + Math.sin(t) * 3, y: m.y, z: m.z + Math.cos(t) * 3 }), p = at(m.yaw + (a.id % 2 ? 0.7 : -0.7)); return S.phys.ground(p.x, p.z, m.y) < m.y - 1.2 ? at(m.yaw) : p; // 斜め後ろ。橋の上などで足場がなければ、真後ろ
   }
+  // 静かなときは、姿が見えるように斜め前を歩く。敵の近くや、しゃがんでいる間は、前に出ずに後ろにつく
+  get leading() { const S = this.sim, m = this.lead; return S.real && S.heat <= 0 && !m.low && !m.air && !m.cmd.ads && !m.cmd.fire && !(m.mech > 0) && !S.foes(m, ROAM.join.lead); }
+  ahead() { const m = this.lead, P = this.sim.phys, N = this.sim.nav, k = this.a.id % 2 ? 1 : -1; for (const [t, r] of this.sim.narrow ? [[0.26, 7.5], [-0.26, 7.5], [0.4, 5]] : [[0.48, 6.5], [0.3, 7.5], [-0.48, 6.5], [0.8, 4.5]]) { const x = m.x + m.vx * 0.9 - Math.sin(m.yaw + t * k) * r, z = m.z + m.vz * 0.9 - Math.cos(m.yaw + t * k) * r, y = P.ground(x, z, m.y + 1); if (Math.abs(y - m.y) < 1.3 && y > WATER && !P.blocked(x, z, y) && P.clear({ x: m.x, y: m.y + 1.3, z: m.z }, { x, y: y + 1.2, z }) && N.straight(m, { x, y, z })) return { x, y, z }; } return null; }
   update(dt) {
-    const a = this.a, c = a.cmd, S = this.sim, m = this.lead, d = dist(a, m); a.base = d > 9 && !this.target ? 1.3 : 1.08; if (S.real && !this.target && d > 6 && this.repathT <= 0) this.path = null; super.update(dt); if (!S.real) { c.f *= 0.3; c.r *= 0.3; c.sprint = false; return; }
-    if (!m.alive || a.mech > 0) return; if (!this.target && this.lostT > 3) { const k = clamp((d - 2) / 5, 0.3, 1); c.f *= k; c.r *= k; c.sprint &&= d > 8; if (d < 16 && m.low && !a.air) c.crouch = true; }
+    const a = this.a, c = a.cmd, S = this.sim, m = this.lead, d = dist(a, m); a.base = !this.target && (d > 9 || this.slow) ? 1.3 : 1.08; if (S.real && !this.target) { if (this.ahd) this.repathT = Math.min(this.repathT, 0.35); if ((d > 6 || this.ahd) && this.repathT <= 0) this.path = null; } super.update(dt); if (!S.real) { c.f *= 0.3; c.r *= 0.3; c.sprint = false; return; }
+    this.slow = false; if (!m.alive || a.mech > 0) return; if (!this.target && this.lostT > 3) { const g = this.ahd && this.leading && this.path?.at(-1), e = g ? dist(a, g) : d - 2, k = clamp(e / (g ? 2 : 5), 0.3, 1); this.slow = !!g && e > 2.5; c.f *= k; c.r *= k; c.sprint = g ? e > 2.5 && c.f > 0.5 : c.sprint && d > 8; if (d < 16 && m.low && !a.air) c.crouch = true; }
     // 人と重なりそうなときと、人が歩く先や狙う先に立っているときは、足場のある側へよける
     const rx = Math.cos(m.yaw), rz = -Math.sin(m.yaw), ox = a.x - m.x, oz = a.z - m.z, s = ox * rx + oz * rz, ahead = ox * rz - oz * rx, busy = m.cmd.fire || m.cmd.ads || Math.hypot(m.vx, m.vz) > 1.5;
     if (Math.abs(a.y - m.y) < 1.5 && (d < 2 || busy && ahead > 0 && ahead < 6 && Math.abs(s) < 1.1)) {
@@ -72,6 +78,7 @@ export class BuddyBrain extends BotBrain {
 // 仲間のひとこと。二人で口ぶりを変える
 export const LINES = {
   start: [['よし、行こうか', '準備はできてる'], ['今日はどこから回る？', 'ついて行くよ']], spot: [['前に敵がいる。しゃがんで近づこう', '見つかる前に、場所を見ておこう'], ['敵の拠点だね', '奥に見張りがいる']],
+  scout: [['見回りだ。こっちへ来る', '足音だ。構えておこう'], ['誰か来るよ。敵の見回りだ', '見つかる前に隠れる？']],
   alarm: [['気づかれた！', '来るぞ！'], ['見つかった。隠れて', '援軍に気をつけて']], take: [['取り返した！', 'この拠点はもう安心だ'], ['やったね', 'ここから復帰できるよ']], chest: [['いいもの出た？', '宝箱だ！'], ['ラッキーだね', 'まだ近くにあるかも']],
   down: [['すまん、やられた', '先に行っててくれ'], ['ごめん、倒れた', 'すぐ戻るね']], back: [['待たせた！', '追いついた'], ['おまたせ', '戻ったよ']], gate: [['砦の門が開いたぞ', 'いよいよだな'], ['赤い砦、行ってみよう', '最後の拠点だね']],
   boss: [['でかい！足を止めるな', '足元の爆発に気をつけろ'], ['メックだ…物陰を使って', 'オーバーコアを取れば互角だよ']], clear: [['俺たちの勝ちだ！', '最高だったな'], ['きれいな景色になったね', 'おつかれさま']], raid: [['拠点が襲われてる！', '戻って守ろう'], ['せっかく取り返したのに', '急ごう']],
