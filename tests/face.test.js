@@ -41,7 +41,7 @@ for (const c of Object.keys(CLASSES)) test('顔の面が頭の前にある: ' + 
 for (const id of Object.keys(STAGES)) test('影の表: ' + id, () => {
   const m = buildMap(id), t0 = performance.now(), A = bakeAO(m.solids, m.bounds), ms = performance.now() - t0; assert.ok(ms < 900, ms + 'ms');
   const inside = (x, y, z, r = 0) => m.solids.some(b => !b.air && x > b.x0 - r && x < b.x1 + r && y > b.y0 - r && y < b.y1 + r && z > b.z0 - r && z < b.z1 + r); let open = 0, near = 0, no = 0, nn = 0;
-  for (let x = -m.bounds.x + 3; x < m.bounds.x - 3; x += 1.3) for (let z = -m.bounds.z + 3; z < m.bounds.z - 3; z += 1.3) { if (!inside(x, 1, z, 3)) { open += A.at(x, 0, z, 0, 1, 0); no++; } }
+  for (let x = -m.bounds.x + 3; x < m.bounds.x - 3; x += 0.9) for (let z = -m.bounds.z + 3; z < m.bounds.z - 3; z += 0.9) { if (!inside(x, 1, z, 3)) { open += A.at(x, 0, z, 0, 1, 0); no++; } }
   for (const b of m.solids) if (!b.air && b.k !== 'bound' && b.y0 < 0.1 && b.y1 > 1.2 && b.x1 - b.x0 > 1.5) { const x = (b.x0 + b.x1) / 2, z = b.z1 + 0.06; if (!inside(x, 0.2, z)) { near += A.at(x, 0, z, 0, 1, 0); nn++; } }
   assert.ok(no > 20 && nn > 3, no + ',' + nn); assert.ok(open / no > 0.95, '開けた床 ' + open / no); assert.ok(near / nn < 0.75, '壁ぎわ ' + near / nn);
 });

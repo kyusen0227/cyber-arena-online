@@ -11,7 +11,7 @@ const count = (s, k) => s.log.filter(q => q[0] === k).length;
 // 平らな場所で乗せて、起動が終わった状態にする
 const ride = (o = {}) => { const s = idle(live(o)), a = s.actors[0], e = s.actors.find(q => q.team !== a.team); away(s, a, e); Object.assign(a, { x: 8, y: 0, z: 34, yaw: 0, hp: 60 }); s.board(a); run(s, MECH.boot + 0.05); Object.assign(e, { x: 8, y: 0, z: 24, protect: 0, hp: 100, maxHp: 100 }); s.log.length = 0; return { s, a, e }; };
 
-for (const stage of ['station', 'sea']) test('オーバーコアは40秒で中央に出て、近づいた人が乗る。同時に1機だけ: ' + stage, () => {
+for (const stage of ['station', 'sea', 'shrine']) test('オーバーコアは40秒で中央に出て、近づいた人が乗る。同時に1機だけ: ' + stage, () => {
   const s = idle(live({ stage })), M = s.map.mech, [a, b] = s.actors; away(s); run(s, MECH.first - MECH.warn - 0.1); assert.equal(count(s, 'coreWarn'), 0); run(s, 0.3); assert.equal(count(s, 'coreWarn'), 1); assert.equal(s.core.on, false);
   run(s, MECH.warn); assert.equal(s.core.on, true); assert.equal(count(s, 'core'), 1);
   // 床の上から届く場所があること
@@ -42,10 +42,10 @@ test('大きな体: 弾は体の横幅と高さに当たり、頭への上乗せ
   const d = s.rayActor({ x: a.x, y: 8, z: a.z }, { x: 0, y: -1, z: 0 }, a); assert.ok(Math.abs(8 - d.t - MECH.height) < 0.01);
   const n = s.nav.nodes.filter(q => !q.big), ok = n.find(q => !s.phys.blocked(q.x, q.z, q.y) && s.phys.blocked(q.x, q.z, q.y, MECH.height, MOVE.radius)); assert.ok(ok, '人だけが通れる低い場所がある');
 });
-for (const stage of ['station', 'sea']) test('CPU が乗ったメックは、中央から両チームの側まで歩いて行ける: ' + stage, () => {
+for (const stage of ['station', 'sea', 'shrine']) test('CPU が乗ったメックは、中央から両チームの側まで歩いて行ける: ' + stage, () => {
   const s = live({ stage }), M = s.map.mech; for (const team of [0, 1]) { const p = s.map.spawns[team].map(q => s.nav.path(M, q, true)).filter(Boolean); assert.ok(p.length, '道がない ' + team); for (const q of p) for (const n of q) assert.ok(!s.phys.blocked(n.x, n.z, n.y, MECH.height, MECH.radius)); }
 });
-for (const stage of ['station', 'sea']) test('CPU だけの試合で、メックが取られ、使われ、終わる: ' + stage, () => {
+for (const stage of ['station', 'sea', 'shrine']) test('CPU だけの試合で、メックが取られ、使われ、終わる: ' + stage, () => {
   let boards = 0, shells = 0, ends = 0, stuck = 0, walk = 0, by = [0, 0];
   for (let seed = 1; seed <= 4; seed++) { const s = live({ stage, seed, human: false }); let px = 0, pz = 0, n = 0, still = 0; for (let i = 0; i < 300 * 60 && s.phase === 'live'; i++) { s.step(1 / 60); const r = s.actors[s.core.rider]; if (r && !r.boot) { assert.ok(!s.phys.blocked(r.x, r.z, r.y + 0.01, MECH.height, MECH.radius - 0.02), 'めり込み'); if (++n % 60 === 0) { const d = Math.hypot(r.x - px, r.z - pz); walk += d; still = d < 0.3 ? still + 1 : 0; if (still > 8) stuck++; px = r.x; pz = r.z; } } }
     boards += count(s, 'board'); shells += count(s, 'shell'); ends += count(s, 'mechEnd'); for (const q of s.log) if (q[0] === 'board') by[q[1].a.team]++; }

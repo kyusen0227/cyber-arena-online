@@ -34,5 +34,5 @@ test('エリアの様子と守った秒数が、通信で同じ形のまま届�
 });
 test('部屋のルールは待っている間だけ変えられ、ランダムマッチでは2試合ごとに替わる', () => {
   const h = new HostSession({ code: 'A', name: 'a', mode: 'zone' }); assert.equal(h.info().mode, 'zone'); h.setMode('team'); assert.equal(h.start(() => {}).mode, 'team'); h.setMode('zone'); assert.equal(h.mode, 'team');
-  const q = new HostSession({ code: 'B', random: true, name: 'a' }), list = []; for (let i = 0; i < 8; i++) { const s = q.start(() => {}); list.push(s.mode + s.stage); s.phase = 'end'; } assert.deepEqual(list, ['teamstation', 'teamsea', 'zonestation', 'zonesea', 'teamstation', 'teamsea', 'zonestation', 'zonesea']);
+  const q = new HostSession({ code: 'B', random: true, name: 'a' }), list = []; for (let i = 0; i < 12; i++) { const s = q.start(() => {}); list.push(s.mode + s.stage); s.phase = 'end'; } assert.deepEqual(list.slice(0, 6), ['teamstation', 'teamsea', 'zoneshrine', 'zonestation', 'teamsea', 'teamshrine']); assert.deepEqual([...list].sort(), ['team', 'zone'].flatMap(m => ['sea', 'shrine', 'station'].flatMap(k => [m + k, m + k]))); // 12試合で、どの組み合わせも同じ回数
 });

@@ -39,6 +39,9 @@
 <link rel="modulepreload" href="src/textures.js">
 <link rel="modulepreload" href="src/ao.js">
 <link rel="modulepreload" href="src/stage-sea.js">
+<link rel="modulepreload" href="src/stage-shrine.js">
+<link rel="modulepreload" href="src/shrine-parts.js">
+<link rel="modulepreload" href="src/shrine-tex.js">
 <link rel="modulepreload" href="src/weapon.js">
 <link rel="modulepreload" href="src/gun.js">
 <link rel="modulepreload" href="src/mech.js">
@@ -106,7 +109,7 @@
   <section>
     <label class="field">名前<input id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
     <fieldset><legend>ルール</legend><div class="seg" id="mode"></div></fieldset>
-    <fieldset><legend>ステージ</legend><div class="seg" id="stage"></div></fieldset>
+    <fieldset><legend>ステージ<b id="stagename"></b></legend><div class="seg" id="stage"></div></fieldset>
     <fieldset><legend>相手の強さ</legend><div class="seg" id="diff"></div></fieldset>
     <div class="row"><button id="play" class="primary">出撃する</button><button id="friends">オンライン</button></div>
     <nav><button id="recbtn">戦績</button><button data-open="opts">設定</button><button data-open="how">操作方法</button><a href="classic/">旧版</a></nav>

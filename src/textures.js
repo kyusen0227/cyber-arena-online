@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 
 let seed = 7;
+export const reseed = n => { seed = n; }; // ここから先の乱数を決まった並びにする（誰が見ても同じ景色になる）
 export const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2147483647) * (b - a); };
 
 export function canvas(w, h, draw) {
@@ -50,6 +51,9 @@ function speckle(g, w, h, n, a) {
   for (let i = 0; i < n; i++) { g.fillStyle = rnd() < 0.5 ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a})`; g.fillRect(rnd(0, w), rnd(0, h), rnd(1, 2.5), rnd(1, 2.5)); }
 }
 const set = (col, hgt, rough, k) => ({ map: tex(col, { srgb: true }), normalMap: tex(normalFrom(hgt, K < 1 ? k * 0.7 : k)), roughnessMap: tex(rough) });
+
+// 神社の質感(shrine-tex.js)でも使う筆
+export const brush = { art, set, blotches, speckle, grey, normalFrom, px: n => Math.round(n * K) };
 
 // コンクリートの打ち放しパネル（1枚=4m）
 export const concrete = keep('concrete', () => {

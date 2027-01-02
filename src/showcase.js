@@ -5,7 +5,7 @@ import { buildGun } from './gun.js';
 import { TEAM } from './config.js';
 
 // 立つ場所 [x,y,z]、カメラのある向き(ラジアン)、手前から当てる明かりの強さ
-export const SPOTS = { station: { at: [0, 0, 25], az: 0.12, key: 16 }, sea: { at: [9, 0, 12], az: 0.1, key: 5 } };
+export const SPOTS = { station: { at: [0, 0, 25], az: 0.12, key: 16 }, sea: { at: [9, 0, 12], az: 0.1, key: 5 }, shrine: { at: [0, 0, 16.4], az: 0.1, key: 12 } };
 const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion:reduce)').matches;
 const BODY = { d: 5.2, h: 2.16, w: 1.35, y: 0.98 }, GUN = { d: 3, h: 0.62, w: 1.3, y: 1.2 }, HEAD = { d: 2.6, h: 0.62, w: 0.5, y: 1.56 };
 

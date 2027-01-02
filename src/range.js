@@ -10,16 +10,18 @@ export class RangeSim extends Sim {
     this.actors = [this.me, ...this.actors.slice(3, 3 + RANGE.targets)]; this.actors.forEach((a, i) => { a.id = i; a.brain = null; if (i) { a.cls = ['tank', 'assassin', 'support', 'esper'][i % 4]; a.name = '的'; a.human = false; } });
     for (const a of this.actors) this.spawn(a);
   }
+  // 人が歩いて行ける床。灯籠や屋台の上のような、立てるはずのない所に的を出さない
+  get floors() { if (!this.walk) { const q = [this.nav.nearest(this.map.range)], on = new Set(q); while (q.length) for (const l of q.pop().links) if (!on.has(l.n)) { on.add(l.n); q.push(l.n); } this.walk = [...on]; } return this.walk; }
   get far() { return Math.max(12, Math.min(RANGE.far, WEAPONS[this.me.weapon].pref[1] * 1.3)); } // 的の一番遠い距離。武器の間合いに合わせる
   coreStep() { }
   spawn(a) {
     if (!this.me) return super.spawn(a); // 親の組み立ての途中
-    if (a === this.me) { super.spawn(a); const s = this.map.zones[0], q = this.map.stage === 'sea' ? { x: 0, z: 21.5 } : { x: 8, z: 29 }; Object.assign(a, { ...q, y: 0, yaw: Math.atan2(q.x - s.x, q.z - s.z), protect: 0 }); return; }
+    if (a === this.me) { super.spawn(a); const s = this.map.zones[0], q = this.map.range; Object.assign(a, { ...q, yaw: Math.atan2(q.x - s.x, q.z - s.z), protect: 0 }); return; }
     const at = this.place(a); super.spawn(a); const r = this.rand(), L = this.level; Object.assign(a, { ...at, hp: RANGE.hp, maxHp: RANGE.hp, protect: 0, age: 0, lost: 0, act: r < L.move ? 'side' : r < L.move + L.duck ? 'duck' : 'still', flip: 0, side: this.rand() < 0.5 ? -1 : 1 }); a.yaw = Math.atan2(a.x - this.me.x, a.z - this.me.z); this.emit('spawn', { a });
   }
   // 見える床を探す。遠い床ほど広いので、遠くばかりにならないように間引く。なるべく正面から選び、見つからなければ向きの条件をゆるめる
   place(a) {
-    const m = this.me, N = this.nav.nodes, eye = this.eye(m), far = this.far, near = far * 0.25; let spare = null;
+    const m = this.me, N = this.floors, eye = this.eye(m), far = this.far, near = far * 0.25; let spare = null;
     for (let i = 0; i < 400; i++) {
       const n = N[Math.floor(this.rand() * N.length)], dx = n.x - m.x, dz = n.z - m.z, d = Math.hypot(dx, dz); if (d < near || d > far || this.rand() * d > far * 0.37 || !this.phys.clear(eye, { x: n.x, y: n.y + 1.2, z: n.z }) || this.actors.some(o => o !== a && o !== m && o.alive && Math.hypot(o.x - n.x, o.z - n.z) < 3)) continue;
       spare = { x: n.x, y: n.y, z: n.z }; if (Math.abs(wrap(Math.atan2(-dx, -dz) - m.yaw)) < (i < 250 ? 0.75 : 1.5)) return spare;

@@ -1,12 +1,13 @@
 // 通算の戦績と称号。この端末だけに保存する。計算だけを持ち、画面と保存は呼ぶ側が行う
 import { WEAPONS, CLASSES, RANGE } from './config.js';
+import { STAGES } from './map-data.js';
 const KEY = 'ca-next-rec', int = (v, max = 1e9) => Number.isFinite(v) && v > 0 ? Math.min(max, Math.floor(v)) : 0;
 const SUM = ['matches', 'wins', 'kills', 'deaths', 'shots', 'hits', 'heads', 'cap', 'time', 'online', 'zoneWins', 'rides', 'breaks', 'mechKills', 'skillKills', 'assists'], TOP = ['best', 'most', 'run'];
 // run=いま続いている連勝。most=1試合の最多撃破。best=倒されずに続けた最多撃破
 export const empty = () => ({ v: 1, ...Object.fromEntries([...SUM, ...TOP, 'streakWins'].map(k => [k, 0])), weapon: Object.fromEntries(Object.keys(WEAPONS).map(k => [k, 0])), cls: Object.fromEntries(Object.keys(CLASSES).map(k => [k, 0])), stage: {}, range: {}, got: {}, title: '' });
 // 壊れた保存や古い形でも、読める分だけを使う
 export function cleanRec(o) {
-  const r = empty(); if (!o || typeof o !== 'object') return r; for (const k of [...SUM, ...TOP, 'streakWins']) r[k] = int(o[k]); for (const k in r.weapon) r.weapon[k] = int(o.weapon?.[k]); for (const k in r.cls) r.cls[k] = int(o.cls?.[k]); for (const k of ['station', 'sea']) r.stage[k] = int(o.stage?.[k]);
+  const r = empty(); if (!o || typeof o !== 'object') return r; for (const k of [...SUM, ...TOP, 'streakWins']) r[k] = int(o[k]); for (const k in r.weapon) r.weapon[k] = int(o.weapon?.[k]); for (const k in r.cls) r.cls[k] = int(o.cls?.[k]); for (const k in STAGES) r.stage[k] = int(o.stage?.[k]);
   for (const w in WEAPONS) for (const l in RANGE.levels) { const v = int(o.range?.[`${w}-${l}`]); if (v) r.range[`${w}-${l}`] = v; } for (const k in TITLES) if (o.got?.[k]) r.got[k] = 1; r.title = cleanTitle(o.title) && r.got[o.title] ? o.title : ''; return r;
 }
 const top = r => Math.max(0, ...Object.values(r.range)), N = (n, get, unit = '') => ({ n, get, unit });

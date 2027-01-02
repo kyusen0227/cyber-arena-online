@@ -7,6 +7,8 @@ import { drawRecords } from './rec-ui.js';
 import { buildMap, STAGES, cleanStage, nextStage } from './map-data.js';
 import { World } from './world.js';
 import { SeaWorld } from './stage-sea.js';
+import { ShrineWorld } from './stage-shrine.js';
+import { EDGE } from './suit-mat.js';
 import { ViewModel } from './weapon.js';
 import { Character, loadSuits } from './characters.js';
 import { MechBody, CoreView, mechModel } from './mech.js';
@@ -63,10 +65,18 @@ function quality(first) {
   fx.puffs.thin = q.simple; world.quality(q); world.q = opt.quality; aoDetail(opt.quality !== 'low'); post.quality(q, innerWidth, innerHeight); refresh(); if (first !== true) opt.scale = 1; pace.set(opt.scale); size();
 }
 // 一度作ったステージは残しておき、次からはすぐ切り替える
-const worlds = {};
+const worlds = {}, LOOKS = { sea: SeaWorld, shrine: ShrineWorld }, make = id => worlds[id] ||= Object.assign(new (LOOKS[id] || World)(renderer, scene, buildMap(id)), { id });
+const fit = w => { if (w.q !== opt.quality) { w.quality(QUALITY[opt.quality]); w.q = opt.quality; refresh(); } };
+// 遅い端末では、形作りと材質の準備に数秒かかる。ロビーや結果の画面にいる間に、次に使うステージの分を済ませておく
+let soonT = 0; const resting = () => state === 'menu' || state === 'result', soon = id => { clearTimeout(soonT); if (!worlds[id]) soonT = setTimeout(async () => {
+  if (!resting()) return; const w = make(id), swap = f => { const now = world; now.leave(); w.enter(); fit(w); const r = f(); w.leave(); now.enter(); return r; }; // 明かりの数で材質の中身が変わるので、いったん入れ替える
+  await swap(() => ({ p: post.warm() })).p; if (world === w || worlds[id] !== w || !resting()) return; swap(() => post.render(false, {})); frame(0.001); // 一度描くと、GPU の準備まで済む。すぐ元の絵で上書きするので見えない
+}, 400); };
+// 時間のかかる準備は、準備中だと見せてから始める。材質がそろうまでは、前の絵のまま待つ
+let still = false; async function wait(id, f) { const e = $(id); e.classList.add('wait'); e.ariaBusy = 'true'; await new Promise(ok => requestAnimationFrame(() => setTimeout(ok))); try { f(); still = true; await post.warm(); } finally { still = false; e.classList.remove('wait'); e.ariaBusy = 'false'; } }
 function setStage(id) {
-  if (world?.id === id) return; world?.leave(); const w = world = worlds[id] ||= new (id === 'sea' ? SeaWorld : World)(renderer, scene, buildMap(id)); w.id = id; w.enter(); fx.puffs.U.amb.value.fromArray(w.look.air); vm.lightFrom(w); post.look(w.look); audio.stage(id); weather(); document.body.classList.toggle('bright', id === 'sea');
-  if (w.q !== opt.quality) { w.quality(QUALITY[opt.quality]); w.q = opt.quality; refresh(); } if (w.refl.on) w.refl.size(innerWidth * dpr, innerHeight * dpr);
+  if (world?.id === id) return; world?.leave(); const w = world = make(id); w.enter(); fx.puffs.U.amb.value.fromArray(w.look.air); vm.lightFrom(w); post.look(w.look); EDGE.uEdge.value.fromArray(w.look.edge || [0, 0, 0]); w.say = (k, at) => audio.play(k, at); audio.stage(id, w.look.pond); weather(); document.body.classList.toggle('bright', !!w.look.bright); document.body.classList.toggle('dusk', !!w.look.dusk);
+  fit(w); if (w.refl.on) w.refl.size(innerWidth * dpr, innerHeight * dpr);
 }
 const pace = new Pace();
 function size() { const w = innerWidth, h = innerHeight; dpr = Math.min(devicePixelRatio, QUALITY[opt.quality].dpr) * pace.scale; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(w, h, dpr); if (world.refl.on) world.refl.size(w * dpr, h * dpr); }
@@ -105,7 +115,7 @@ function onEvent(k, e) {
     if (mine) { vm.fire(); vm.muzzleWorld(cam, tv); shake = Math.min(1, shake + 0.16); } else if (chars[e.a.id]) { chars[e.a.id].fire(); chars[e.a.id].muzzleWorld(tv); }
     for (const r of e.rays) fx.tracer(tv, r.to, TEAM[e.a.team].color); fx.flash(tv, mine ? 0.55 : 1); if (Math.random() < 0.35) fx.smoke(tv, { x: e.d.x, y: 0.4, z: e.d.z }, 0.22, 0.14);
     if (inPlay) audio.play('shot', mine ? null : e.o, mine, e.a.weapon); hud.radar.ping(e.a);
-    e.rays.forEach((r, i) => { if (r.n) { fx.impact(r.to, r.n, i < 2, world.kindAt(r.to)); if (inPlay && !i && Math.random() < 0.6) audio.play('impact', r.to, false, world.kindAt(r.to)); } if (r.dome) { fx.domeHit(r.dome); fx.burst(r.to, null, 4, TEAM[r.dome.team].color, 4); if (inPlay && !i) audio.play('block', r.to); } });
+    e.rays.forEach((r, i) => { if (r.n) { const on = world.kindAt(r.to); fx.impact(r.to, r.n, i < 2, on); if (on === 'water' && !i) world.wet(r.to); if (inPlay && !i && Math.random() < 0.6) audio.play('impact', r.to, false, on); } if (r.dome) { fx.domeHit(r.dome); fx.burst(r.to, null, 4, TEAM[r.dome.team].color, 4); if (inPlay && !i) audio.play('block', r.to); } });
     if (me?.alive && !mine && e.a.team !== me.team && inPlay) { // かすめた弾の音
       tw.set(me.x - e.o.x, me.y + 1.5 - e.o.y, me.z - e.o.z); const t = tw.x * e.d.x + tw.y * e.d.y + tw.z * e.d.z; if (t > 2 && !hitMe) { const d = Math.hypot(tw.x - e.d.x * t, tw.y - e.d.y * t, tw.z - e.d.z * t); if (d < 1.6) audio.play('whiz', { x: me.x - tw.x + e.d.x * t, y: me.y + 1.5, z: me.z - tw.z + e.d.z * t }); }
     }
@@ -121,8 +131,8 @@ function onEvent(k, e) {
   else if (mechEvent(k, e, mine, inPlay)) return;
   else if (k === 'zone') { if (!me || !inPlay) return; audio.play('zone'); hud.banner(hud.zoned ? 'エリアが移動' : 'エリア出現', '光る範囲に入って守ろう', 'skill', 1900); hud.zoned = true; }
   else if (k === 'zoneOwn') { if (!me || !inPlay) return; if (e.own === me.team) audio.play('zoneGet'); else if (e.own >= 0) audio.play('zoneLost'); if (e.both) stir += 0.2; }
-  else if (k === 'land') { if (mine) { vm.land = vm.mech.land = Math.min(1, e.v / 9); } if (e.a.mech > 0) { stomp(e.a, 1.4); if (inPlay) audio.play('mland', mine ? null : e.a, mine); return; } if (inPlay) audio.play('land', mine ? null : e.a, mine); }
-  else if (k === 'step' && e.a.mech > 0) { stomp(e.a, mine ? 0.34 : 0.5); if (inPlay) audio.play('mstep', mine ? null : e.a, mine); }
+  else if (k === 'land') { if (mine) { vm.land = vm.mech.land = Math.min(1, e.v / 9); } const on = under(e.a); if (e.a.mech > 0) { stomp(e.a, 1.4); if (inPlay) audio.play('mland', mine ? null : e.a, mine); return; } if (inPlay) audio.play('land', mine ? null : e.a, mine, on); }
+  else if (k === 'step' && e.a.mech > 0) { under(e.a); stomp(e.a, mine ? 0.34 : 0.5); if (inPlay) audio.play('mstep', mine ? null : e.a, mine); }
   else if (k === 'skill') {
     const c = TEAM[e.a.team].color, at = { x: e.a.x, y: e.a.y + 1, z: e.a.z }; if (inPlay) audio.play('sk_' + e.k, mine ? null : e.a, mine);
     if (e.k === 'assassin') { fx.burst(at, null, 26, 0xa070ff, 5, 1.2, 0.5); for (let i = 0; i < 3; i++) fx.smoke(at, { x: Math.random() - 0.5, y: 0.5, z: Math.random() - 0.5 }, 1.4, 0.4, 0x6a4aa0); } else if (e.k === 'tank') { fx.burst({ x: e.a.x, y: e.a.y + 0.1, z: e.a.z }, null, 24, 0xffa040, 7, 1.4, 0.4); fx.smoke({ x: e.a.x, y: e.a.y + 0.3, z: e.a.z }, { x: 0, y: 0.3, z: 0 }, 2, 0.3); }
@@ -136,8 +146,11 @@ function onEvent(k, e) {
   else if (k === 'skillReady') { if (mine && inPlay) audio.play('ready'); }
   else if (k === 'count') { if (!me) return; if (e.n > 0) { hud.banner(String(e.n), RULES[sim.mode].goal, 'count', 1100); audio.play('count'); } else { hud.banner('GO', '', 'count', 800); audio.play('go'); } }
   else if (k === 'end') { if (!me) { setTimeout(() => state === 'menu' && newSim(false), 1500); return; } finish(e.winner); }
-  else if (['step', 'jump', 'slide', 'reload'].includes(k) && inPlay) audio.play(k, mine ? null : e.a, mine, e.a.weapon);
+  else if (k === 'reload') { if (inPlay) audio.play(k, mine ? null : e.a, mine, e.a.weapon); }
+  else if (k === 'step' || k === 'jump' || k === 'slide') { const on = under(e.a); if (inPlay) audio.play(k, mine ? null : e.a, mine, on); }
 }
+// 足もとの様子（木の床、水の中）。水の中なら、波紋としぶきも出す
+function under(a) { const on = world.foot?.(a) || ''; if (on === 'water') { const big = a.mech > 0; world.wet(a, big ? 2 : 1); if (Math.hypot(a.x - cam.position.x, a.z - cam.position.z) < 16) fx.burst({ x: a.x, y: 0.07, z: a.z }, { x: 0, y: 1, z: 0 }, big ? 12 : 5, 0x4a5a66, big ? 4 : 2.4, 0.6, 0.3); } return on; }
 // 近いほど強く揺らす
 const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches; // 「動きを減らす」設定の人には、地響きの揺れを出さない
 const quake = (at, k) => { if (me && state === 'play' && k > 1 && Math.hypot(me.x - at.x, me.z - at.z) < 7) input.buzz(70, 0.8); if (me && !CALM) shake = Math.min(1.8, shake + Math.max(0, k * (1 - Math.hypot(me.x - at.x, me.z - at.z) / 16))); };
@@ -165,7 +178,7 @@ function mechEvent(k, e, mine, inPlay) {
 }
 // 壊れかけの機体から煙を出す
 let fume = 0; function mechFx(dt) {
-  for (const q of timed) if ((q.t -= dt) <= 0) q.f(); timed = timed.filter(q => q.t > 0); wrecks = wrecks.filter(w => w.update(dt) || (w.dispose(), false)); coreView.update(dt, time, sim.core, sim.map.mech, sim.phase === 'live' && !(state === 'menu' && heroAt()), world.id === 'sea', cam); zoneView.update(dt, time, sim, !!me && sim.phase !== 'end' && !heroAt(), world.id === 'sea');
+  for (const q of timed) if ((q.t -= dt) <= 0) q.f(); timed = timed.filter(q => q.t > 0); wrecks = wrecks.filter(w => w.update(dt) || (w.dispose(), false)); coreView.update(dt, time, sim.core, sim.map.mech, sim.phase === 'live' && !(state === 'menu' && heroAt()), !!world.look.bright, cam); zoneView.update(dt, time, sim, !!me && sim.phase !== 'end' && !heroAt(), !!world.look.bright);
   const r = sim.actors[sim.core.rider]; if (!r || !(r.mech > 0) || r === me || r.armor > MECH.armor * 0.45 || (fume -= dt) > 0) return; fume = r.armor < MECH.armor * 0.2 ? 0.07 : 0.16; const s = Math.random() < 0.5 ? 1 : -1; fx.smoke({ x: r.x + Math.cos(r.yaw) * 0.3 * s + Math.sin(r.yaw) * 0.5, y: r.y + 2.4, z: r.z - Math.sin(r.yaw) * 0.3 * s + Math.cos(r.yaw) * 0.5 }, { x: 0, y: 1.6, z: 0 }, 0.7, 0.34, 0x3a3634); if (r.armor < MECH.armor * 0.2) fx.burst({ x: r.x, y: r.y + 1.7, z: r.z }, null, 2, 0xffc060, 5, 1, 0.3);
 }
 function finish(w) {
@@ -187,7 +200,7 @@ function finishRange() {
 let last = 0, fpsA = 0, fpsN = 0;
 function loop(now) {
   requestAnimationFrame(loop); if (opt.quality === 'low' && now - last < 9.6) return; // 120Hz以上の画面では1コマおきに描き、熱で遅くなるのを防ぐ
-  const raw = (now - last) / 1000; last = now; if (document.hidden) return;
+  const raw = (now - last) / 1000; last = now; if (document.hidden || still) return;
   fpsA += raw; fpsN++; if (fpsA > 0.5) { $('fps').textContent = opt.fps ? `${Math.round(fpsN / fpsA)} FPS` : ''; $('ping').textContent = net?.rtt != null && state !== 'menu' ? `${Math.round(net.rtt * 1000)} ms` : ''; const ms = fpsA / fpsN; fpsA = fpsN = 0; // 重いときは解像度を自動で下げる
     if (state === 'play' && pace.tick(ms)) { opt.scale = pace.scale; save(); size(); } }
   frame(Math.min(0.1, Math.max(0.001, raw))); // 大きさを変えると画面が消えるので、描くのは必ずそのあと
@@ -238,14 +251,14 @@ function tags() { // 味方の名前を頭上に出す
   sim.actors.forEach((a, i) => { const el = tagEls[i] ||= $('tags').appendChild(document.createElement('div')); if (a === me || a.team !== me.team) { el.hidden = true; return; } el.className = 't' + a.team; pv.set(a.x, a.y + (a.mech > 0 ? 3.05 : 2.15), a.z).project(cam); const on = a.alive && pv.z < 1 && Math.abs(pv.x) < 1.05 && state === 'play'; el.hidden = !on; if (!on) return; if (el.textContent !== a.name) el.textContent = a.name; el.style.transform = `translate(${((pv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - pv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; }); mark();
 }
 // 場所の方向と距離。画面の外にあるときは端に出す
-function point(el, x0, y0, z0, name) {
+function point(el, x0, y0, z0, name, dy = 0) {
   pv.set(x0, y0, z0).applyMatrix4(cam.matrixWorldInverse); const back = pv.z > -0.1, h = Math.tan(cam.fov * Math.PI / 360), d = Math.max(0.1, Math.abs(pv.z)); let x = pv.x / d / h / cam.aspect, y = pv.y / d / h; if (back) { x = pv.x < 0 ? -9 : 9; y = 0; } const k = Math.max(Math.abs(x) / 0.86, Math.abs(y) / 0.62, 1); x /= k; y /= k;
-  if (el.firstChild.textContent !== name) el.firstChild.textContent = name; el.lastChild.textContent = `${Math.round(Math.hypot(me.x - x0, me.z - z0))}m`; el.classList.toggle('edge', k > 1); el.style.transform = `translate(${((x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-50%)`;
+  if (el.firstChild.textContent !== name) el.firstChild.textContent = name; el.lastChild.textContent = `${Math.round(Math.hypot(me.x - x0, me.z - z0))}m`; el.classList.toggle('edge', k > 1); el.style.transform = `translate(${((x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - y) / 2 * innerHeight + dy).toFixed(1)}px) translate(-50%,-50%)`;
 }
 function mark() {
-  const live = state === 'play' && me.alive && sim.phase === 'live', C = sim.core, M = sim.map.mech, soon = !C.on && C.rider < 0 && C.t <= MECH.warn && sim.time > C.t + MECH.last, on = live && (C.on || soon); $('mark').hidden = !on; if (on) point($('mark'), M.x, M.y + 2.6, M.z, C.on ? 'オーバーコア' : `オーバーコアまで ${Math.ceil(C.t)}秒`);
-  const Z = sim.zone; if (!Z) { $('zmark').hidden = true; return; } const L = sim.map.zones, go = Z.open && Z.t < ZONE.warn, q = L[go ? (Z.i + 1) % L.length : Z.i], near = live && (go || !sim.inZone(me, q)); $('zmark').hidden = !near; if (!near) return; // 移る少し前から、次の場所を教える
-  const w = go || !Z.open ? '' : Z.both ? 'both' : Z.own < 0 ? '' : 't' + Z.own; if (hud.last.zm !== w) { hud.last.zm = w; $('zmark').className = w; } point($('zmark'), q.x, q.y + 2.2, q.z, go || !Z.open ? '次のエリア' : Z.both ? '取り合い中' : Z.own === me.team ? '守る' : Z.own < 0 ? 'エリア' : '奪い返す');
+  const live = state === 'play' && me.alive && sim.phase === 'live', C = sim.core, M = sim.map.mech, soon = !C.on && C.rider < 0 && C.t <= MECH.warn && sim.time > C.t + MECH.last, on = live && (C.on || soon), Z = sim.zone, L = sim.map.zones, go = !!Z && Z.open && Z.t < ZONE.warn, q = Z && L[go ? (Z.i + 1) % L.length : Z.i], near = live && !!Z && (go || !sim.inZone(me, q)), gap = on && near && Math.hypot(q.x - M.x, q.z - M.z) < 2 ? 27 : 0; // 同じ場所を指すときは、上下に分けて重ねない
+  $('mark').hidden = !on; if (on) point($('mark'), M.x, M.y + 2.6, M.z, C.on ? 'オーバーコア' : `オーバーコアまで ${Math.ceil(C.t)}秒`, -gap); $('zmark').hidden = !near; if (!near) return; // エリアは、移る少し前から次の場所を教える
+  const w = go || !Z.open ? '' : Z.both ? 'both' : Z.own < 0 ? '' : 't' + Z.own; if (hud.last.zm !== w) { hud.last.zm = w; $('zmark').className = w; } point($('zmark'), q.x, q.y + 2.2, q.z, go || !Z.open ? '次のエリア' : Z.both ? '取り合い中' : Z.own === me.team ? '守る' : Z.own < 0 ? 'エリア' : '奪い返す', gap);
 }
 
 const rule = () => { $('goal').innerHTML = { zone: '光るエリアを守る。<br>先に100点で勝ち。', range: '一人で撃ち方を練習。<br>60秒で的を倒す。', team: '3対3のチーム戦。<br>先に20撃破で勝ち。' }[opt.mode]; $('play').textContent = opt.mode === 'range' ? '練習する' : '出撃する'; };
@@ -266,7 +279,7 @@ function ui() {
     el.addEventListener('keydown', e => { const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (d) { e.preventDefault(); hero.spin(d * 0.12); } });
   }
   const click = (id, f) => $(id).addEventListener('click', () => { sound(); audio.play('ui'); f(); }); click('play', startMatch); click('again', () => net ? lobby() : startMatch()); click('resume', resume); click('retry', startMatch); click('recbtn', () => { drawRecords($('recbody'), rec, t => { rec.title = t; saveRec(rec); titles(); net?.setKit(kit()); }); $('rec').showModal(); $('rec').scrollTop = 0; }); click('quit', toMenu); click('home', toMenu); for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => $(b.dataset.open).showModal()); for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => b.closest('dialog').close());
-  const seg = (id, map, key, f) => { $(id).innerHTML = Object.entries(map).map(([k, v]) => `<label><input type="radio" name="${id}" value="${k}"${opt[key] === k ? ' checked' : ''}><span>${v.short ? `<i class="long">${v.label}</i><i class="short">${v.short}</i>` : v.label}</span></label>`).join(''); $(id).addEventListener('change', e => { opt[key] = e.target.value; save(); f?.(); }); }; seg('mode', RULES, 'mode', rule); seg('diff', DIFFICULTY, 'difficulty'); seg('stage', STAGES, 'stage', () => { if (state === 'menu') newSim(false); }); seg('qual', QUALITY, 'quality', quality); seg('aid', ASSIST, 'assist');
+  const seg = (id, map, key, f) => { $(id).innerHTML = Object.entries(map).map(([k, v]) => `<label><input type="radio" name="${id}" value="${k}"${opt[key] === k ? ' checked' : ''}><span>${v.short ? `<i class="long">${v.label}</i><i class="short">${v.short}</i>` : v.label}</span></label>`).join(''); $(id).addEventListener('change', e => { opt[key] = e.target.value; save(); f?.(); }); }; seg('mode', RULES, 'mode', rule); seg('diff', DIFFICULTY, 'difficulty'); const named = () => { $('stagename').textContent = STAGES[opt.stage].label; }; named(); seg('stage', Object.fromEntries(Object.entries(STAGES).map(([k, v]) => [k, { label: v.short }])), 'stage', () => { named(); if (worlds[opt.stage]) { if (state === 'menu') newSim(false); } else wait('stage', () => { if (state === 'menu') newSim(false); }); }); seg('qual', QUALITY, 'quality', () => wait('qual', quality)); seg('aid', ASSIST, 'assist');
   const range = (id, key, show, f) => { const i = $(id), o = $(id + 'v'); i.value = opt[key]; o.textContent = show(opt[key]); i.addEventListener('input', () => { opt[key] = +i.value; o.textContent = show(opt[key]); save(); f?.(); }); }; range('sens', 'sens', v => v.toFixed(2)); range('fov', 'fov', v => v + '°'); range('vol', 'vol', v => Math.round(v * 100) + '%', () => { audio.volume = opt.vol; music.set({ all: opt.vol }); }); range('bgm', 'bgm', v => v ? Math.round(v * 100) + '%' : 'なし', () => { if (opt.bgm) opt.bgmOn = opt.bgm; music.set({ vol: opt.bgm }); });
   addEventListener('keydown', e => { if (e.code !== 'KeyM' || e.repeat || e.ctrlKey || e.metaKey || e.target.matches?.('input:not([type=range]):not([type=radio]):not([type=checkbox]),select')) return; opt.bgm = opt.bgm ? 0 : opt.bgmOn || 0.6; $('bgm').value = opt.bgm; $('bgm').dispatchEvent(new Event('input')); hud.note(opt.bgm ? 'BGM を入れた' : 'BGM を切った'); });
   const TOUCH = ['pointerup', 'keydown', 'click'], wake = () => { sound(); if (audio.ctx?.state === 'running') for (const t of TOUCH) removeEventListener(t, wake); }; for (const t of TOUCH) addEventListener(t, wake); // ブラウザは、触るまで音を出させてくれない
@@ -327,13 +340,13 @@ function enterQuick(link, live) {
 }
 function hostStart() { let s = null; s = net.start((k, e) => s && s === sim && onEvent(k, e)); playNet(s, net.members[0].slot); }
 function nextMatch() { // 結果を見せたあと、同じ部屋で次の試合を始める
-  clearInterval(nextT); let n = 12; const show = () => { $('rnext').textContent = n > 0 ? `次の試合まで ${n} 秒` : 'まもなく始まります'; }; show(); nextT = setInterval(() => { n--; show(); if (n <= 0 && net?.host) { clearInterval(nextT); hostStart(); } }, 1000);
+  clearInterval(nextT); setTimeout(() => { if (state === 'result' && net?.random) soon(nextStage(sim.stage)); }, 2500); let n = 12; const show = () => { $('rnext').textContent = n > 0 ? `次の試合まで ${n} 秒` : 'まもなく始まります'; }; show(); nextT = setInterval(() => { n--; show(); if (n <= 0 && net?.host) { clearInterval(nextT); hostStart(); } }, 1000);
 }
 function news(i) { // 出入りを画面の隅に知らせる
   const now = new Map(i.members.map(m => [m.id, m.name])); if (names && state !== 'menu') { for (const [k, n] of now) if (!names.has(k) && k !== net.you) hud.note(`${n} が参加しました`); for (const [k, n] of names) if (!now.has(k)) hud.note(`${n} が抜けました`); } names = now;
 }
 function drawNet() {
-  const i = net?.info(); netTeam = i?.members.find(q => q.id === net.you)?.team ?? 0; refaces(); const D = $('net'); D.classList.toggle('in', !!i && !i.random); if (i) news(i); $('netclose').textContent = net ? '部屋を出る' : '閉じる'; if (!i) return;
+  const i = net?.info(); netTeam = i?.members.find(q => q.id === net.you)?.team ?? 0; refaces(); const D = $('net'); D.classList.toggle('in', !!i && !i.random); if (i) news(i); $('netclose').textContent = net ? '部屋を出る' : '閉じる'; if (!i) return; if (state === 'menu') soon(i.stage);
   $('roomcode').textContent = i.code; const list = [0, 1].map(t => { const d = document.createElement('div'), h = document.createElement('h3'); h.className = 't' + t; h.textContent = TEAM[t].name; d.append(h); const m = i.members.filter(q => q.team === t); for (let n = 0; n < MATCH.perTeam; n++) { const p = document.createElement('p'), q = m[n], b = document.createElement('b'), s = document.createElement('small'); if (q) { b.textContent = q.name + (q.id === net.you ? '（あなた）' : ''); s.textContent = `${CLASSES[q.cls].label} / ${WEAPONS[q.weapon].label}${q.id === 0 ? '・ホスト' : ''}`; if (q.title) { const e = document.createElement('em'); e.textContent = TITLES[q.title].label; b.append(e); } } else { p.className = 'cpu'; b.textContent = 'CPU'; } p.append(b, s); d.append(p); } return d; });
   $('teams').replaceChildren(...list); $('netstage').textContent = STAGES[i.stage].label; $('nextstage').hidden = $('nextmode').hidden = !net.host; $('netmode').textContent = MODES[i.mode].label; $('netdiff').textContent = DIFFICULTY[i.difficulty]?.label || ''; $('netstart').hidden = !net.host; $('netwait').hidden = net.host; $('netwait').textContent = i.playing ? '試合中です。まもなく入ります…' : 'ホストが始めるのを待っています'; $('swap').disabled = i.playing;
 }
@@ -343,6 +356,6 @@ function netUi() {
   $('diff').addEventListener('change', () => net?.host && !net.random && net.setDifficulty(opt.difficulty)); click('invite', async () => { const url = `${location.origin}${location.pathname}?room=${net.info().code}`; try { if (COARSE && navigator.share) await navigator.share({ title: 'CYBER ARENA ONLINE', text: `合言葉 ${net.info().code} で一緒に遊ぼう`, url }); else { await navigator.clipboard.writeText(url); say('招待リンクをコピーしました。友達に送ってください。'); } } catch (e) { if (e.name !== 'AbortError') say(url); } });
   const q = normCode(new URLSearchParams(location.search).get('room')); if (q) { $('code').value = q; say('「入る」を押すと、この合言葉の部屋に入ります。'); setTimeout(() => D.showModal(), 900); }
 }
-if (new URLSearchParams(location.search).has('debug')) window.__ca = { get sim() { return sim; }, get me() { return me; }, get vm() { return vm; }, get chars() { return chars; }, cam: () => cam, world: () => world, renderer: () => renderer, opt, quality, startMatch, setStage: id => { opt.stage = id; newSim(false); }, pause, frame, state: () => state, net: () => net, music, audio, rec };
+if (new URLSearchParams(location.search).has('debug')) window.__ca = { get sim() { return sim; }, get me() { return me; }, get vm() { return vm; }, get chars() { return chars; }, cam: () => cam, world: () => world, renderer: () => renderer, opt, quality, startMatch, setStage: id => { opt.stage = id; newSim(false); }, soon, pause, frame, state: () => state, net: () => net, music, audio, rec };
 
 boot().catch(e => { console.error(e); $('loadtxt').textContent = '起動できませんでした: ' + e.message; $('load').classList.add('err'); });

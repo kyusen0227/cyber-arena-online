@@ -55,6 +55,7 @@ export class Fx {
   smoke(at, v, size, op = 0.3, color = 0xa8a4b4) { this.puffs.add(at, v, { size, op: Math.min(0.8, op * 1.7), color, life: 0.75 }); }
   // kind: 'metal'=火花と赤く焼けた跡  'stone'=粉じんとかけら
   impact(at, n, puff = true, kind = 'stone') {
+    if (kind === 'water') { this.burst(at, n, puff ? 14 : 6, 0x8fa9ba, 5, 0.8, 0.42); for (let i = 0; i < 3; i++) this.puffs.add(at, { x: 0, y: 1.2 + i * 1.5, z: 0 }, { size: 0.13 - i * 0.025, grow: 1.9, life: 0.5, op: 0.6, color: 0xe6eef4, drag: 3.2 }); return; } // 水しぶき
     const metal = kind === 'metal', o = { x: at.x + n.x * 0.05, y: at.y + n.y * 0.05, z: at.z + n.z * 0.05 }; this.burst(at, n, puff ? metal ? 13 : 4 : metal ? 5 : 2, metal ? 0xffc070 : 0xffa040, metal ? 7.5 : 4.5, metal ? 0.6 : 0.7, metal ? 0.42 : 0.25);
     if (puff && !metal) { for (const k of [1, 0.45]) this.puffs.add(o, { x: n.x * 2.4 * k, y: n.y * 2.4 * k + 0.25, z: n.z * 2.4 * k }, { size: 0.16, grow: 3.4, life: 0.75, op: 0.6, color: 0xb9b2a8, drag: 4 }); this.debris(o, n, 4, 0x8d8a88, 2.2, 0.035, Math.max(0, at.y - 3)); }
     else if (puff) this.puffs.add(o, { x: n.x * 0.5, y: n.y * 0.5 + 0.4, z: n.z * 0.5 }, { size: 0.12, grow: 2.6, life: 0.5, op: 0.3, color: 0x8f8f98 });

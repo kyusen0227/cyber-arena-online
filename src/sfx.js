@@ -46,6 +46,10 @@ const MAKE = {
   mland: [1.1, 2, 1, k => { const d = k.drive(4, k.gain(0.85)); k.osc('sine', 120, k.env(d, 0.002, 0.7, 1.3), { to2: 27, dt: 0.2 }); k.ns(k.sweep(k.fil('lowpass', 1, k.env(d, 0.001, 0.4, 1.1)), 2600, 110, 0.4)); ring(k, k.o, 340, 0.5, 0.3, 0.01, [1, 1.6, 2.2, 3.3]); for (let i = 0; i < 6; i++) { const t = 0.12 + i * 0.07; k.ns(k.fil('bandpass', 1400 + i * 611 % 1900, k.env(k.pan((i * 5 % 7) / 3 - 1), 0.0005, 0.03, 0.14, t), 1.6), t); } }],
   // 足音は、かかとと砂の音を重ねる
   step: [0.2, 1, 5, (k, r) => { k.osc('sine', 150 * r, k.env(k.o, 0.002, 0.06, 0.4), { to2: 62, dt: 0.04 }); k.ns(k.sweep(k.fil('bandpass', 1, k.env(k.o, 0.001, 0.06, 1.5), 0.7), 1300 * r, 500, 0.05)); k.ns(k.fil('bandpass', 3100 * r, k.env(k.o, 0.012, 0.07, 0.6, 0.02), 0.9), 0.02); }],
+  // 木の床は、床下に響く音。水の中は、水をはねる音
+  wstep: [0.26, 1, 4, (k, r) => { k.osc('sine', 128 * r, k.env(k.o, 0.002, 0.12, 0.9), { to2: 86, dt: 0.06 }); k.osc('triangle', 330 * r, k.env(k.o, 0.001, 0.05, 0.4), { to2: 250, dt: 0.04 }); k.ns(k.fil('bandpass', 900 * r, k.env(k.o, 0.001, 0.045, 1.1), 1.2)); k.ns(k.fil('bandpass', 2600 * r, k.env(k.o, 0.008, 0.05, 0.3, 0.02), 1), 0.02); }],
+  splash: [0.42, 1, 4, (k, r) => { k.ns(k.sweep(k.fil('bandpass', 1, k.env(k.o, 0.004, 0.17, 1.2), 0.8), 700 * r, 2600, 0.12)); k.ns(k.fil('lowpass', 520, k.env(k.o, 0.002, 0.08, 1))); for (let i = 0; i < 4; i++) { const t = 0.05 + i * 0.055 * r, f = (620 + i * 431 % 700) * r; k.osc('sine', f, k.env(k.o, 0.002, 0.045, 0.34 / (1 + i * 0.4), t), { t, to2: f * 1.7, dt: 0.04 }); } }],
+  kon: [0.5, 1, 1, k => { k.osc('sine', 655, k.env(k.o, 0.0006, 0.17, 1), { to2: 610, dt: 0.1 }); k.osc('sine', 1490, k.env(k.o, 0.0005, 0.06, 0.5)); k.osc('triangle', 318, k.env(k.o, 0.001, 0.1, 0.5)); k.ns(k.fil('bandpass', 1900, k.env(k.o, 0.0004, 0.014, 0.9), 1)); }],
   land: [0.34, 1, 2, (k, r) => { const d = k.drive(2); k.osc('sine', 140 * r, k.env(d, 0.001, 0.14, 1), { to2: 46, dt: 0.07 }); k.ns(k.sweep(k.fil('lowpass', 1, k.env(d, 0.001, 0.1, 0.9)), 2200 * r, 280, 0.09)); clack(k, 0.03, 2400 * r, 0.25, 0.05); }],
 };
 export const IDS = Object.keys(MAKE), lengthOf = id => MAKE[id][0];

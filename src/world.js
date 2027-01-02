@@ -9,11 +9,14 @@ const { rnd, SIGNS } = T;
 export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
+const ONE = [1, 1, 1];
 // 同じ材質の形をまとめて1回で描くための入れ物
 export class Bag {
   constructor() { this.m = new Map(); }
   // scale を渡すと、世界座標からUVを作る（どの大きさの箱でも模様の密度がそろう）
-  add(name, geo, x = 0, y = 0, z = 0, { ry = 0, rx = 0, rz = 0, uv = 0, color, edge = 0 } = {}) {
+  // tint を渡すと、場所と向きから頂点の色を決める(苔、木の陰など)。[r,g,b] を返す
+  // along='x' などを渡すと、模様の縦をその向きにそろえる（梁の木目）
+  add(name, geo, x = 0, y = 0, z = 0, { ry = 0, rx = 0, rz = 0, uv = 0, color, edge = 0, tint, along } = {}) {
     let g = geo.index ? geo.toNonIndexed() : geo.clone(); const N = edge && g.attributes.normal.array.slice(); // edge = 面取りした角を明るくして、使い込んだ縁に見せる
     g.applyMatrix4(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(1, 1, 1)));
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
@@ -24,11 +27,12 @@ export class Bag {
         const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
         a[i * 2] = (ay > ax && ay > az ? p.getX(i) : ax > az ? p.getZ(i) : p.getX(i)) / uv;
         a[i * 2 + 1] = (ay > ax && ay > az ? p.getZ(i) : p.getY(i)) / uv;
+        if (along === 'x' && ax <= Math.max(ay, az) || along === 'z' && az <= Math.max(ax, ay)) { a[i * 2] = (ay > ax && ay > az ? (along === 'x' ? p.getZ(i) : p.getX(i)) : p.getY(i)) / uv; a[i * 2 + 1] = (along === 'x' ? p.getX(i) : p.getZ(i)) / uv; }
       }
       g.setAttribute('uv', new THREE.BufferAttribute(a, 2));
     }
     const c = new THREE.Color(color ?? 0xffffff), ca = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) { const a = N ? Math.abs(N[i * 3]) : 0, k = a > 0.15 && a < 0.97 ? 1 + edge : 1; ca[i * 3] = c.r * k; ca[i * 3 + 1] = c.g * k; ca[i * 3 + 2] = c.b * k; }
+    for (let i = 0; i < p.count; i++) { const a = N ? Math.abs(N[i * 3]) : 0, k = a > 0.15 && a < 0.97 ? 1 + edge : 1; const q = tint ? tint(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i)) : ONE; ca[i * 3] = c.r * k * q[0]; ca[i * 3 + 1] = c.g * k * q[1]; ca[i * 3 + 2] = c.b * k * q[2]; }
     g.setAttribute('color', new THREE.BufferAttribute(ca, 3));
     if (!this.m.has(name)) this.m.set(name, []);
     this.m.get(name).push(g);
@@ -109,16 +113,17 @@ function floorMaterial(refl, lite) {
   return m;
 }
 
-// y=0 の鏡像を描く
-class Reflection {
-  constructor() {
+// 高さ y の水平面に映る鏡像を描く
+export class Reflection {
+  constructor(y = 0) {
+    this.y = y * 2;
     this.target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
     this.matrix = new THREE.Matrix4(); this.cam = new THREE.PerspectiveCamera(); this.on = false;
   }
   size(w, h) { this.target.setSize(Math.max(4, w >> 1), Math.max(4, h >> 1)); }
   render(r, scene, cam, hide) {
     const c = this.cam, p = cam.getWorldPosition(V()), f = cam.getWorldDirection(V()), u = V(0, 1, 0).applyQuaternion(cam.quaternion);
-    c.position.set(p.x, -p.y, p.z); c.up.set(u.x, -u.y, u.z); c.lookAt(p.x + f.x, -p.y - f.y, p.z + f.z);
+    c.position.set(p.x, this.y - p.y, p.z); c.up.set(u.x, -u.y, u.z); c.lookAt(p.x + f.x, this.y - p.y - f.y, p.z + f.z);
     c.projectionMatrix.copy(cam.projectionMatrix); c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert();
     this.matrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
     const vis = hide.map(o => o.visible), au = r.shadowMap.autoUpdate; hide.forEach(o => o.visible = false); r.shadowMap.autoUpdate = false;
@@ -127,13 +132,13 @@ class Reflection {
   }
 }
 
-const SURFACE = ['concrete', 'panel', 'corr', 'floor', 'f0', 'f1', 'f2'], METAL = new Set(['core', 'rail', 'crate', 'crateS', 'car', 'vending', 'container', 'containerZ', 'tower', 'cover', 'hwall', 'sill', 'roof', 'lowwall', 'desk', 'ac', 'bridge', 'tank', 'solar', 'boat', 'pad']);
+const SURFACE = ['concrete', 'panel', 'corr', 'floor', 'f0', 'f1', 'f2', 'stone', 'ishi', 'wood', 'gravel'], METAL = new Set(['core', 'rail', 'crate', 'crateS', 'car', 'vending', 'container', 'containerZ', 'tower', 'cover', 'hwall', 'sill', 'roof', 'lowwall', 'desk', 'ac', 'bridge', 'tank', 'solar', 'boat', 'pad']);
 // 軽い画質で、計算の軽い材質に替えるもの。つやの強い金属や塗装は元のまま
-const MATTE = ['concrete', 'panel', 'corr', 'dark', 'plant', 'cloth', 'f0', 'f1', 'f2'], bumpOf = k => k === 'corr' || k === 'panel' ? 0.2 : 1;
+const MATTE = ['concrete', 'panel', 'corr', 'dark', 'plant', 'cloth', 'f0', 'f1', 'f2', 'stone', 'ishi', 'wood', 'gravel', 'tile', 'lac', 'leaf'], bumpOf = k => k === 'corr' || k === 'panel' ? 0.2 : k === 'wood' ? 0.5 : 1;
 function matte(k, m) {
-  const l = new THREE.MeshLambertMaterial({ color: m.color.clone().multiplyScalar(1 - m.metalness * 0.3), map: m.map, normalMap: k === 'corr' ? m.normalMap : null, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity, vertexColors: true, side: m.side });
-  l.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=irradiance*.028;'); }; // 省いたつやの分を、まわりの明るさから少し足す
-  return withAO(l, SURFACE.includes(k), bumpOf(k));
+  const l = new THREE.MeshLambertMaterial({ color: m.color.clone().multiplyScalar(1 - m.metalness * 0.3), map: m.map, normalMap: k === 'corr' || k === 'tile' ? m.normalMap : null, alphaTest: m.alphaTest, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity, vertexColors: true, side: m.side });
+  l.onBeforeCompile = s => { m.userData.hook?.(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=irradiance*.028;'); }; // 省いたつやの分を、まわりの明るさから少し足す
+  withAO(l, SURFACE.includes(k), bumpOf(k)); const hook = m.userData.hook, key = l.customProgramCacheKey; if (hook) l.customProgramCacheKey = () => key() + hook.toString(); return l;
 }
 export class World {
   // look = 画面の仕上げ（露出、光のにじみ、にじみ始める明るさ、手元の銃に当てる光）
@@ -146,10 +151,10 @@ export class World {
   // 弾の当たった所の材質。火花か粉じんかを決める
   kindAt(p) { const b = this.list.find(b => !b.air && p.x > b.x0 - 0.04 && p.x < b.x1 + 0.04 && p.y > b.y0 - 0.04 && p.y < b.y1 + 0.04 && p.z > b.z0 - 0.04 && p.z < b.z1 + 0.04); return b && METAL.has(b.k) || !b && this.look.steel ? 'metal' : 'stone'; }
   leave() { this.scene.remove(this.group); }
-  drop() { this.leave(); const mats = new Set([...Object.values(this.mats), ...Object.values(this.low || {})]); this.group.traverse(o => { o.geometry?.dispose(); if (o.material) mats.add(o.material); }); for (const m of mats) { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.userData.U?.tPud?.value.dispose(); m.dispose(); } this.ao.t.dispose(); this.envRT.dispose(); this.sun.dispose(); this.refl.target?.dispose(); }
+  drop() { this.leave(); const mats = new Set([...Object.values(this.mats), ...Object.values(this.low || {})]); this.group.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material) mats.add(o.material); }); for (const m of mats) { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.userData.U?.tPud?.value.dispose(); m.dispose(); } this.ao.t.dispose(); this.envRT.dispose(); this.sun.dispose(); this.refl.target?.dispose(); }
   // 軽い画質の間だけ、材質を軽いものに替える
   simple(on) {
-    if (!!this.lite === on) return; this.lite = on; const M = this.mats, L = this.low ||= Object.fromEntries(MATTE.filter(k => M[k]).map(k => [k, matte(k, M[k])])), swap = new Map(); if (on && M.floor.userData.U && !L.floor) L.floor = this.liteFloor();
+    if (!!this.lite === on) return; this.lite = on; const M = this.mats, L = this.low ||= Object.fromEntries(MATTE.filter(k => M[k]).map(k => [k, matte(k, M[k])])), swap = new Map(); if (on && M.floor?.userData.U && !L.floor) L.floor = this.liteFloor();
     for (const k in L) swap.set(on ? M[k] : L[k], on ? L[k] : M[k]); this.group.traverse(o => { if (o.isMesh && swap.has(o.material)) o.material = swap.get(o.material); });
   }
   liteFloor() { const m = this.mats.floor, w = this.bounds.x * 2 + 8, d = this.bounds.z * 2 + 8; return withAO(floorMaterial(this.refl, { map: m.map, roughnessMap: m.roughnessMap, userData: m.userData, w, d }), true, 1); }

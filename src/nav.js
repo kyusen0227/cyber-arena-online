@@ -13,7 +13,7 @@ export class Nav {
       for (let j = -bounds.z; j < bounds.z; j++) {
         const x = i + 0.5, z = j + 0.5, hs = new Set([0]);
         for (const b of phys.near(x, z))
-          if (b.k !== 'bound' && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) hs.add(+b.y1.toFixed(3));
+          if (b.k !== 'bound' && b.k !== 'eave' && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) hs.add(+b.y1.toFixed(3));
         for (const y of hs) {
           if (phys.blocked(x, z, y) || Math.abs(phys.ground(x, z, y) - y) > MOVE.step) continue;
           const n = { id: this.nodes.length, i, j, x, y, z, big: !phys.blocked(x, z, y, MECH.height, MECH.radius), links: [], // big=メックでも通れる

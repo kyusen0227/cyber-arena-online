@@ -5,10 +5,12 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const LV = {
   rifle: [0.5, 0.7, 0.16, 0.4, 80], scatter: [0.66, 0.85, 0.2, 0.45, 85], smg: [0.46, 0.62, 0.13, 0.36, 75], burst: [0.52, 0.7, 0.16, 0.42, 85], rl_rifle: [0.3, 0.3, 0.04, 0.1, 22], rl_scatter: [0.5, 0.4, 0.04, 0.1, 22], rl_smg: [0.3, 0.3, 0.04, 0.1, 22], rl_burst: [0.3, 0.3, 0.04, 0.1, 22],
   pump: [0.26, 0.26, 0.05, 0.1, 24], dry: [0.3, 0.3, 0, 0, 20], hit: [0.62, 0.62, 0, 0, 0], head: [0.6, 0.6, 0.04, 0, 0], kill: [0.44, 0.44, 0.12, 0, 0], assist: [0.36, 0.36, 0.1, 0, 0], hurt: [0.6, 0.6, 0, 0, 0], die: [0.5, 0.5, 0.3, 0, 0], whiz: [0.4, 0.4, 0, 0.1, 0], stone: [0.5, 0.5, 0, 0.15, 34], metal: [0.42, 0.42, 0, 0.2, 38],
-  boom: [0.66, 0.85, 0.35, 0.5, 100], cannon: [0.66, 0.9, 0.3, 0.45, 100], punch: [0.75, 0.9, 0.2, 0.35, 75], mstep: [0.3, 0.6, 0.1, 0.25, 55], mland: [0.7, 0.85, 0.3, 0.4, 90], step: [0.12, 0.7, 0, 0.12, 30], land: [0.3, 0.42, 0, 0.12, 26],
+  boom: [0.66, 0.85, 0.35, 0.5, 100], cannon: [0.66, 0.9, 0.3, 0.45, 100], punch: [0.75, 0.9, 0.2, 0.35, 75], mstep: [0.3, 0.6, 0.1, 0.25, 55], mland: [0.7, 0.85, 0.3, 0.4, 90], step: [0.12, 0.7, 0, 0.12, 30], wstep: [0.095, 0.56, 0, 0.12, 30], splash: [0.085, 0.5, 0.02, 0.14, 30], kon: [0.4, 0.4, 0, 0.45, 34], land: [0.3, 0.42, 0, 0.12, 26],
 };
+// ステージごとの環境音の大きさ。街は低いうなり、海は波と風、神社は葉ずれ。verb=残響の量で、開けた場所ほど少ない
+const AIR = { station: { city: 0.05, verb: 0.5 }, sea: { sea: 0.11, verb: 0.14 }, shrine: { wood: 0.05, verb: 0.26 } }, FOOT = { wood: 'wstep', water: 'splash' }, rnd = (a, b) => a + Math.random() * (b - a);
 export class Audio3 {
-  constructor() { this.vol = 0.7; this.raining = false; this.place = 'station'; this.ctx = null; this.n = 0; }
+  constructor() { this.vol = 0.7; this.raining = false; this.place = 'station'; this.bed = {}; this.ctx = null; this.n = 0; }
   start() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.ctx = new C();
@@ -21,18 +23,46 @@ export class Audio3 {
   }
   set volume(v) { this.vol = v; if (this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
   set rain(on) { this.raining = on; if (this.rainGain) this.rainGain.setTargetAtTime(on ? 0.35 : 0, this.ctx.currentTime, 0.3); }
-  // ステージごとの環境音。街は低いうなり、海は波と風。開けた海では残響を減らす
-  stage(id) { this.place = id; if (!this.ctx) return; const t = this.ctx.currentTime, sea = id === 'sea'; this.cityG.setTargetAtTime(sea ? 0 : 0.05, t, 0.4); this.seaG.setTargetAtTime(sea ? 0.11 : 0, t, 0.4); this.vg.setTargetAtTime(sea ? 0.14 : 0.5, t, 0.2); }
-  waves() {
-    const c = this.ctx, g = c.createGain(); g.gain.value = 0; g.connect(this.master); this.seaG = g.gain;
-    for (const [type, f, v, hz] of [['lowpass', 420, 1, 0.13], ['bandpass', 1100, 0.5, 0.087], ['highpass', 3800, 0.1, 0.13]]) { const n = c.createBufferSource(), l = c.createBiquadFilter(), q = c.createGain(), o = c.createOscillator(), k = c.createGain(); n.buffer = this.noise; n.loop = true; l.type = type; l.frequency.value = f; q.gain.value = v; o.frequency.value = hz; k.gain.value = v * 0.7; o.connect(k); k.connect(q.gain); n.connect(l); l.connect(q); q.connect(g); n.start(); o.start(); }
+  // ステージが替わったとき。pond=池の大きさの半分。池があれば、水音と夕方の音も鳴らす
+  stage(id, pond) {
+    this.place = id; this.pond = pond; this.cue = null; if (!this.ctx) return; const t = this.ctx.currentTime, A = AIR[id]; if (pond) this.woods();
+    for (const k in this.bed) this.bed[k].setTargetAtTime(A[k] || 0, t, 0.4); this.vg.setTargetAtTime(A.verb, t, 0.2); if (!pond) this.brook?.g.setTargetAtTime(0, t, 0.2);
+  }
+  // ざらざらした音をゆっくり揺らして、波や風にする。[種類, 高さ, 大きさ, 揺れの速さ]
+  air(id, list) {
+    const c = this.ctx, g = c.createGain(); g.gain.value = 0; g.connect(this.master); this.bed[id] = g.gain;
+    for (const [type, f, v, hz] of list) { const n = c.createBufferSource(), l = c.createBiquadFilter(), q = c.createGain(), o = c.createOscillator(), k = c.createGain(); n.buffer = this.noise; n.loop = true; l.type = type; l.frequency.value = f; q.gain.value = v; o.frequency.value = hz; k.gain.value = v * 0.7; o.connect(k); k.connect(q.gain); n.connect(l); l.connect(q); q.connect(g); n.start(); o.start(); }
+  }
+  // 葉ずれとせせらぎ。せせらぎは、小さな泡の音を重ねた、つなぎ目のない4秒
+  woods() {
+    if (this.bed.wood) return; this.air('wood', [['bandpass', 480, 0.7, 0.07], ['bandpass', 2600, 0.3, 0.11], ['highpass', 5200, 0.1, 0.17]]);
+    const c = this.ctx, R = c.sampleRate, n = R * 4, b = c.createBuffer(1, n, R), d = b.getChannelData(0), s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner?.();
+    for (let i = 0; i < 150; i++) { const at = Math.floor(rnd(0, n)), f = 420 * 2 ** rnd(0, 2.3), L = R * (0.006 + 7 / f), v = 0.08 + Math.random() ** 2 * 0.5; for (let k = 0, q = 0; k < L * 4; k++) { q += f * (1 + k / L * 0.1) / R * 6.2832; d[(at + k) % n] += Math.sin(q) * Math.exp(-k / L) * Math.min(1, k / 30) * v; } }
+    s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g); if (p) g.connect(p); (p || g).connect(this.master); s.start(); this.brook = { g: g.gain, p: p?.pan };
+  }
+  // 池に近いほど水音が大きい。ヒグラシと遠くの鐘は、ときどき聞こえる
+  dusk(t) {
+    const C = this.cue ||= { at: 0, cicada: t + 2.5, bell: t + 9 }; if (t < C.at) return; C.at = t + 0.2;
+    const q = this.lp, [w, h] = this.pond, dx = clamp(q.x, -w, w) - q.x, dz = clamp(q.z, -h, h) - q.z, d = Math.hypot(dx, dz, q.y - 1.6); this.brook.g.setTargetAtTime(0.055 / (1 + (d / 5) ** 2), t, 0.2); this.brook.p?.setTargetAtTime(d > 0.5 ? clamp((Math.cos(this.ly) * dx - Math.sin(this.ly) * dz) / d, -1, 1) * 0.7 : 0, t, 0.2);
+    if (t > C.cicada) { C.cicada = t + rnd(6, 15); this.cicada(); } if (t > C.bell) { C.bell = t + rnd(75, 120); this.bell(); }
+  }
+  // ヒグラシ。高い音を細かく切り、だんだん遅く、低くする
+  cicada() {
+    const o = this.out({ x: rnd(27, 50), y: 9, z: rnd(-36, 36) }, 0.17, 0.5, 120); if (!o) return; const c = this.ctx, g = c.createGain(), f = rnd(3900, 4700), n = Math.round(rnd(26, 40)), t0 = c.currentTime + 0.05; g.gain.value = 0; g.connect(o); let t = t0;
+    for (let i = 0; i < n; i++) { const q = i / n, s = 0.082 + q * 0.05, v = Math.min(1, (i + 1) / 5) * (1 - q) ** 0.6; g.gain.setTargetAtTime(v, t, 0.008); g.gain.setTargetAtTime(v * 0.12, t + s * 0.45, 0.014); t += s; } g.gain.setTargetAtTime(0, t, 0.03);
+    for (const [r, v] of [[1, 0.7], [1.012, 0.25], [0.5, 0.06], [2, 0.12]]) { const s = c.createOscillator(), k = c.createGain(); s.frequency.setValueAtTime(f * r * 1.02, t0); s.frequency.linearRampToValueAtTime(f * r * 0.93, t); k.gain.value = v; s.connect(k); k.connect(g); s.start(t0); s.stop(t + 0.2); }
+  }
+  // 遠くの鐘。わずかにずれた2つの音を重ねて、うなりを出す
+  bell() {
+    const o = this.out({ x: 60, y: 20, z: -14 }, 0.25, 0.7, 320), c = this.ctx, t = c.currentTime + 0.02; if (!o) return;
+    for (const [f, v, d] of [[110, 1, 7], [110.9, 0.7, 7], [220.6, 0.5, 4.5], [262, 0.34, 3.4], [330, 0.2, 2.2], [523, 0.12, 1.2], [742, 0.06, 0.6]]) { const s = c.createOscillator(), g = c.createGain(); s.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * 0.4, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0004, t + d); s.connect(g); g.connect(o); s.start(t); s.stop(t + d + 0.05); }
   }
   ambient() {
-    this.waves(); const c = this.ctx, g = c.createGain(); g.gain.value = 0; g.connect(this.master); this.cityG = g.gain; this.stage(this.place);
+    this.air('sea', [['lowpass', 420, 1, 0.13], ['bandpass', 1100, 0.5, 0.087], ['highpass', 3800, 0.1, 0.13]]); const c = this.ctx, g = c.createGain(); g.gain.value = 0; g.connect(this.master); this.bed.city = g.gain; this.stage(this.place, this.pond);
     const src = (type, f, v) => { const n = c.createBufferSource(); n.buffer = this.noise; n.loop = true; const l = c.createBiquadFilter(); l.type = type; l.frequency.value = f; const q = c.createGain(); q.gain.value = v; n.connect(l); l.connect(q); q.connect(g); n.start(); return q; }; this.rainGain = src('highpass', 5200, this.raining ? 0.35 : 0).gain; src('lowpass', 170, 2.4);
     for (const [f, v] of [[41.2, 0.35], [82.4, 0.2], [123.5, 0.1]]) { const o = c.createOscillator(), q = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sawtooth'; o.frequency.value = f; const lp = c.createBiquadFilter(); lp.frequency.value = 260; l.frequency.value = 0.05 + Math.random() * 0.06; lg.gain.value = v * 0.5; q.gain.value = v; l.connect(lg); lg.connect(q.gain); o.connect(lp); lp.connect(q); q.connect(g); o.start(); l.start(); }
   }
-  listener(cam, yaw) { this.lp = cam.position; this.ly = yaw; }
+  listener(cam, yaw) { this.lp = cam.position; this.ly = yaw; if (this.pond && this.ctx?.state === 'running') this.dusk(this.ctx.currentTime); }
   out(at, vol, wet, far = 45) { // 位置から左右と距離を付ける
     const c = this.ctx, g = c.createGain(); let v = vol, pan = 0, dull = 18000; if (at && this.lp) { const dx = at.x - this.lp.x, dz = at.z - this.lp.z, d = Math.hypot(dx, dz, (at.y ?? 0) - this.lp.y); v *= 1 / (1 + (d / (far * 0.22)) ** 1.5); if (d > 0.5) pan = clamp((Math.cos(this.ly) * dx - Math.sin(this.ly) * dz) / d, -1, 1) * 0.8; dull = clamp(16000 / (1 + d * 0.11), 900, 16000); }
     if (v < 0.004) return null; g.gain.value = v; const l = c.createBiquadFilter(); l.frequency.value = dull; const p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (p.pan) p.pan.value = pan; g.connect(l); l.connect(p); p.connect(this.master); if (wet) { const w = c.createGain(); w.gain.value = wet; p.connect(w); w.connect(this.verb); } return g;
@@ -50,10 +80,11 @@ export class Audio3 {
     const S = (id, o) => this.smp(id, at, me, o);
     switch (k) {
       case 'shot': if (!S(me ? v : v + 'F')) return false; if (v === 'scatter' && me) S('pump', { delay: 0.3 }); return true;
-      case 'reload': return S('rl_' + v); case 'impact': return S(v === 'metal' ? 'metal' : 'stone');
+      case 'reload': return S('rl_' + v); case 'impact': return S(v === 'metal' ? 'metal' : v === 'water' ? 'splash' : 'stone');
+      case 'step': return S(FOOT[v] || k); case 'land': if (FOOT[v]) S(FOOT[v], { vol: 1.6 }); return S(k); case 'jump': if (v === 'water') S('splash'); return false; // 床に合わせた足音
       case 'hit': case 'head': return S(k, { delay: 0.028 }); // 銃声の頭と重ならないよう、少しだけ遅らせる
       case 'kill': case 'assist': return S(k, { delay: 0.04 });
-      case 'hurt': case 'die': case 'whiz': case 'boom': case 'cannon': case 'punch': case 'mstep': case 'mland': case 'step': case 'land': case 'dry': return S(k);
+      case 'hurt': case 'die': case 'whiz': case 'boom': case 'cannon': case 'punch': case 'mstep': case 'mland': case 'dry': case 'kon': return S(k);
     } return false;
   }
   play(k, at, me, v) {
