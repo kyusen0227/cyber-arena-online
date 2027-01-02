@@ -6,7 +6,7 @@ const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.
 export class RangeSim extends Sim {
   constructor(o) {
     super({ ...o, mode: 'team', human: true, emit: () => {} }); this.emit = o.emit || (() => {});
-    Object.assign(this, { mode: 'range', target: Infinity, time: RANGE.time, level: RANGE.levels[o.difficulty] || RANGE.levels.normal, me: this.actors[0] }); this.core.t = Infinity;
+    Object.assign(this, { mode: 'range', target: Infinity, time: RANGE.time, level: RANGE.levels[o.difficulty] || RANGE.levels.normal, me: this.actors[0] }); this.core.t = Infinity; this.nadeCd = RANGE.nade;
     this.actors = [this.me, ...this.actors.slice(3, 3 + RANGE.targets)]; this.actors.forEach((a, i) => { a.id = i; a.brain = null; if (i) { a.cls = ['tank', 'assassin', 'support', 'esper'][i % 4]; a.name = '的'; a.human = false; } });
     for (const a of this.actors) this.spawn(a);
   }

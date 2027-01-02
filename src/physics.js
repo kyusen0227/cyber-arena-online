@@ -38,9 +38,9 @@ export class Physics {
     return c;
   }
   // 最初に当たる面までの距離と法線。何にも当たらなければ null
-  ray(o, d, max) {
+  ray(o, d, max, list = this.solids) {
     let best = null, t = max;
-    for (const b of this.solids) {
+    for (const b of list) {
       let t0 = 0, t1 = t, ax = 0, sg = 0, miss = false;
       for (let a = 0; a < 3; a++) {
         const oo = a === 0 ? o.x : a === 1 ? o.y : o.z, dd = a === 0 ? d.x : a === 1 ? d.y : d.z;

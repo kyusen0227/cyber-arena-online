@@ -10,6 +10,7 @@ export const STEPS = [
   { k: 'fire', b: 'fire', ok: (a, s, c) => c.shots > 2, key: ['撃つ', '左クリック', 'RT'], text: () => '照準を相手に合わせて撃つ' },
   { k: 'run', ok: (a, s, c) => c.ran > 0.8, key: ['左側を奥までなぞる', 'Shift', '左スティックを奥まで'], text: () => '走る' },
   { k: 'ads', b: 'ads', ok: a => a.cmd.ads, key: ['狙う', '右クリック', 'LT'], text: () => '遠い相手は、構えて狙う' },
+  { k: 'nade', b: 'nade', when: a => a.nadeCd <= 0, ok: a => a.nadeH > 0.1, key: ['投げる', 'G', 'LB'], text: () => '長押しで狙い、離すとグレネード' },
   { k: 'slide', b: 'slide', ok: a => a.slide > 0, key: ['滑る', 'C', 'B'], text: () => '走りながら押して、すべり込む' },
   { k: 'jump', b: 'jump', ok: a => a.air, key: ['跳ぶ', 'Space', 'A'], text: () => '台の上へ跳び乗る' },
 ];

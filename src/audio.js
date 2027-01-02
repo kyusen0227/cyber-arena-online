@@ -6,6 +6,7 @@ export const LV = {
   rifle: [0.5, 0.7, 0.16, 0.4, 80], scatter: [0.66, 0.85, 0.2, 0.45, 85], smg: [0.46, 0.62, 0.13, 0.36, 75], burst: [0.52, 0.7, 0.16, 0.42, 85], rl_rifle: [0.3, 0.3, 0.04, 0.1, 22], rl_scatter: [0.5, 0.4, 0.04, 0.1, 22], rl_smg: [0.3, 0.3, 0.04, 0.1, 22], rl_burst: [0.3, 0.3, 0.04, 0.1, 22],
   sniper: [0.72, 0.95, 0.3, 0.6, 130], lmg: [0.5, 0.7, 0.16, 0.42, 88], rl_sniper: [0.32, 0.3, 0.04, 0.1, 22], rl_lmg: [0.26, 0.28, 0.04, 0.1, 24], bolt: [0.3, 0.26, 0.05, 0.1, 22],
   pump: [0.26, 0.26, 0.05, 0.1, 24], dry: [0.3, 0.3, 0, 0, 20], hit: [0.62, 0.62, 0, 0, 0], head: [0.6, 0.6, 0.04, 0, 0], kill: [0.44, 0.44, 0.12, 0, 0], assist: [0.36, 0.36, 0.1, 0, 0], hurt: [0.6, 0.6, 0, 0, 0], die: [0.5, 0.5, 0.3, 0, 0], whiz: [0.4, 0.4, 0, 0.1, 0], stone: [0.5, 0.5, 0, 0.15, 34], metal: [0.42, 0.42, 0, 0.2, 38],
+  pin: [0.34, 0.3, 0.04, 0.1, 22], toss: [0.3, 0.3, 0.04, 0.1, 22], clink: [0.5, 0.5, 0.05, 0.25, 40],
   boom: [0.66, 0.85, 0.35, 0.5, 100], cannon: [0.66, 0.9, 0.3, 0.45, 100], punch: [0.75, 0.9, 0.2, 0.35, 75], mstep: [0.3, 0.6, 0.1, 0.25, 55], mland: [0.7, 0.85, 0.3, 0.4, 90], step: [0.12, 0.7, 0, 0.12, 30], wstep: [0.095, 0.56, 0, 0.12, 30], splash: [0.085, 0.5, 0.02, 0.14, 30], kon: [0.4, 0.4, 0, 0.45, 34], land: [0.3, 0.42, 0, 0.12, 26],
 };
 // ステージごとの環境音の大きさ。街は低いうなり、海は波と風、神社は葉ずれ。verb=残響の量で、開けた場所ほど少ない
@@ -84,8 +85,10 @@ export class Audio3 {
       case 'reload': return S('rl_' + v); case 'impact': return S(v === 'metal' ? 'metal' : v === 'water' ? 'splash' : 'stone');
       case 'step': return S(FOOT[v] || k); case 'land': if (FOOT[v]) S(FOOT[v], { vol: 1.6 }); return S(k); case 'jump': if (v === 'water') S('splash'); return false; // 床に合わせた足音
       case 'hit': case 'head': return S(k, { delay: 0.028 }); // 銃声の頭と重ならないよう、少しだけ遅らせる
+      case 'boom': return S(k, v === 'nade' ? { rate: 1.28, vol: 0.92 } : undefined);
       case 'kill': case 'assist': return S(k, { delay: 0.04 });
-      case 'hurt': case 'die': case 'whiz': case 'boom': case 'cannon': case 'punch': case 'mstep': case 'mland': case 'dry': case 'kon': return S(k);
+      case 'hurt': case 'die': case 'whiz': case 'cannon': case 'punch': case 'mstep': case 'mland': case 'dry': case 'kon': return S(k);
+      case 'pin': case 'toss': return S(k); case 'clink': if (v?.on === 'water') return S('splash', { vol: 2 }); return S(k, { vol: Math.min(1, v.v / 9) });
     } return false;
   }
   play(k, at, me, v) {
@@ -96,6 +99,8 @@ export class Audio3 {
         if (v === 'smg') { this.ns(o, 'bandpass', 1900 * r, 700, 0.07, 0.85, 0, 0.8); this.tn(o, 'sine', 240 * r, 80, 0.06, 0.65); if (me) this.ns(o, 'bandpass', 5000, 3800, 0.02, 0.18, 0.035, 3); break; }
         if (v === 'burst') { this.ns(o, 'highpass', 3000 * r, 1800, 0.03, 0.7); this.ns(o, 'bandpass', 1900 * r, 420, 0.16, 0.95, 0, 0.7); this.tn(o, 'sine', 210 * r, 52, 0.12, 0.95); this.tn(o, 'sawtooth', 900 * r, 180, 0.05, 0.2); break; }
         this.ns(o, 'highpass', 2600 * r, 1500, 0.035, 0.7); this.ns(o, 'bandpass', 1500 * r, 380, 0.13, 0.95, 0, 0.6); this.tn(o, 'sine', 190 * r, 48, 0.11, 0.95); this.tn(o, 'square', 620 * r, 120, 0.035, 0.16); if (me) this.ns(o, 'bandpass', 4200, 3400, 0.03, 0.16, 0.055, 3); break;
+      case 'beep': o = this.out(at, 0.3, 0.1, 40); this.tn(o, 'square', 1900, 1900, 0.045, 0.3); this.tn(o, 'triangle', 2850, 2850, 0.05, 0.4); break;
+      case 'clink': o = this.out(at, 0.3, 0.2, 40); this.tn(o, 'triangle', 1480 * r, 1400, 0.12, 0.5); break; case 'pin': case 'toss': o = this.out(at, 0.24); this.ns(o, 'bandpass', 900, 2200, 0.12, 0.6); break;
       case 'block': o = this.out(at, 0.34, 0.3, 40); this.tn(o, 'sine', 1300 * r, 520, 0.16, 0.5); this.ns(o, 'bandpass', 3600, 1800, 0.06, 0.4, 0, 3); break;
       case 'ready': o = this.out(null, 0.3, 0.3); this.tn(o, 'triangle', 660, 660, 0.12, 0.5); this.tn(o, 'triangle', 990, 990, 0.26, 0.5, 0.09); break;
       case 'sk_tank': o = this.out(at, 0.6, 0.35, 70); this.ns(o, 'bandpass', 300, 1900, 0.55, 1); this.tn(o, 'sawtooth', 70, 260, 0.5, 0.4); break;

@@ -5,9 +5,11 @@ import { Bag } from './world.js';
 import { canvas, tex, flashTex } from './textures.js';
 import { buildGun, mesh, box, facet, SIGHT_Y } from './gun.js';
 import { MechView } from './mech.js';
-import { WEAPONS } from './config.js';
+import { nadeModel } from './nade.js';
+import { WEAPONS, GRENADE, TEAM } from './config.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
+const tv = new THREE.Vector3();
 const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // 手袋をした手。指は関節ごとに角度を付ける
 function hand(s, curl, spread = 0) {
@@ -31,9 +33,9 @@ function arm(B) { // 手首から肘
 }
 
 const FLASH = { scatter: 1.5, smg: 0.6, sniper: 1.9, lmg: 1.05 }, HAND = { p: new THREE.Vector3(0.006, -0.05, 0.052), r: new THREE.Euler(0.5, 0.12, -1.35) }, KNOB = new THREE.Vector3(0.088, 0.092, 0.055);
-const PALM = new THREE.Vector3(-0.3, 0.13, -0.16);
+const PALM = new THREE.Vector3(-0.3, 0.13, -0.16), COCK = new THREE.Vector3(-0.42, 0.11, -0.1), THROW = new THREE.Vector3(-0.27, 0.17, -0.3); // 投げる手の、振りかぶった所と離す所
 export class ViewModel {
-  lightFrom(world) { const L = world.look; this.scene.environment = world.envMap; this.scene.environmentIntensity = L.env * 0.8; this.sun.position.copy(world.sun.position); this.sun.color.set(L.sun); this.sun.intensity = L.sunK; this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.ground); this.hemi.intensity = L.skyK; }
+  lightFrom(world) { const L = world.look; this.scene.environment = world.envMap; this.scene.environmentIntensity = L.env * 0.8; this.sun.position.copy(world.sun.position); this.sun.color.set(L.sun); this.sun.intensity = this.sunK = L.sunK; this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.ground); this.hemi.intensity = L.skyK; }
   constructor() {
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(54, 1, 0.01, 10);
@@ -41,7 +43,7 @@ export class ViewModel {
     this.root = new THREE.Group(); this.scene.add(this.root); this.hold = new THREE.Group(); this.root.add(this.hold);
     this.guns = {};
     this.right = arm(hand(-1, [0.95, 0.95, 0.6])); this.right.position.copy(HAND.p); this.right.rotation.copy(HAND.r); this.hold.add(this.right);
-    this.left = arm(hand(1, [0.5, 1.15, 0.9])); this.left.scale.setScalar(1.12); this.right.scale.setScalar(1.08); this.leftHome = { p: new THREE.Vector3(-0.012, -0.024, 0), r: new THREE.Euler(0.42, -0.62, 0.42 + Math.PI) }; this.hold.add(this.left);
+    this.left = arm(hand(1, [0.5, 1.15, 0.9])); this.left.scale.setScalar(1.12); this.right.scale.setScalar(1.08); this.leftHome = { p: new THREE.Vector3(-0.012, -0.024, 0), r: new THREE.Euler(0.42, -0.62, 0.42 + Math.PI) }; this.hold.add(this.left); this.nades = TEAM.map(t => { const m = nadeModel(t.color); m.position.set(0, -0.046, -0.048); m.rotation.set(0.5, 0, 0.3); m.visible = false; this.left.add(m); return m; });
     // 残弾を表示する小さな画面
     this.dc = canvas(128, 64, () => {}); this.dt = tex(this.dc, { srgb: true, repeat: false }); const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.02), new THREE.MeshBasicMaterial({ map: this.dt, color: new THREE.Color(1.7, 1.7, 1.7) })); scr.position.set(-0.0365, 0.056, 0.01); scr.rotation.set(0, -Math.PI / 2 + 0.55, 0); this.ammoShown = -1;
     const ret = canvas(128, 128, g => { g.strokeStyle = g.fillStyle = '#ff5a3a'; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 44, 0, 7); g.stroke(); for (let i = 0; i < 4; i++) { g.save(); g.translate(64, 64); g.rotate(i * Math.PI / 2); g.fillRect(-3, 40, 6, 16); g.restore(); } g.beginPath(); g.arc(64, 64, 5.5, 0, 7); g.fill(); });
@@ -51,7 +53,7 @@ export class ViewModel {
     this.light = new THREE.PointLight(0xffb060, 0, 3, 2); this.parts = [scr, this.reticle, this.flash, this.flash2, this.light];
     this.mech = new MechView(this.scene);
     this.shells = []; const sg = new THREE.CylinderGeometry(0.0055, 0.0055, 0.026, 8), sm = new THREE.MeshStandardMaterial({ color: 0xe0a848, metalness: 1, roughness: 0.25 }); for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(sg, sm); m.visible = false; this.scene.add(m); this.shells.push({ m, v: new THREE.Vector3(), t: 0 }); } this.si = 0;
-    Object.assign(this, { ads: 0, fl: 0, kz: 0, kv: 0, kr: 0, krv: 0, kx: 0, sx: 0, sy: 0, bob: 0, spr: 0, land: 0, low: 0, boltT: 0, draw: 0, side: 0, skl: 0, palm: 0, scoped: 0, shellT: 0 }); this.setGun('rifle');
+    Object.assign(this, { ads: 0, fl: 0, kz: 0, kv: 0, kr: 0, krv: 0, kx: 0, sx: 0, sy: 0, bob: 0, spr: 0, land: 0, low: 0, boltT: 0, draw: 0, side: 0, skl: 0, palm: 0, scoped: 0, shellT: 0, nd: 0, tossT: 0 }); this.setGun('rifle');
   }
   setGun(type) {
     if (this.type === type) return; if (this.r) this.hold.remove(this.r.group); this.type = type; this.W = WEAPONS[type];
@@ -61,14 +63,15 @@ export class ViewModel {
   fire() { const k = this.W.kick; this.fl = 1; this.kv += 2.3 * k * (1 - this.ads * 0.35); this.krv += 7 * k * (1 - this.ads * 0.72); this.kx = (Math.random() - 0.5) * 0.03 * (1 - this.ads * 0.7); this.boltT = 1; this.flash.rotation.z = Math.random() * 6.3; this.flash.scale.setScalar((0.7 + Math.random() * 0.55) * (FLASH[this.type] || 1)); if (this.W.aimT) this.shellT = 0.5; else this.eject(); }
   eject() {
     const s = this.shells[this.si++ % this.shells.length], q = this.root.quaternion; s.t = 0.7; s.m.visible = true; this.r.group.updateWorldMatrix(true, false); s.m.position.copy(this.r.group.localToWorld(this.r.eject.clone())); s.v.set(1.5 + Math.random(), 1.2 + Math.random() * 0.8, 0.25).applyQuaternion(q); s.m.rotation.set(Math.random() * 6, Math.random() * 6, 0); }
-  spawn(type) { this.setGun(type); this.draw = 1; this.ads = 0; }
+  toss() { this.tossT = 1; }
+  spawn(type) { this.tossT = this.nd = 0; this.setGun(type); this.draw = 1; this.ads = 0; }
   update(dt, a, look, cam, aspect) {
     const big = this.big = a.mech > 0; this.mech.g.visible = big; this.root.visible = !big;
     if (big) { this.cam.aspect = aspect; this.cam.fov = 54; this.cam.updateProjectionMatrix(); this.cam.position.copy(cam.position); this.cam.quaternion.copy(cam.quaternion); this.ads = 0; this.draw = 1; this.land = Math.max(0, this.land - dt * 3); this.mech.update(dt, a, look, cam, 54, aspect); this.bob = this.mech.bob; for (const s of this.shells) s.m.visible = false; return; }
     this.setGun(a.weapon); const W = this.W; if (this.shellT > 0 && (this.shellT -= dt) <= 0) this.eject();
     this.cam.aspect = aspect; this.cam.fov = lerp(54, this.type === 'burst' ? 36 : W.aimT ? 30 : 42, this.ads); this.cam.updateProjectionMatrix(); this.cam.position.copy(cam.position); this.cam.quaternion.copy(cam.quaternion); this.root.position.copy(cam.position); this.root.quaternion.copy(cam.quaternion);
     const rl = a.reload > 0 ? 1 - a.reload / this.W.reload : -1, sp = Math.hypot(a.vx, a.vz), ex = (r) => Math.min(1, dt * r);
-    this.ads += ((a.cmd.ads && rl < 0 && !a.sk ? 1 : 0) - this.ads) * ex(W.aimT ? 10 : 15); this.spr += ((a.sprinting && rl < 0 ? 1 : 0) - this.spr) * ex(9); this.low += ((a.slide > 0 ? 1 : 0) - this.low) * ex(10); this.draw = Math.max(0, this.draw - dt * 2.4); this.land = Math.max(0, this.land - dt * 4);
+    this.ads += ((a.cmd.ads && rl < 0 && !a.sk && !(a.nadeH > 0) ? 1 : 0) - this.ads) * ex(W.aimT ? 10 : 15); this.spr += ((a.sprinting && rl < 0 ? 1 : 0) - this.spr) * ex(9); this.low += ((a.slide > 0 ? 1 : 0) - this.low) * ex(10); this.draw = Math.max(0, this.draw - dt * 2.4); this.land = Math.max(0, this.land - dt * 4);
     // ばねで戻る反動
     this.kv += (-this.kz * 420 - this.kv * 30) * dt; this.kz += this.kv * dt; this.krv += (-this.kr * 380 - this.krv * 26) * dt; this.kr += this.krv * dt; this.kx *= Math.exp(-dt * 14);
     this.sx += (clamp(-look.dx * 0.0011, -0.05, 0.05) - this.sx) * ex(10); this.sy += (clamp(look.dy * 0.0011, -0.05, 0.05) - this.sy) * ex(10);
@@ -80,6 +83,7 @@ export class ViewModel {
     // スキル中は銃を下げる。光線のときは左手を前に出す
     this.skl += ((a.sk ? 1 : 0) - this.skl) * ex(13); this.palm += ((a.sk?.k === 'beam' ? 1 : 0) - this.palm) * ex(13); const Z = this.skl;
     H.position.y -= Z * 0.11; H.position.x += Z * 0.05; H.rotation.x -= Z * 0.32; H.rotation.z -= Z * 0.2;
+    const was = this.tossT; this.tossT = Math.max(0, this.tossT - dt / 0.42); this.nd += ((a.nadeH > 0 || this.tossT > 0.45 ? 1 : 0) - this.nd) * ex(15); const N = this.nd; H.position.y -= N * 0.075; H.position.x += N * 0.035; H.rotation.x -= N * 0.2; H.rotation.z -= N * 0.16; this.sun.intensity = this.sunK * (1 - N * 0.85); // 投げる間は銃を下げる。持ち上げた腕の装甲が日光でまぶしく光るので、光も弱める
     // リロード: 傾ける → 弾倉を落とす → 新しい弾倉 → ボルトを引く
     const L = this.left, hm = this.leftHome; L.position.copy(hm.p); L.rotation.copy(hm.r); const mag = this.r.mag; mag.visible = true; mag.position.set(0, -0.03, 0); mag.rotation.set(0, 0, 0); let pull = 0;
     if (rl >= 0) {
@@ -101,11 +105,17 @@ export class ViewModel {
     }
     if (this.type === 'lmg') mag.rotation.z += Math.sin(this.boltT * Math.PI) * 0.03; this.scoped = W.aimT ? smooth(0.8, 0.94, A) : 0; this.root.visible = this.scoped < 0.5; // のぞき込んだら銃を消し、スコープの画面に替える
     if (this.palm > 0.01) { const P = this.palm; L.position.lerp(PALM, P); L.rotation.x = lerp(L.rotation.x, 1.55, P); L.rotation.y = lerp(L.rotation.y, 0.25, P); L.rotation.z = lerp(L.rotation.z, 0.3, P); }
+    for (const [i, m] of this.nades.entries()) m.visible = i === a.team && a.nadeH > 0;
+    if (a.nadeH > 0 || was > 0) { // 左手で持ち上げ、前へ振り抜いて戻す
+      const p = 1 - this.tossT, up = a.nadeH > 0 ? smooth(0, GRENADE.wind * 0.9, a.nadeH) : 1, f = a.nadeH > 0 ? 0 : smooth(0, 0.3, p), back = a.nadeH > 0 ? 0 : smooth(0.42, 1, p), k = up * (1 - back); tv.lerpVectors(COCK, THROW, f); tv.x += (1 - Math.min(1, aspect)) * (0.26 - f * 0.1); tv.y -= (1 - Math.min(1, aspect)) * (1 - f) * 0.1; tv.y += Math.sin(t * 2.2) * 0.002 - back * 0.2; L.position.lerp(tv, k); L.rotation.x = lerp(L.rotation.x, lerp(1.0, 0.25, f), k); L.rotation.y = lerp(L.rotation.y, lerp(0.25, -0.15, f), k); L.rotation.z = lerp(L.rotation.z, lerp(1.35, 0.7, f), k);
+    }
     this.boltT = Math.max(0, this.boltT - dt * 16); this.r.bolt.position.z = Math.max(pull * 0.06, W.aimT ? 0 : Math.sin(this.boltT * Math.PI) * 0.045);
     this.fl = Math.max(0, this.fl - dt * 20); const on = this.fl > 0.05; this.flash.visible = this.flash2.visible = on; this.flash.material.opacity = this.fl * (1 - A * 0.55); this.light.intensity = this.fl * 2.4; this.reticle.material.opacity = smooth(0.55, 0.95, A);
     for (const s of this.shells) if (s.t > 0) { s.t -= dt; s.v.y -= 9 * dt; s.m.position.addScaledVector(s.v, dt); s.m.rotation.x += dt * 22; s.m.rotation.z += dt * 15; if (s.t <= 0) s.m.visible = false; }
     const am = rl >= 0 ? -2 : a.ammo; if (am !== this.ammoShown) { this.ammoShown = am; const g = this.dc.getContext('2d'); g.fillStyle = '#04080c'; g.fillRect(0, 0, 128, 64); g.fillStyle = am < 0 ? '#ffb04a' : am <= this.W.mag * 0.27 ? '#ff5a3a' : '#7fe9ff'; g.font = '800 46px Rajdhani,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(am < 0 ? '···' : String(am).padStart(2, '0'), 64, 34); this.dt.needsUpdate = true; }
   }
+  // 左手の先。投げた玉が手から出て見えるようにする
+  palmWorld(cam, out) { this.left.updateWorldMatrix(true, false); this.cam.updateMatrixWorld(); const p = this.left.localToWorld(out.set(0, -0.046, -0.048)).project(this.cam); p.z = 0.5; p.unproject(cam).sub(cam.position).normalize(); const d = p.clone(); return out.copy(cam.position).addScaledVector(d, 0.55); }
   muzzleWorld(cam, out) { if (this.big) return this.mech.muzzleWorld(this.cam, cam, out); // 画角の違いを補正して、画面上の銃口と弾道の始点を合わせる
     this.r.group.updateWorldMatrix(true, false); this.cam.updateMatrixWorld(); const p = this.r.group.localToWorld(this.r.muzzle.clone()).project(this.cam); p.z = 0.5; p.unproject(cam).sub(cam.position).normalize(); return out.copy(cam.position).addScaledVector(p, 0.9);
   }

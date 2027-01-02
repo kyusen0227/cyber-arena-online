@@ -25,7 +25,7 @@ export class Character {
     this.feet = [11, 14].map(j => { const s = new THREE.Mesh(this.shadow.geometry, new THREE.MeshBasicMaterial({ map: Character.dot, color: 0, transparent: true, depthWrite: false })); s.rotation.x = -Math.PI / 2; s.scale.set(0.24, 0.38, 1); s.userData.j = j; g.add(s); return s; });
     this.pose = new Pose(a.cls, this.J, suit, r); scene.add(g); this.update(0.016);
   }
-  fire() { this.fl = 1; this.pose.fire(); } hurt() { this.hit = 1; this.mech?.hurt(); }
+  fire() { this.fl = 1; this.pose.fire(); } toss() { this.pose.toss(); } hurt() { this.hit = 1; this.mech?.hurt(); }
   kill(from) { this.dead = 0.0001; const a = this.a, dx = a.x - from.x, dz = a.z - from.z, sn = Math.sin(a.yaw), cs = Math.cos(a.yaw); this.g.rotation.set(0, a.yaw, 0, 'YXZ'); this.pose.kill(-sn * dx - cs * dz, cs * dx - sn * dz); }
   revive() { this.dead = 0; this.U.uVis.value = 1; this.U.uGone.value = 0; this.g.visible = true; this.pose.revive(); }
   setFace(url) { this.faceUrl = url; this.mech?.face.set(url); if (!url && !this.face) return; this.face ||= new FacePlate(this.J[2], this.suit.face, this.U); this.face.set(url); }

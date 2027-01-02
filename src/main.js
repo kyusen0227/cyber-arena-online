@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { VERSION, WEAPONS, CLASSES, SKILL, MECH, MATCH, MODES, RULES, RANGE, ZONE, DIFFICULTY, TEAM } from './config.js';
+import { VERSION, WEAPONS, CLASSES, SKILL, MECH, MATCH, MODES, RULES, RANGE, ZONE, GRENADE, DIFFICULTY, TEAM } from './config.js';
 import { Sim, newCmd } from './sim.js';
 import { RangeSim } from './range.js';
 import { TITLES, loadRec, saveRec, tally, count, addMatch, addRange } from './records.js';
@@ -14,6 +14,7 @@ import { LENS } from './gun.js';
 import { Character, loadSuits } from './characters.js';
 import { MechBody, CoreView, mechModel } from './mech.js';
 import { ZoneView } from './zone.js';
+import { NadeView } from './nade.js';
 import { Fx } from './fx.js';
 import { Audio3 } from './audio.js';
 import { Music } from './music.js';
@@ -49,12 +50,12 @@ const sound = () => { audio.start(); if (audio.ctx) music.open(audio.ctx); };
 const step = (t, n) => new Promise(ok => { $('loadtxt').textContent = t; $('loadbar').style.transform = `scaleX(${n})`; setTimeout(ok, 30); });
 
 let wrecks = [], timed = []; // 乗り捨てられた機体と、少し後に起こす演出
-let coreView, zoneView, renderer, scene, cam, world, vm, fx, post, input, hero, kview = 'cls', best = null, netTeam = 0;
+let coreView, zoneView, nadeView, renderer, scene, cam, world, vm, fx, post, input, hero, kview = 'cls', best = null, netTeam = 0;
 async function boot() {
   await step('ステージを組み立てています', 0.15); texScale(QUALITY[opt.quality].tex);
   renderer = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: opt.quality === 'low' && !COARSE, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(opt.fov, 1, 0.05, 700); cam.rotation.order = 'YXZ'; scene.add(cam);
-  vm = new ViewModel(); fx = new Fx(scene); coreView = new CoreView(scene); zoneView = new ZoneView(scene); hero = new Showcase(scene, fx.light); post = new Post(renderer, scene, cam, vm); setStage(opt.stage); await step('装備を準備しています', 0.5); await step('キャラクターを準備しています', 0.7); await loadSuits(detail()); mechModel(detail());
+  vm = new ViewModel(); fx = new Fx(scene); coreView = new CoreView(scene); zoneView = new ZoneView(scene); nadeView = new NadeView(scene); hero = new Showcase(scene, fx.light); post = new Post(renderer, scene, cam, vm); setStage(opt.stage); await step('装備を準備しています', 0.5); await step('キャラクターを準備しています', 0.7); await loadSuits(detail()); mechModel(detail());
   input = new Input($('cv'), opt, { onPause: () => state === 'play' && pause(), onTab: on => { if (state !== 'play') return; $('board').hidden = !on; if (on) $('board').innerHTML = hud.table(sim, me); } });
   ui(weather); quality(true); addEventListener('resize', size); await step('仕上げています', 0.9); newSim(false); await post.warm(); frame(0.016);
   $('load').hidden = true; $('menu').hidden = false; last = performance.now(); requestAnimationFrame(loop);
@@ -86,7 +87,7 @@ const kitOf = a => a.cls + a.weapon, detail = () => opt.quality === 'low' ? 0 : 
 // その人の顔の画像。自分のものか、合言葉の部屋で届いたもの
 function faceOf(a) { if (a === me) return face; const m = net?.info()?.members.find(m => m.slot === a.id); return !m ? '' : m.id === net.you ? face : opt.hideFaces ? '' : net.faces.get(m.id) || ''; }
 const refaces = () => { for (const c of chars) c?.setFace(faceOf(c.a)); };
-function attach(s, m) { for (const c of chars) c?.dispose(); setStage(s.stage); sim = s; me = m; chars = s.actors.map(a => a === me ? null : body(a)); fx.clear(); for (const w of wrecks) w.dispose(); wrecks = []; timed = []; }
+function attach(s, m) { for (const c of chars) c?.dispose(); setStage(s.stage); sim = s; me = m; chars = s.actors.map(a => a === me ? null : body(a)); fx.clear(); nadeView?.clear(); for (const w of wrecks) w.dispose(); wrecks = []; timed = []; }
 function newSim(human) { let s0 = null; const s = new (human && opt.mode === 'range' ? RangeSim : Sim)({ stage: opt.stage, mode: human ? opt.mode : 'team', difficulty: opt.difficulty, playerName: opt.name || 'PLAYER', human, cls: opt.cls, weapon: opt.weapon, emit: (k, e) => s0 && s0 === sim && onEvent(k, e) }); s0 = s; attach(s, human ? s.actors[0] : null); }
 function startMatch() { sound(); newSim(true); begin(); }
 function begin(late) { state = 'play'; paused = false; killer = null; hurt = 0; $('menu').hidden = $('result').hidden = $('pause').hidden = true; hud.reset(); coach.start(); tl = tally(); hud.range(sim.mode === 'range'); if (sim.mode === 'range') sim.record = rec.range[sim.bestKey] || 0; hud.show(true); hud.kit(me); vm.spawn(me.weapon); input.start(); $('pause').classList.toggle('net', !!net); stir = 0.75; music.play(sim.stage, { hold: sim.phase === 'countdown', fade: 0.5 }); if (late) return hud.banner('途中から参加', '', '', 1400); hud.banner('3', `${STAGES[sim.stage].label}　${RULES[sim.mode].goal}`, 'count', 1100); audio.play('count'); }
@@ -126,7 +127,7 @@ function onEvent(k, e) {
     if (mine) { hud.hit(e.head, e.dead); if (inPlay) audio.play(e.head ? 'head' : 'hit'); } if (e.e === me) { hurt = Math.min(1, hurt + (big ? 0.18 : 0.45)); shake = Math.min(1.4, shake + 0.35); hud.from(e.a.x, e.a.z); if (!big) audio.play('hurt'); input.buzz(big ? 25 : 40, 0.55); }
   } else if (k === 'guard') { if (mine) hud.hit(false, false); fx.burst(e.at, null, 6, 0x88bbff, 4); } else if (k === 'kill') {
     chars[e.e.id]?.kill(e.a); fx.burst({ x: e.e.x, y: e.e.y + 1.1, z: e.e.z }, null, 34, TEAM[e.e.team].color, 8, 1.5, 0.6); if (!me) return; if (sim.mode !== 'range') hud.feed(e.a, e.e, e.head, me, e.kind);
-    if (mine) { audio.play('kill'); input.buzz(30, 0.35); const s = me.streak; hud.banner(s >= 2 ? `${s}連続撃破` : e.head ? 'ヘッドショット' : '撃破', e.e.name, 'kill', 1100); } if (assist) { hud.banner('アシスト', e.e.name, 'kill assist', 900); audio.play('assist'); input.buzz(18, 0.2); } if (e.e === me) { $('banner').className = ''; killer = e.a; audio.play('die'); input.buzz(140, 1); $('kinfo').textContent = e.a.mech > 0 ? `メック、残りの装甲 ${Math.ceil(e.a.armor)}` : `${WEAPONS[e.a.weapon].label}、残り体力 ${Math.max(1, Math.ceil(e.a.hp))}`; $('killer').textContent = e.a.name; $('killer').className = 't' + e.a.team; }
+    if (mine) { audio.play('kill'); input.buzz(30, 0.35); const s = me.streak; hud.banner(s >= 2 ? `${s}連続撃破` : e.head ? 'ヘッドショット' : '撃破', e.e.name, 'kill', 1100); } if (assist) { hud.banner('アシスト', e.e.name, 'kill assist', 900); audio.play('assist'); input.buzz(18, 0.2); } if (e.e === me) { $('banner').className = ''; killer = e.a; audio.play('die'); input.buzz(140, 1); $('kinfo').textContent = e.kind === 'nade' ? GRENADE.label + (e.a.alive ? `、残り体力 ${Math.max(1, Math.ceil(e.a.hp))}` : '') : e.a.mech > 0 ? `メック、残りの装甲 ${Math.ceil(e.a.armor)}` : `${WEAPONS[e.a.weapon].label}、残り体力 ${Math.max(1, Math.ceil(e.a.hp))}`; $('killer').textContent = e.a.name; $('killer').className = 't' + e.a.team; }
   } else if (k === 'spawn') { if (e.a === me) { killer = null; hurt = 0; vm?.spawn(me.weapon); hud.kit(me); if (input) input.dx = input.dy = 0; } else { const i = e.a.id, c = chars[i]; if (c && c.kit !== kitOf(e.a)) { c.dispose(); chars[i] = body(e.a); } chars[i]?.revive(); if (sim.mode === 'range') hud.radar.ping(e.a); } }
   else if (k === 'point') hud.banner(`+${e.pt}`, e.head ? 'ヘッドショット' : '', 'kill', 800);
   else if (mechEvent(k, e, mine, inPlay)) return;
@@ -141,7 +142,10 @@ function onEvent(k, e) {
   } else if (k === 'dome') fx.dome(e.dome, TEAM[e.a.team].color);
   else if (k === 'domeEnd') { if (inPlay) audio.play('domeEnd', e.dome); }
   else if (k === 'dash') { if (inPlay) audio.play('dash', mine ? null : e.a, mine); }
-  else if (k === 'boom') { fx.boom(e.at, e.r, TEAM[e.a.team].color, sim.phys.ground(e.at.x, e.at.z, e.at.y)); if (inPlay) audio.play('boom', mine ? null : e.at, mine); if (me) { const d = Math.hypot(me.x - e.at.x, me.z - e.at.z); shake = Math.min(1.8, shake + Math.max(0, 1.4 - d / 9)); } }
+  else if (k === 'boom') { fx.boom(e.at, e.r, TEAM[e.a.team].color, sim.phys.ground(e.at.x, e.at.z, e.at.y)); if (inPlay) audio.play('boom', mine && !e.nade ? null : e.at, mine && !e.nade, e.nade ? 'nade' : ''); if (me) { const d = Math.hypot(me.x - e.at.x, me.z - e.at.z); shake = Math.min(1.8, shake + Math.max(0, 1.4 - d / 9)); } }
+  else if (k === 'pin') { if (inPlay) audio.play('pin', mine ? null : e.a, mine); }
+  else if (k === 'nade') { const c = chars[e.a.id]; if (mine) { vm.palmWorld(cam, tv); vm.toss(); } else if (c) { c.palmWorld(tv); c.toss(); } nadeView.start(e.q, mine || c ? tv : null); if (inPlay) audio.play('toss', mine ? null : e.a, mine); }
+  else if (k === 'clink') { const on = world.kindAt(e.at); if (on === 'water') world.wet(e.at); else if (e.v > 4) fx.burst(e.at, null, 4, 0xffd0a0, 2.5, 0.5, 0.2); if (inPlay) audio.play('clink', e.at, false, { v: e.v, on }); }
   else if (k === 'beam') { if (inPlay) audio.play('beam', mine ? null : e.a, mine); }
   else if (k === 'uncloak') { fx.burst({ x: e.a.x, y: e.a.y + 1, z: e.a.z }, null, 14, 0xa070ff, 4); if (inPlay) audio.play('uncloak', mine ? null : e.a, mine); }
   else if (k === 'skillReady') { if (mine && inPlay) audio.play('ready'); }
@@ -179,7 +183,7 @@ function mechEvent(k, e, mine, inPlay) {
 }
 // 壊れかけの機体から煙を出す
 let fume = 0; function mechFx(dt) {
-  for (const q of timed) if ((q.t -= dt) <= 0) q.f(); timed = timed.filter(q => q.t > 0); wrecks = wrecks.filter(w => w.update(dt) || (w.dispose(), false)); coreView.update(dt, time, sim.core, sim.map.mech, sim.phase === 'live' && !(state === 'menu' && heroAt()), !!world.look.bright, cam); zoneView.update(dt, time, sim, !!me && sim.phase !== 'end' && !heroAt(), !!world.look.bright);
+  for (const q of timed) if ((q.t -= dt) <= 0) q.f(); timed = timed.filter(q => q.t > 0); wrecks = wrecks.filter(w => w.update(dt) || (w.dispose(), false)); coreView.update(dt, time, sim.core, sim.map.mech, sim.phase === 'live' && !(state === 'menu' && heroAt()), !!world.look.bright, cam); zoneView.update(dt, time, sim, !!me && sim.phase !== 'end' && !heroAt(), world.id === 'sea');
   const r = sim.actors[sim.core.rider]; if (!r || !(r.mech > 0) || r === me || r.armor > MECH.armor * 0.45 || (fume -= dt) > 0) return; fume = r.armor < MECH.armor * 0.2 ? 0.07 : 0.16; const s = Math.random() < 0.5 ? 1 : -1; fx.smoke({ x: r.x + Math.cos(r.yaw) * 0.3 * s + Math.sin(r.yaw) * 0.5, y: r.y + 2.4, z: r.z - Math.sin(r.yaw) * 0.3 * s + Math.cos(r.yaw) * 0.5 }, { x: 0, y: 1.6, z: 0 }, 0.7, 0.34, 0x3a3634); if (r.armor < MECH.armor * 0.2) fx.burst({ x: r.x, y: r.y + 1.7, z: r.z }, null, 2, 0xffc060, 5, 1, 0.3);
 }
 function finish(w) {
@@ -217,7 +221,7 @@ function frame(dt) {
   if (state !== 'pause' || net) {
     time += dt; if (state === 'play' && me.alive) look = input.apply(me, dt, sim); else if (input) input.dx = input.dy = 0;
     const n = Math.ceil(dt / (1 / 60)); if (sim.remote) sim.step(dt); else for (let i = 0; i < n; i++) sim.step(dt / n); net?.frame(dt);
-    for (const c of chars) { if (c) c.near = me?.alive ? Math.hypot(c.a.x - me.x, c.a.y - me.y, c.a.z - me.z) : 99; c?.update(dt); } if (!at) camera(dt); skillFx(); glints(); mechFx(dt); fx.update(dt, cam); hurt = Math.max(0, hurt - dt * 1.6); shake = Math.max(0, shake - dt * 5);
+    for (const c of chars) { if (c) c.near = me?.alive ? Math.hypot(c.a.x - me.x, c.a.y - me.y, c.a.z - me.z) : 99; c?.update(dt); } if (!at) camera(dt); skillFx(); glints(); nadeFx(dt); mechFx(dt); fx.update(dt, cam); hurt = Math.max(0, hurt - dt * 1.6); shake = Math.max(0, shake - dt * 5);
   }
   if (at) heroFrame(dt, at); world.update(time, cam); audio.listener(cam, cam.rotation.y);
   const gun = !!me && me.alive && state !== 'menu' && !at; if (gun && (state !== 'pause' || net)) vm.update(dt, me, look, cam, cam.aspect);
@@ -246,6 +250,11 @@ function glints() {
     if (me?.alive && a.alive && a.team !== me.team && a.cmd.ads && !(a.mech > 0) && !(a.cloak > 0)) { const d = sim.aim(a.yaw, a.pitch), x = cam.position.x - a.x, y = cam.position.y - a.y - a.eyeH, z = cam.position.z - a.z, l = Math.hypot(x, y, z); k = Math.max(0, Math.min(1, ((d.x * x + d.y * y + d.z * z) / l - 0.985) * 90)) * Math.min(1, Math.max(0, l - 6) / 6); }
     const g = chars[a.id].rifle.group; if (k > 0) { g.updateWorldMatrix(true, false); g.localToWorld(sa.copy(LENS)); sb.copy(cam.position).sub(sa); const l = sb.length(); sa.addScaledVector(sb, 0.25 / l); k *= 0.8 + 0.2 * Math.sin(time * 9); } fx.glint(a.id, sa, k); if (k > 0) fx.glints[a.id % fx.glints.length].scale.setScalar(0.55 + sa.distanceTo(cam.position) * 0.035);
   }
+}
+// グレネードを描き、近くにある敵のものは音と印で知らせる
+let beepT = 0; function nadeFx(dt) {
+  nadeView.update(dt, sim, state === 'menu' ? null : me, chars, time, !!world.look.bright); const live = me?.alive && state !== 'menu' && !(me.mech > 0), near = live ? sim.nades.filter(q => q.team !== me.team && q.t > 0 && Math.hypot(q.x - me.x, q.z - me.z) < GRENADE.warn && Math.abs(q.y - me.y) < 4) : []; if (me && state !== 'menu') hud.warn(near, me);
+  if ((beepT -= dt) <= 0 && near.length) { const q = near.reduce((a, b) => a.t < b.t ? a : b); beepT = q.t < 0.5 ? 0.1 : 0.22; audio.play('beep', q); }
 }
 const look0 = V(), lookAt = V();
 function camera(dt) {

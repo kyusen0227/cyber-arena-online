@@ -29,7 +29,7 @@ test('入力と状態の詰め替えで値が変わらない', () => {
 });
 test('壊れた通信や不正な値を受け付けない', () => {
   for (const b of [new ArrayBuffer(0), new ArrayBuffer(3), new Uint8Array([1, 200, 0]).buffer, 'x', null]) { assert.deepEqual(readInputs(b), []); assert.equal(readSnap(b), null); }
-  const bad = packInputs([quantInput(new Sim({ seed: 1 }).actors[0], 1, 0, 0)]); new DataView(bad).setFloat32(10, NaN); assert.deepEqual(readInputs(bad), []);
+  const bad = packInputs([quantInput(new Sim({ seed: 1 }).actors[0], 1, 0, 0)]); new DataView(bad).setFloat32(11, NaN); assert.deepEqual(readInputs(bad), []);
   assert.equal(cleanName('  \u202e長い長い長い長い長い長い長い名前'), '長い長い長い長い長い長い'); assert.equal(cleanName({}), 'PLAYER'); assert.deepEqual(cleanKit({ cls: '__proto__', weapon: 'constructor' }), { cls: 'esper', weapon: 'rifle' });
   const w = world(); for (const m of ['{', '[]', '{"t":1}', '{"t":"kit","cls":{}}', '{"t":"start"}', '{"t":"lobby","members":[],"stage":"__proto__"}']) { w.G[0].link.send(m); w.host.members[1].link.send(m); } w.run(0.3); assert.equal(w.host.members.length, 2);
 });
@@ -99,3 +99,14 @@ test('メック: 参加者の手元の動きと発射がホストと一致し、
   }
 });
 test('メックに乗った人が抜けても、メックが残らない', () => { const w = world(), s = w.start(); w.run(4); const g = w.G[0], a = s.actors[g.sim.id]; s.board(a); w.run(0.3); g.s.close(); w.run(0.6); assert.equal(s.core.rider, -1); assert.ok(!(a.mech > 0)); assert.ok(a.brain); });
+test('グレネード: 遅れのある回線でも、投げるのは1個だけで、手元とホストで同じ所に落ち、全員に見える', () => {
+  for (const [lag, loss] of [[0.03, 0], [0.09, 0.05], [0.14, 0.1]]) {
+    const w = world({ guests: 2, lag, loss, jitter: 0.02 }), s = still(w.start()), g = w.G[0], o = w.G[1]; w.run(3.5); const me = g.sim.me, ha = s.actors[me.id]; for (const a of s.actors) if (a !== ha && a.team !== ha.team) a.protect = 0; let mine = [], host = [], seen = [], far = 0, end = null;
+    w.run(4.5, i => {
+      const c = me.cmd; c.f = 1; c.nade = i > 30 && i < 60; me.pitch = 0.3; const q = g.sim.nades[0], h = s.nades.find(n => n.a === ha), v = o.sim.nades.find(n => n.a.id === me.id); far = Math.max(far, g.sim.nades.length);
+      if (q) mine.push([q.x, q.y, q.z]); if (h) { host.push([h.x, h.y, h.z]); end = h; } if (v) seen.push([v.x, v.y, v.z]);
+    });
+    const d = (a, b) => Math.hypot(...a.at(-1).map((v, k) => v - b.at(-1)[k])); assert.equal(far, 1, `手元の数 ${far}`); assert.ok(end && mine.length && seen.length, '見えていない'); assert.ok(d(mine, host) < 0.6, `手元とのずれ ${d(mine, host)} lag ${lag}`); assert.ok(d(seen, host) < 0.6, `ほかの人とのずれ ${d(seen, host)}`);
+    assert.ok(mine.length / 60 < 1.4 + lag * 2 + 0.25, `残りすぎ ${mine.length}`); assert.equal(g.sim.nades.length + o.sim.nades.length + s.nades.length, 0); assert.ok(Math.abs(me.nadeCd - ha.nadeCd) < 0.5, `補充 ${me.nadeCd} ${ha.nadeCd}`);
+  }
+});

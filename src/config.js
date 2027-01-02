@@ -1,5 +1,5 @@
 // ゲームの数値はすべてここに集約する
-export const VERSION = 'v6.21';
+export const VERSION = 'v6.30';
 
 export const MOVE = {
   walk: 7.2, sprint: 10, adsMul: 0.55, crouchMul: 0.5,
@@ -37,6 +37,10 @@ export const SKILL = {
   beam: { charge: 0.45, time: 1.1, tick: 0.18, dmg: 21, radius: 1, range: 70, slow: 0.35 },
 };
 
+// 投げて使うグレネード。壁や床で跳ね返り、投げてから fuse 秒で爆発する。爆風は壁で防げて、味方には当たらない
+// cd=次の1個が届くまで wind=振りかぶる最短の時間 lift=狙いより上へ投げる角度 run=走る勢いが乗る割合 bounce=跳ね返り slide=床をすべる勢いの残り armor=メックへの倍率 warn=警告を出す距離
+export const GRENADE = { label: 'グレネード', cd: 12, wind: 0.2, fuse: 1.4, speed: 18, lift: 0.14, run: 0.4, gravity: 16, r: 0.09, bounce: 0.42, slide: 0.72, radius: 5.6, dmg: 105, min: 35, armor: 1.5, warn: 7 };
+
 // 中央のオーバーコアを取ると乗れる大型機。1試合に同時に1機だけ
 export const MECH = {
   first: 40, again: 40, warn: 10, last: 15, boot: 1.4, time: 30, armor: 600, safe: 0.8, eject: 0.7, reward: 40, yield: 8,
@@ -52,7 +56,7 @@ export const MODES = {
 };
 // 射撃練習。levels は「相手の強さ」で選ぶ（move=横に動く割合 duck=しゃがむ割合 speed=横に動く速さ）
 export const RANGE = {
-  label: '射撃練習', short: '練習', goal: '60秒間、的を撃つ。頭と速さで加点', time: 60, targets: 3, hp: 100, far: 30, scope: 48, again: 0.9, kill: 100, head: 50, quick: 50, slow: 3,
+  label: '射撃練習', short: '練習', goal: '60秒間、的を撃つ。頭と速さで加点', time: 60, nade: 4, targets: 3, hp: 100, far: 30, scope: 48, again: 0.9, kill: 100, head: 50, quick: 50, slow: 3,
   levels: { easy: { move: 0.2, duck: 0.2, speed: 0.45 }, normal: { move: 0.55, duck: 0.2, speed: 0.75 }, hard: { move: 0.85, duck: 0.15, speed: 1, jump: true } },
 };
 export const RULES = { ...MODES, range: RANGE };
@@ -66,11 +70,12 @@ export const MATCH = {
 };
 
 // react=発見から撃つまで(秒) err=照準の誤差(rad) turn=振り向き速度(rad/s) burst=連射数 core=オーバーコアを取りに行く割合
+// nade=投げる機会があったときに、グレネードを投げる割合 wary=近くに落ちたグレネードに気づく割合
 // scope=CPU がのぞき込む銃で狙いを定めてから撃つまでの秒数。狙われた側が気づいて隠れる間になる
 export const DIFFICULTY = {
-  easy: { label: 'やさしい', react: 0.65, scope: 1.2, err: 0.085, turn: 4.0, burst: [2, 4], rest: [0.5, 1.0], core: 0.4 },
-  normal: { label: 'ふつう', react: 0.38, scope: 0.8, err: 0.05, turn: 6.5, burst: [3, 6], rest: [0.3, 0.65], core: 0.75 },
-  hard: { label: 'つよい', react: 0.2, scope: 0.5, err: 0.026, turn: 10, burst: [5, 9], rest: [0.15, 0.35], core: 1 },
+  easy: { label: 'やさしい', react: 0.65, scope: 1.2, err: 0.085, turn: 4.0, burst: [2, 4], rest: [0.5, 1.0], nade: 0.15, wary: 0.25, core: 0.4 },
+  normal: { label: 'ふつう', react: 0.38, scope: 0.8, err: 0.05, turn: 6.5, burst: [3, 6], rest: [0.3, 0.65], nade: 0.35, wary: 0.45, core: 0.75 },
+  hard: { label: 'つよい', react: 0.2, scope: 0.5, err: 0.026, turn: 10, burst: [5, 9], rest: [0.15, 0.35], nade: 0.6, wary: 0.7, core: 1 },
 };
 
 // CPU が持つ銃。試合ごとに、クラスに合う中から選ぶ

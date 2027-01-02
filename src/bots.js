@@ -1,5 +1,5 @@
 // CPU の判断。人間と同じ入力(cmd)を作るだけで、特別な能力は持たせない。
-import { WEAPONS, SKILL, MECH } from './config.js';
+import { WEAPONS, SKILL, GRENADE, MECH } from './config.js';
 
 const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.PI * 2 : a) - Math.PI; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -8,7 +8,7 @@ export class BotBrain {
   constructor(sim, actor) { this.sim = sim; this.a = actor; this.reset(); }
   reset() {
     Object.assign(this, { path: null, pi: 0, target: null, seenT: 0, lostT: 9, thinkT: 0, repathT: 0,
-      burst: 0, restT: 0, strafe: 1, strafeT: 0, ex: 0, ey: 0, stuckT: 0, lx: 0, lz: 0, lastSeen: null, scopeT: 0 });
+      burst: 0, restT: 0, strafe: 1, strafeT: 0, ex: 0, ey: 0, stuckT: 0, lx: 0, lz: 0, lastSeen: null, scopeT: 0, nadeT: this.rnd(1, 7), lob: null, saw: null, flee: false });
   }
   rnd(a, b) { return a + this.sim.rand() * (b - a); }
 
@@ -61,7 +61,7 @@ export class BotBrain {
   }
   update(dt) {
     const a = this.a, sim = this.sim, D = sim.diff, c = a.cmd;
-    c.f = c.r = 0; c.fire = c.ads = c.sprint = c.jump = c.crouch = c.slide = c.reload = c.skill = false;
+    c.f = c.r = 0; c.fire = c.ads = c.sprint = c.jump = c.crouch = c.slide = c.reload = c.skill = c.nade = false;
     const big = a.mech > 0, W = big ? { pref: MECH.pref, mag: 0, aimT: 0, hold: 1 } : WEAPONS[a.weapon]; if (this.seek && !sim.core.on) { this.seek = false; this.path = null; }
     this.thinkT -= dt; this.repathT -= dt; this.restT -= dt; this.strafeT -= dt; this.lostT += dt;
     if (this.thinkT <= 0) { this.thinkT = 0.12 + sim.rand() * 0.06; this.think(); }
@@ -121,11 +121,15 @@ export class BotBrain {
       c.ads = !big && dist > (W.aimT ? 6 : 9) && a.weapon !== 'scatter'; if (W.aimT && c.ads && a.hp >= 35 && dist < W.pref[1] && a.fireT < 0.45 && !a.reload) mx = mz = 0; // のぞき込んだら、撃つまで足を止める
     } else if (this.alert) { wantYaw = this.alert.yaw; sprint = false; }
 
+    const run = big ? null : this.dodge(); if (run) { mx = run.x; mz = run.z; c.ads = false; }
+    if (!big) { this.throws(dt, t, dist); if (this.lob) { wantYaw = this.lob.yaw; wantPitch = this.lob.pitch; sprint = c.ads = false; } }
+
     const dy = wrap(wantYaw - a.yaw), dp = wantPitch - a.pitch, tr = D.turn * dt;
     a.yaw = wrap(a.yaw + clamp(dy * Math.min(1, dt * 12), -tr, tr));
     a.pitch = clamp(a.pitch + clamp(dp * Math.min(1, dt * 12), -tr, tr), -1.4, 1.4);
 
-    if (t && this.seenT > D.react && !a.reload && this.restT <= 0 && a.cloak <= 0.5 && dist < (W.fall ? W.fall[1] * 1.5 : 80)) {
+    if (this.lob) { const L = this.lob; L.t += dt; c.nade = L.t < 1 && (Math.abs(wrap(L.yaw - a.yaw)) > 0.03 || Math.abs(L.pitch - a.pitch) > 0.03 || L.t < GRENADE.wind); if (L.t > GRENADE.wind && a.nadeH <= 0) this.lob = null; } // 向きが合ったら離して投げる
+    else if (t && this.seenT > D.react && !a.reload && this.restT <= 0 && a.cloak <= 0.5 && dist < (W.fall ? W.fall[1] * 1.5 : 80)) {
       const tol = Math.max(0.035, (big ? 1.2 : 0.55) / Math.max(dist, 1));
       if (Math.abs(wrap(wantYaw - a.yaw)) < tol && Math.abs(wantPitch - a.pitch) < tol) {
         if (this.burst <= 0) this.burst = Math.round(this.rnd(D.burst[0], D.burst[1]) * W.hold);
@@ -157,6 +161,24 @@ export class BotBrain {
     else if (a.cls === 'esper') c.skill = !!t && dist < 40 && this.seenT > sim.diff.react;
     else if (a.cls === 'support') c.skill = (!!t || a.hurtT < 1.5) && sim.actors.some(hurt);
     else c.skill = (!!t && dist > 12) || (a.hp < 45 && a.hurtT < 1);
+  }
+  // 近くに落ちた敵のグレネードから離れる。気づくまでの間は人と同じくらいにする
+  dodge() {
+    const a = this.a, sim = this.sim; for (const q of sim.nades) {
+      const dx = a.x - q.x, dz = a.z - q.z; if (q.team === a.team || GRENADE.fuse - q.t < sim.diff.react + 0.45 || Math.hypot(dx, dz) > GRENADE.radius + 0.6 || Math.abs(a.y - q.y) > 3.5 || !sim.phys.clear({ x: q.x, y: q.y + 0.2, z: q.z }, { x: a.x, y: a.y + 1.2, z: a.z })) continue;
+      if (this.saw !== q) { this.saw = q; this.flee = sim.rand() < sim.diff.wary; } if (!this.flee) continue;
+      let best = null, bs = -Infinity; for (let i = 0; i < 12; i++) { const t = i / 12 * Math.PI * 2, x = Math.cos(t), z = Math.sin(t); let k = 0; for (const r of [0.8, 1.8, 2.8]) { if (sim.phys.blocked(a.x + x * r, a.z + z * r, a.y) || a.y - sim.phys.ground(a.x + x * r, a.z + z * r, a.y) > 1.5) break; k = r; } const s = Math.hypot(dx + x * k, dz + z * k); if (k && s > bs) { bs = s; best = { x, z }; } }
+      if (best) return best;
+    }
+    return null;
+  }
+  // 隠れた相手か、まとまっている相手へ投げる。届く角度を、実際に飛ばして探す
+  throws(dt, t, dist) {
+    const a = this.a, sim = this.sim; if (this.lob || (this.nadeT -= dt) > 0) return; this.nadeT = this.rnd(0.5, 0.9); if (a.nadeCd > 0 || a.sk || a.cloak > 0 || a.air || a.reload > 0 || a.slide > 0) return;
+    const L = this.lastSeen, hid = !t && L && this.lostT > 0.35 && this.lostT < 3.5, pack = t && this.seenT > sim.diff.react && (t.mech > 0 || sim.actors.some(e => e !== t && e.alive && e.team !== a.team && Math.hypot(e.x - t.x, e.z - t.z) < 4)); if (!hid && !pack || sim.rand() > sim.diff.nade) return;
+    const p = hid ? L : t, d = Math.hypot(p.x - a.x, p.z - a.z); if (d < 6 || d > 22) return; const was = [a.yaw, a.pitch], yaw = Math.atan2(-(p.x - a.x), -(p.z - a.z)); let best = null, bs = 2.6;
+    for (let i = 0; i < 9; i++) { a.yaw = yaw; a.pitch = -0.15 + i * 0.12; const q = sim.lob(a); for (let n = GRENADE.fuse * 60; n > 0; n--) sim.fly(q); const s = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z); if (s < bs && sim.phys.clear({ x: q.x, y: q.y + 0.2, z: q.z }, { x: p.x, y: p.y + 1.2, z: p.z })) { bs = s; best = a.pitch; } }
+    [a.yaw, a.pitch] = was; if (best === null) return; const e = sim.diff.err * 0.7; this.lob = { yaw: yaw + this.rnd(-e, e), pitch: best + this.rnd(-e, e) * 0.5, t: 0 };
   }
   fired() { if (--this.burst <= 0) this.restT = this.rnd(...this.sim.diff.rest); }
 }

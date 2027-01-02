@@ -5,7 +5,7 @@ import { quantInput, packInputs, readSnap, readEvent, cleanKit } from './protoco
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const turn = (a, b, k) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
-const MINE = new Set(['shot', 'jump', 'slide', 'land', 'step', 'reload', 'reloaded', 'shell', 'swing']); // 自分の分は手元で先に鳴らす
+const MINE = new Set(['shot', 'jump', 'slide', 'land', 'step', 'reload', 'reloaded', 'shell', 'swing', 'pin', 'nade', 'clink']); // 自分の分は手元で先に鳴らす
 const KEEP = new Set(['spawn', 'kill', 'dome', 'domeEnd', 'end']); // 遅れて届いても必ず反映するもの
 
 export class RemoteSim extends Sim {
@@ -55,13 +55,16 @@ export class RemoteSim extends Sim {
   damage() { } // 当たったかどうかはホストが決める
   blast(a) { a.sk = null; a.vx = a.vy = a.vz = 0; }
   uncloak() { }
+  toss(a) { if (!this.silent) super.toss(a); } // やり直しの計算では、二重に投げない
+  clink(q, v) { this.out('clink', { a: q.a, at: { x: q.x, y: q.y, z: q.z }, v }); }
+  pop(q) { if (q.t < -1.5) this.nades = this.nades.filter(o => o !== q); } // 爆発はホストの知らせを待つ
   punch() { }
   mechEnd(a) { a.mech = Math.max(a.mech, 0.001); } // 降りるのはホストの知らせを待つ
 
   step(dt) {
     const a = this.me, c = a.cmd; this.clock += dt;
     a.x = this.pos.x; a.y = this.pos.y; a.z = this.pos.z;
-    for (const k of ['slide', 'skill', 'jump', 'reload', 'fire']) if (c[k]) this.pend[k] = true; // 一瞬の入力も次の計算まで覚えておく
+    for (const k of ['slide', 'skill', 'jump', 'reload', 'fire', 'nade']) if (c[k]) this.pend[k] = true; // 一瞬の入力も次の計算まで覚えておく
     this.acc = Math.min(0.1, this.acc + dt); this.time = this.phase === 'live' ? Math.max(0, this.time - dt) : this.time;
     this.rt = Math.max(this.rt, this.now() + (this.off ?? 0) - clamp(0.07 + this.jit * 2, 0.08, 0.25)); if (this.rt > (this.snaps.at(-1)?.t ?? 0) + 1) this.rt = this.snaps.at(-1)?.t ?? 0;
     while (this.acc >= TICK) {
@@ -75,7 +78,7 @@ export class RemoteSim extends Sim {
     const k = this.acc / TICK, e = Math.exp(-dt * 12); this.ex *= e; this.ey *= e; this.ez *= e;
     a.x = mix(this.prev.x, this.pos.x, k) + this.ex; a.y = mix(this.prev.y, this.pos.y, k) + this.ey; a.z = mix(this.prev.z, this.pos.z, k) + this.ez;
     if (!a.alive) a.respawn = Math.max(0, a.respawn - dt);
-    this.domes = this.domes.filter(d => (d.t -= dt) > -0.5);
+    this.domes = this.domes.filter(d => (d.t -= dt) > -0.5); this.nadeStep(dt);
     this.others(dt); this.pump();
   }
   others(dt) {
@@ -83,7 +86,7 @@ export class RemoteSim extends Sim {
     const p = S[i], n = S[i + 1] || p, k = n === p ? 0 : clamp((this.rt - p.t) / (n.t - p.t), 0, 1);
     this.actors.forEach((a, j) => {
       if (a === this.me) return; const u = p.actors[j], w = n.actors[j], far = Math.hypot(w.x - u.x, w.z - u.z) > 3 || u.alive !== w.alive, m = far ? 0 : k;
-      Object.assign(a, { x: mix(u.x, w.x, m), y: mix(u.y, w.y, m), z: mix(u.z, w.z, m), vx: mix(u.vx, w.vx, m), vy: u.vy, vz: mix(u.vz, w.vz, m), yaw: turn(u.yaw, w.yaw, m), pitch: mix(u.pitch, w.pitch, m), alive: u.alive, low: u.low, air: u.air, sprinting: u.sprinting, reload: u.reload, protect: u.protect, slide: u.slide, cloak: u.cloak, hp: u.hp, mech: u.mech, armor: u.armor, boot: u.boot });
+      Object.assign(a, { x: mix(u.x, w.x, m), y: mix(u.y, w.y, m), z: mix(u.z, w.z, m), vx: mix(u.vx, w.vx, m), vy: u.vy, vz: mix(u.vz, w.vz, m), yaw: turn(u.yaw, w.yaw, m), pitch: mix(u.pitch, w.pitch, m), alive: u.alive, low: u.low, air: u.air, sprinting: u.sprinting, reload: u.reload, protect: u.protect, slide: u.slide, nadeH: u.nadeH, cloak: u.cloak, hp: u.hp, mech: u.mech, armor: u.armor, boot: u.boot });
       a.cmd.ads = u.ads; a.sk = u.sk ? { ...u.sk, t: u.sk.t + Math.max(0, this.rt - p.t) } : null; a.eyeH += ((a.mech > 0 ? MECH.eye : a.low ? MOVE.crouchEye ?? 1 : MOVE.eye) - a.eyeH) * Math.min(1, dt * 14);
       if (a.alive && !a.air && !a.slide) { a.rstep += Math.hypot(a.vx, a.vz) * dt; if (a.rstep > (a.sprinting ? 2.6 : 2.1)) { a.rstep = 0; if (!a.low) this.out('step', { a }); } }
     });
@@ -92,11 +95,12 @@ export class RemoteSim extends Sim {
   pump() {
     const keep = []; const q = this.evq; this.evq = [];
     for (const m of q) {
-      let e; try { const [t, k, id, d] = m, mine = id === this.id || ['hit', 'guard', 'kill'].includes(k) && d?.[0] === this.id || ['count', 'end', 'dome', 'domeEnd', 'zone', 'zoneOwn'].includes(k);
+      let e; try { const [t, k, id, d] = m, mine = id === this.id || ['hit', 'guard', 'kill'].includes(k) && d?.[0] === this.id || ['count', 'end', 'dome', 'domeEnd', 'zone', 'zoneOwn', 'nade'].includes(k) || k === 'boom' && !!d?.[2]; // グレネードは、よける時間が減らないようすぐ見せる
         if (!mine && t > this.rt) { keep.push(m); continue; } if (id === this.id && MINE.has(k)) continue; if (!mine && t < this.rt - 1.5 && !KEEP.has(k)) continue;
         e = readEvent(this, m);
         if (k === 'spawn') { const a = e.a; Object.assign(a, cleanKit(e), { name: e.name }); a.maxHp = CLASSES[a.cls].hp;
-          if (a === this.me) { this.gen = e.gen; Object.assign(a, { ...e.pos, yaw: e.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, alive: true, hp: a.maxHp, sk: null, cloak: 0, mech: 0, armor: 0, boot: 0, kb: 0, cmd: newCmd() }); this.pos = { ...e.pos }; this.prev = { ...e.pos }; this.hist = []; this.ex = this.ey = this.ez = 0; } }
+          if (a === this.me) { this.gen = e.gen; Object.assign(a, { ...e.pos, yaw: e.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, alive: true, hp: a.maxHp, sk: null, cloak: 0, mech: 0, armor: 0, boot: 0, kb: 0, nadeH: 0, nadeCd: 0, cmd: newCmd() }); this.pos = { ...e.pos }; this.prev = { ...e.pos }; this.hist = []; this.ex = this.ey = this.ez = 0; } }
+        else if (k === 'nade') this.nades.push(e.q); else if (k === 'boom' && e.nade) this.nades = this.nades.filter(q => q.a !== e.a);
         else if (k === 'dome') { e.dome.r = SKILL.dome.radius; this.domes.push(e.dome); } else if (k === 'domeEnd') { if (!e.dome) continue; e.dome.t = 0; }
         else if (k === 'end') { this.ended = true; this.phase = 'end'; }
       } catch { continue; } // 壊れた知らせは無視する
