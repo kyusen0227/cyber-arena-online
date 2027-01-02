@@ -25,7 +25,7 @@ const still = s => { for (const a of s.actors) a.brain = null; return s; };
 test('入力と状態の詰め替えで値が変わらない', () => {
   const s = new Sim({ seed: 3 }), a = s.actors[0]; Object.assign(a.cmd, { f: 0.5, r: -1, fire: true, skill: true }); a.yaw = 1.234; a.pitch = -0.4;
   const i = quantInput(a, 77, 12.5, 3), [o] = readInputs(packInputs([i])); assert.deepEqual(o, i);
-  a.sk = { k: 'beam', phase: 'fire', t: 0.5, tick: 0 }; a.ack = 9; const q = readSnap(packSnap(s, a)); assert.equal(q.actors.length, 6); assert.equal(q.own.ack, 9); assert.equal(q.own.st.sk.k, 'beam'); assert.ok(Math.abs(q.actors[3].x - s.actors[3].x) < 0.01); assert.ok(packSnap(s, a).byteLength < 520);
+  a.sk = { k: 'beam', phase: 'fire', t: 0.5, tick: 0 }; a.ack = 9; const q = readSnap(packSnap(s, a)); assert.equal(q.actors.length, 6); assert.equal(q.own.ack, 9); assert.equal(q.own.st.sk.k, 'beam'); assert.ok(Math.abs(q.actors[3].x - s.actors[3].x) < 0.01); assert.ok(packSnap(s, a).byteLength < 560);
 });
 test('壊れた通信や不正な値を受け付けない', () => {
   for (const b of [new ArrayBuffer(0), new ArrayBuffer(3), new Uint8Array([1, 200, 0]).buffer, 'x', null]) { assert.deepEqual(readInputs(b), []); assert.equal(readSnap(b), null); }
@@ -84,7 +84,7 @@ test('ランダムマッチ: 途中参加の知らせと、次の試合でのチ
 test('人とCPUが混ざった試合が最後まで進み、全員の得点が一致する', () => {
   const w = world({ guests: 3, lag: 0.06, loss: 0.04 }), s = w.start(); let n = 0; for (const g of w.G) g.sim.me.cmd.f = 1;
   w.run(310, () => { if (s.phase !== 'end' && ++n % 30 === 0) for (const g of w.G) { const me = g.sim.me; me.yaw += Math.sin(n) * 0.8; me.cmd.fire = n % 60 === 0; me.cmd.skill = n % 90 === 0; } });
-  assert.equal(s.phase, 'end'); for (const g of w.G) { assert.equal(g.sim.phase, 'end'); assert.deepEqual(g.sim.score, s.score); const a = g.err.filter(e => e > 0.3).length / g.err.length; assert.ok(a < 0.03, '大きな修正 ' + a); } assert.ok(Object.keys(WEAPONS).length === 4);
+  assert.equal(s.phase, 'end'); for (const g of w.G) { assert.equal(g.sim.phase, 'end'); assert.deepEqual(g.sim.score, s.score); const a = g.err.filter(e => e > 0.3).length / g.err.length; assert.ok(a < 0.03, '大きな修正 ' + a); } 
 });
 test('メック: 参加者の手元の動きと発射がホストと一致し、乗り降りが全員に見える', () => {
   for (const [lag, loss] of [[0.03, 0], [0.1, 0.05]]) {

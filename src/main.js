@@ -10,6 +10,7 @@ import { SeaWorld } from './stage-sea.js';
 import { ShrineWorld } from './stage-shrine.js';
 import { EDGE } from './suit-mat.js';
 import { ViewModel } from './weapon.js';
+import { LENS } from './gun.js';
 import { Character, loadSuits } from './characters.js';
 import { MechBody, CoreView, mechModel } from './mech.js';
 import { ZoneView } from './zone.js';
@@ -112,8 +113,8 @@ function onEvent(k, e) {
   if (inPlay) mood(k, e, mine);
   if (k === 'shot') {
     const hitMe = e.rays.some(r => r.hit === me);
-    if (mine) { vm.fire(); vm.muzzleWorld(cam, tv); shake = Math.min(1, shake + 0.16); } else if (chars[e.a.id]) { chars[e.a.id].fire(); chars[e.a.id].muzzleWorld(tv); }
-    for (const r of e.rays) fx.tracer(tv, r.to, TEAM[e.a.team].color); fx.flash(tv, mine ? 0.55 : 1); if (Math.random() < 0.35) fx.smoke(tv, { x: e.d.x, y: 0.4, z: e.d.z }, 0.22, 0.14);
+    if (mine) { vm.fire(); vm.muzzleWorld(cam, tv); shake = Math.min(1, shake + (e.a.weapon === 'sniper' ? 0.5 : 0.16)); } else if (chars[e.a.id]) { chars[e.a.id].fire(); chars[e.a.id].muzzleWorld(tv); }
+    for (const r of e.rays) fx.tracer(tv, r.to, TEAM[e.a.team].color, e.a.weapon === 'sniper' ? 2.6 : 1); fx.flash(tv, mine ? 0.55 : 1); if (Math.random() < 0.35) fx.smoke(tv, { x: e.d.x, y: 0.4, z: e.d.z }, 0.22, 0.14);
     if (inPlay) audio.play('shot', mine ? null : e.o, mine, e.a.weapon); hud.radar.ping(e.a);
     e.rays.forEach((r, i) => { if (r.n) { const on = world.kindAt(r.to); fx.impact(r.to, r.n, i < 2, on); if (on === 'water' && !i) world.wet(r.to); if (inPlay && !i && Math.random() < 0.6) audio.play('impact', r.to, false, on); } if (r.dome) { fx.domeHit(r.dome); fx.burst(r.to, null, 4, TEAM[r.dome.team].color, 4); if (inPlay && !i) audio.play('block', r.to); } });
     if (me?.alive && !mine && e.a.team !== me.team && inPlay) { // かすめた弾の音
@@ -216,13 +217,16 @@ function frame(dt) {
   if (state !== 'pause' || net) {
     time += dt; if (state === 'play' && me.alive) look = input.apply(me, dt, sim); else if (input) input.dx = input.dy = 0;
     const n = Math.ceil(dt / (1 / 60)); if (sim.remote) sim.step(dt); else for (let i = 0; i < n; i++) sim.step(dt / n); net?.frame(dt);
-    for (const c of chars) { if (c) c.near = me?.alive ? Math.hypot(c.a.x - me.x, c.a.y - me.y, c.a.z - me.z) : 99; c?.update(dt); } if (!at) camera(dt); skillFx(); mechFx(dt); fx.update(dt, cam); hurt = Math.max(0, hurt - dt * 1.6); shake = Math.max(0, shake - dt * 5);
+    for (const c of chars) { if (c) c.near = me?.alive ? Math.hypot(c.a.x - me.x, c.a.y - me.y, c.a.z - me.z) : 99; c?.update(dt); } if (!at) camera(dt); skillFx(); glints(); mechFx(dt); fx.update(dt, cam); hurt = Math.max(0, hurt - dt * 1.6); shake = Math.max(0, shake - dt * 5);
   }
   if (at) heroFrame(dt, at); world.update(time, cam); audio.listener(cam, cam.rotation.y);
   const gun = !!me && me.alive && state !== 'menu' && !at; if (gun && (state !== 'pause' || net)) vm.update(dt, me, look, cam, cam.aspect);
-  if (me && state !== 'menu') { const px = me.mech > 0 ? innerHeight * 0.022 : Math.tan(sim.spread(me)) / Math.tan(cam.fov * Math.PI / 360) * innerHeight / 2; hud.update(sim, me, dt, px, gun ? vm.ads : 0); if (opt.radar) hud.radar.update(dt, sim, me); hud.float(dt, project); tags(); if (state === 'play') { const c = coach.tick(dt, me, sim); if (c.changed) save(); hud.coach(c.step, me, input.touch ? 0 : input.soft ? 2 : 1); } else hud.coach(null); }
+  if (me && state !== 'menu') { const px = me.mech > 0 ? innerHeight * 0.022 : Math.tan(sim.spread(me)) / Math.tan(cam.fov * Math.PI / 360) * innerHeight / 2; hud.update(sim, me, dt, px, gun ? vm.ads : 0); aimed(gun ? vm.scoped : 0, px); if (opt.radar) hud.radar.update(dt, sim, me); hud.float(dt, project); tags(); if (state === 'play') { const c = coach.tick(dt, me, sim); if (c.changed) save(); hud.coach(c.step, me, input.touch ? 0 : input.soft ? 2 : 1); } else hud.coach(null); }
   const [hx, , hz] = SPOTS[world.id].at, off = at ? chars.filter(c => c && (c.g.visible || c.mech) && Math.hypot(c.a.x - hx, c.a.z - hz) < 9) : []; for (const c of off) { c.was = c.g.visible; c.g.visible = false; if (c.mech) c.mech.g.visible = false; } // 主役の前を人が横切らないようにする
-  cam.updateMatrixWorld(); if (world.refl.on) world.reflect(renderer, cam, [fx.sp]); post.render(gun, { t: time % 100, hurt: at ? 0 : hurt, low: !at && me?.alive && me.hp < 40 && !(me.mech > 0) && state !== 'menu' ? 1 - me.hp / 40 : 0, ads: gun ? vm.ads : 0 }); for (const c of off) { c.g.visible = c.was; if (c.mech) c.mech.g.visible = true; }
+  cam.updateMatrixWorld(); if (world.refl.on) world.reflect(renderer, cam, [fx.sp]); post.render(gun, { t: time % 100, hurt: at ? 0 : hurt, low: !at && me?.alive && me.hp < 40 && !(me.mech > 0) && state !== 'menu' ? 1 - me.hp / 40 : 0, ads: gun ? vm.ads * (1 - vm.scoped) : 0 }); for (const c of off) { c.g.visible = c.was; if (c.mech) c.mech.g.visible = true; }
+}
+function aimed(k, px) { // スコープの画面に、狙っている先までの距離と、次に撃てるまでを出す
+  if (k < 0.01) return hud.scope(0); const o = sim.eye(me), d = sim.aim(me.yaw, me.pitch), W = WEAPONS[me.weapon]; let t = sim.phys.ray(o, d, W.range)?.t ?? Infinity; for (const e of sim.actors) if (e.alive && e.team !== me.team && !(e.cloak > 0)) t = Math.min(t, sim.rayActor(o, d, e)?.t ?? Infinity); hud.scope(k, px, t < W.range ? Math.round(t) : null, 1 - me.fireT / W.interval);
 }
 const sa = V(), sb = V();
 function skillFx() { // 光線とメテオの尾。試合の状態から毎フレーム描く
@@ -233,6 +237,14 @@ function skillFx() { // 光線とメテオの尾。試合の状態から毎フ�
       if (a === me) sa.set(-0.24, -0.17, -0.75).applyQuaternion(cam.quaternion).add(cam.position); else if (chars[a.id]) chars[a.id].palmWorld(sa); else continue;
       const t = a.sk.t, B = SKILL.beam; fx.beam(a.id, sa, sb, a.sk.phase === 'charge' ? -t / B.charge : Math.min(1, t * 12, (B.time - t) * 6), c); if (a.sk.phase === 'fire') { fx.flash(sa, a === me ? 0.15 : 0.5); if (a === me) shake = Math.max(shake, 0.75); }
     } else if (a.sk.phase === 'dash') { sa.set(a.x, a.y + 0.9, a.z); if (a !== me) { fx.burst(sa, null, 7, 0xff9030, 4, 2, 0.45); fx.smoke(sa, { x: 0, y: 0.4, z: 0 }, 1.1, 0.3); } else shake = Math.max(shake, 0.6); }
+  }
+}
+// こちらを狙っている敵のスコープを光らせる。狙われていることに気づけるように
+function glints() {
+  for (const a of sim.actors) {
+    if (!WEAPONS[a.weapon].aimT || a === me || !chars[a.id]) continue; let k = 0;
+    if (me?.alive && a.alive && a.team !== me.team && a.cmd.ads && !(a.mech > 0) && !(a.cloak > 0)) { const d = sim.aim(a.yaw, a.pitch), x = cam.position.x - a.x, y = cam.position.y - a.y - a.eyeH, z = cam.position.z - a.z, l = Math.hypot(x, y, z); k = Math.max(0, Math.min(1, ((d.x * x + d.y * y + d.z * z) / l - 0.985) * 90)) * Math.min(1, Math.max(0, l - 6) / 6); }
+    const g = chars[a.id].rifle.group; if (k > 0) { g.updateWorldMatrix(true, false); g.localToWorld(sa.copy(LENS)); sb.copy(cam.position).sub(sa); const l = sb.length(); sa.addScaledVector(sb, 0.25 / l); k *= 0.8 + 0.2 * Math.sin(time * 9); } fx.glint(a.id, sa, k); if (k > 0) fx.glints[a.id % fx.glints.length].scale.setScalar(0.55 + sa.distanceTo(cam.position) * 0.035);
   }
 }
 const look0 = V(), lookAt = V();

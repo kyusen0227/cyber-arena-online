@@ -2,7 +2,7 @@
 import { WEAPONS, CLASSES } from './config.js';
 import { newCmd } from './sim.js';
 
-export const PROTO = 5, SEND_HZ = 30, MAX_HUMANS = 6;
+export const PROTO = 6, SEND_HZ = 30, MAX_HUMANS = 6;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), num = v => Number.isFinite(v) ? v : 0;
 const BITS = ['jump', 'sprint', 'crouch', 'slide', 'fire', 'ads', 'reload', 'skill'];
 const PHASES = ['countdown', 'live', 'end'], SK = [null, ['meteor', 'rise'], ['meteor', 'dash'], ['beam', 'charge'], ['beam', 'fire']];
@@ -42,7 +42,7 @@ export function readInputs(buf) { // 相手から届く値なので、範囲を�
 }
 
 const skCode = s => s ? SK.findIndex(q => q && q[0] === s.k && q[1] === s.phase) : 0;
-const SELF = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'slide', 'slideCd', 'sx', 'sz', 'coyote', 'jumpBuf', 'eyeH', 'reload', 'fireT', 'bloom', 'charge', 'respawn', 'cloak', 'protect', 'hp', 'hurtT', 'mech', 'armor', 'boot', 'ejT', 'pnT', 'pnW', 'kb'];
+const SELF = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'slide', 'slideCd', 'sx', 'sz', 'coyote', 'jumpBuf', 'eyeH', 'reload', 'fireT', 'bloom', 'aim', 'charge', 'respawn', 'cloak', 'protect', 'hp', 'hurtT', 'mech', 'armor', 'boot', 'ejT', 'pnT', 'pnW', 'kb'];
 const HEAD = 42, ACT = 36, OWN = SELF.length * 8 + 24;
 export function packSnap(sim, me) {
   const n = sim.actors.length, v = new DataView(new ArrayBuffer(HEAD + n * ACT + (me ? OWN : 0)));

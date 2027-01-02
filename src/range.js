@@ -12,7 +12,7 @@ export class RangeSim extends Sim {
   }
   // 人が歩いて行ける床。灯籠や屋台の上のような、立てるはずのない所に的を出さない
   get floors() { if (!this.walk) { const q = [this.nav.nearest(this.map.range)], on = new Set(q); while (q.length) for (const l of q.pop().links) if (!on.has(l.n)) { on.add(l.n); q.push(l.n); } this.walk = [...on]; } return this.walk; }
-  get far() { return Math.max(12, Math.min(RANGE.far, WEAPONS[this.me.weapon].pref[1] * 1.3)); } // 的の一番遠い距離。武器の間合いに合わせる
+  get far() { return Math.max(12, Math.min(WEAPONS[this.me.weapon].aimT ? RANGE.scope : RANGE.far, WEAPONS[this.me.weapon].pref[1] * 1.3)); } // 的の一番遠い距離。武器の間合いに合わせる
   coreStep() { }
   spawn(a) {
     if (!this.me) return super.spawn(a); // 親の組み立ての途中

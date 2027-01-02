@@ -18,14 +18,19 @@ const gun = (own, { lo, mid, body, hard, tail, snap = 1, sub = 1, mech = [] }) =
 };
 const RIFLE = { lo: 52, mid: 1500, body: 0.085, hard: 3.2, tail: 0.3, mech: [[0.046, 4100, 0.16]] }, SCATTER = { lo: 38, mid: 1050, body: 0.19, hard: 4.6, tail: 0.55, sub: 1.3, mech: [] };
 const SMG = { lo: 78, mid: 2100, body: 0.05, hard: 2.6, tail: 0.17, snap: 0.8, sub: 0.75, mech: [[0.034, 5200, 0.15]] }, BURST = { lo: 60, mid: 1900, body: 0.07, hard: 3.6, tail: 0.28, snap: 1.25, mech: [[0.04, 3500, 0.13]] };
+const SNIPER = { lo: 34, mid: 1250, body: 0.17, hard: 5.2, tail: 0.95, snap: 1.7, sub: 1.5 }, LMG = { lo: 50, mid: 1150, body: 0.075, hard: 4.2, tail: 0.24, snap: 0.9, sub: 1.1, mech: [[0.036, 2700, 0.2], [0.058, 4600, 0.1]] };
 const MAG = (k, t) => { clack(k, t, 1500, 0.5, 0.05); k.ns(k.fil('bandpass', 700, k.env(k.o, 0.03, 0.16, 0.14, t + 0.03), 0.8), t); }, IN = (k, t) => { clack(k, t, 1100, 0.9, 0.06); k.osc('sine', 150, k.env(k.o, 0.001, 0.07, 0.6, t), { t, to2: 70, dt: 0.06 }); clack(k, t + 0.03, 2300, 0.45); }, BOLT = (k, t) => { clack(k, t, 2500, 0.6, 0.05); clack(k, t + 0.11, 1800, 1, 0.05); ring(k, k.o, 980, 0.09, 0.16, t + 0.11); };
 // [長さ(秒), 左右の数, 種類の数, 作り方(道具, 高さのばらつき)]
 const MAKE = {
   rifle: [0.5, 2, 3, gun(true, RIFLE)], scatter: [0.85, 2, 2, gun(true, SCATTER)], smg: [0.34, 2, 3, gun(true, SMG)], burst: [0.48, 2, 3, gun(true, BURST)],
   rifleF: [0.6, 1, 2, gun(false, RIFLE)], scatterF: [1, 1, 2, gun(false, SCATTER)], smgF: [0.4, 1, 2, gun(false, SMG)], burstF: [0.56, 1, 2, gun(false, BURST)],
+  sniper: [1.3, 2, 2, gun(true, SNIPER)], lmg: [0.44, 2, 3, gun(true, LMG)], sniperF: [1.6, 1, 2, gun(false, SNIPER)], lmgF: [0.52, 1, 2, gun(false, LMG)],
   // リロード。長さは銃ごとの時間に合わせる
   rl_rifle: [1.9, 1, 1, k => { MAG(k, 0.2); IN(k, 1.05); BOLT(k, 1.45); }], rl_burst: [1.9, 1, 1, k => { MAG(k, 0.24); IN(k, 1.0); clack(k, 1.4, 3000, 0.6); BOLT(k, 1.52); }], rl_smg: [1.6, 1, 1, k => { MAG(k, 0.15); IN(k, 0.82); BOLT(k, 1.15); }],
   rl_scatter: [2.05, 1, 1, k => { for (let i = 0; i < 5; i++) { const t = 0.18 + i * 0.25; clack(k, t, 1500 + i * 60, 0.5, 0.04); k.osc('sine', 210, k.env(k.o, 0.001, 0.05, 0.35, t + 0.05), { t: t + 0.05, to2: 120, dt: 0.05 }); } clack(k, 1.55, 1300, 0.9, 0.08); clack(k, 1.72, 1750, 1, 0.07); k.osc('sine', 130, k.env(k.o, 0.001, 0.08, 0.5, 1.72), { t: 1.72, to2: 62, dt: 0.07 }); }],
+  rl_sniper: [2.55, 1, 1, k => { clack(k, 0.1, 2100, 0.6, 0.05); MAG(k, 0.34); IN(k, 1.36); BOLT(k, 1.92); clack(k, 2.16, 1400, 0.7, 0.05); }],
+  rl_lmg: [3.35, 1, 1, k => { clack(k, 0.14, 1700, 0.7, 0.07); MAG(k, 0.42); k.osc('sine', 95, k.env(k.o, 0.002, 0.14, 0.7, 1.72), { t: 1.72, to2: 48, dt: 0.1 }); IN(k, 1.7); for (let i = 0; i < 6; i++) clack(k, 2 + i * 0.055, 3300 + i * 420 % 1100, 0.3, 0.03); clack(k, 2.42, 1250, 1, 0.08); BOLT(k, 2.78); }],
+  bolt: [0.72, 1, 2, (k, r) => { clack(k, 0.02, 2500 * r, 0.5, 0.04); k.ns(k.fil('bandpass', 2900 * r, k.env(k.o, 0.03, 0.1, 0.22, 0.1), 1.4), 0.1); clack(k, 0.2, 1700 * r, 1, 0.06); k.ns(k.fil('bandpass', 2300 * r, k.env(k.o, 0.03, 0.09, 0.2, 0.36), 1.4), 0.36); clack(k, 0.46, 1350 * r, 1, 0.06); clack(k, 0.57, 2300 * r, 0.5, 0.04); }],
   pump: [0.4, 1, 2, (k, r) => { clack(k, 0.02, 1250 * r, 0.8, 0.07); clack(k, 0.17, 1700 * r, 1, 0.06); k.osc('sine', 140, k.env(k.o, 0.001, 0.07, 0.4, 0.17), { t: 0.17, to2: 70, dt: 0.06 }); }],
   dry: [0.1, 1, 1, k => clack(k, 0, 2900, 1, 0.03)],
   // 手応え。銃声に埋もれないよう、銃声の薄い高さに置く

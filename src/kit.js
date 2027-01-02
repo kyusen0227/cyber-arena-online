@@ -4,9 +4,9 @@ import { CLASSES, WEAPONS } from './config.js';
 export const UNIFORM = { tank: '#e9b23c', assassin: '#a9b4e6', support: '#f0763c', esper: '#d9ae63' }; // 制服の色
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const max = (o, f) => Math.max(...Object.values(o).map(f)), bar = (label, f, o, v, show = f(v), unit = '') => ({ label, v: show, unit, k: f(v) / max(o, f) });
-const perSec = W => W.burst / W.interval, power = W => W.body * W.pellets * perSec(W);
+const perSec = W => W.burst / W.interval, power = W => W.body * W.pellets; // 威力は1発（散弾は8発の合計）
 export const clsStats = k => { const C = CLASSES[k]; return [bar('体力', c => c.hp, CLASSES, C), bar('速さ', c => Math.round(c.speed * 100), CLASSES, C)]; };
-export const gunStats = k => { const W = WEAPONS[k]; return [bar('威力', power, WEAPONS, W, Math.round(power(W)), '/秒'), bar('連射', perSec, WEAPONS, W, perSec(W).toFixed(1), '発/秒'), bar('間合い', w => w.pref[1], WEAPONS, W, `${W.pref[0]}〜${W.pref[1]}`, 'm'), bar('弾数', w => w.mag, WEAPONS, W)]; };
+export const gunStats = k => { const W = WEAPONS[k]; return [bar('威力', power, WEAPONS, W, Math.round(power(W)), '/発'), bar('連射', perSec, WEAPONS, W, perSec(W).toFixed(1), '発/秒'), bar('間合い', w => w.pref[1], WEAPONS, W, `${W.pref[0]}〜${W.pref[1]}`, 'm'), bar('弾数', w => w.mag, WEAPONS, W)]; };
 // 活躍の度合い。エリア制圧では、守った6秒を1人撃破と同じに数える
 export const worth = a => a.kills + (a.cap || 0) / 6;
 export const mvp = list => list.slice().sort((a, b) => worth(b) - worth(a) || a.deaths - b.deaths || (b.hits || 0) - (a.hits || 0))[0];

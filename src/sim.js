@@ -1,5 +1,5 @@
 // 試合そのもの。画面・音・通信に依存せず、起きたことは emit() で知らせる。
-import { MOVE, WEAPONS, CLASSES, SKILL, MECH, MATCH, MODES, ZONE, cleanMode, DIFFICULTY, BOT_NAMES } from './config.js';
+import { MOVE, WEAPONS, CLASSES, SKILL, MECH, MATCH, MODES, ZONE, cleanMode, DIFFICULTY, BOT_NAMES, BOT_GUNS } from './config.js';
 import { buildMap } from './map-data.js';
 import { Physics } from './physics.js';
 import { Nav } from './nav.js';
@@ -27,11 +27,11 @@ export class Sim {
     this.phase = 'countdown';
     this.count = MATCH.countdown;
     this.actors = [];
-    const cls = ['esper', 'support', 'assassin', 'tank', 'assassin', 'esper'], wpn = ['rifle', 'rifle', 'smg', 'scatter', 'smg', 'burst'];
+    const cls = ['esper', 'support', 'assassin', 'tank', 'assassin', 'esper'];
     this.domes = []; this.core = { on: false, t: MECH.first, age: 0, rider: -1, go: [true, true] }; // オーバーコアと、いま乗っている人
     for (let i = 0; i < MATCH.perTeam * 2; i++) {
       const P = roster ? roster[i] : human && i === 0 ? { name: playerName, cls: pCls, weapon: pWpn } : null, me = !!P;
-      const a = { id: i, team: i < MATCH.perTeam ? 0 : 1, human: me, cls: me && Object.hasOwn(CLASSES, P.cls) ? P.cls : cls[i], weapon: me && Object.hasOwn(WEAPONS, P.weapon) ? P.weapon : wpn[i], charge: 0,
+      const a = { id: i, team: i < MATCH.perTeam ? 0 : 1, human: me, cls: me && Object.hasOwn(CLASSES, P.cls) ? P.cls : cls[i], weapon: me && Object.hasOwn(WEAPONS, P.weapon) ? P.weapon : BOT_GUNS[cls[i]][Math.floor(this.rand() * BOT_GUNS[cls[i]].length)], charge: 0,
         name: me ? P.name : (BOT_NAMES[human && !roster ? i - 1 : i] || 'CPU' + i), cmd: newCmd(),
         kills: 0, deaths: 0, shots: 0, hits: 0, heads: 0, streak: 0, best: 0, cap: 0 };
       this.actors.push(a);
@@ -60,7 +60,7 @@ export class Sim {
     if (a.next) { a.cls = a.next.cls; a.weapon = a.next.weapon; a.next = null; } // 装備の変更は復帰時に反映
     a.maxHp = CLASSES[a.cls].hp;
     Object.assign(a, { x: best.x, y: best.y, z: best.z, yaw: best.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, air: false,
-      hp: a.maxHp, alive: true, ammo: WEAPONS[a.weapon].mag, sk: null, cloak: 0, skHeld: true, burstN: 0, reload: 0, fireT: 0, bloom: 0, slide: 0, slideCd: 0, sx: 0, sz: 0,
+      hp: a.maxHp, alive: true, ammo: WEAPONS[a.weapon].mag, sk: null, cloak: 0, skHeld: true, burstN: 0, reload: 0, fireT: 0, bloom: 0, aim: 0, slide: 0, slideCd: 0, sx: 0, sz: 0,
       mech: 0, armor: 0, boot: 0, ejT: 0, pnT: 0, pnW: 0, kb: 0, low: false, eyeH: MOVE.eye, hurtT: 99, protect: MATCH.protect, respawn: 0, stepD: 0, coyote: 0, jumpBuf: 0, recoil: 0 });
     a.brain?.reset(); a.hist = []; if (a.inq) a.spawnHold = a.gen = ((a.gen || 0) % 250) + 1;
     this.emit('spawn', { a });
@@ -152,7 +152,7 @@ export class Sim {
       a.vx = a.sx * s; a.vz = a.sz * s;
     } else {
       const s = big ? a.sprinting ? MECH.run : MECH.walk : (a.sprinting ? MOVE.sprint : MOVE.walk) * (c.ads ? MOVE.adsMul : 1) * (a.low ? MOVE.crouchMul : 1) *
-        CLASSES[a.cls].speed * (a.cloak > 0 ? SKILL.cloak.speed : 1) * (beam ? SKILL.beam.slow : 1);
+        CLASSES[a.cls].speed * WEAPONS[a.weapon].speed * (a.cloak > 0 ? SKILL.cloak.speed : 1) * (beam ? SKILL.beam.slow : 1);
       const k = Math.min(1, (a.kb > 0 ? 0.9 : a.air ? 3 : big ? 7 : len > 0.05 ? 13 : 11) * dt); a.kb = Math.max(0, a.kb - dt); // 殴り飛ばされている間は踏ん張れない
       a.vx += (dx * s - a.vx) * k; a.vz += (dz * s - a.vz) * k;
     }
@@ -189,8 +189,8 @@ export class Sim {
     a.fireT = Math.max(0, a.fireT - dt); a.protect = Math.max(0, a.protect - dt); a.hurtT += dt;
     a.bloom = Math.max(0, a.bloom - dt * 0.05);
     if (a.hurtT > MATCH.regenDelay && a.hp < a.maxHp) a.hp = Math.min(a.maxHp, a.hp + MATCH.regenRate * dt);
+    const W = WEAPONS[a.weapon]; a.aim = !c.ads || a.sk || a.reload > 0 ? 0 : W.aimT ? Math.min(1, a.aim + dt / W.aimT) : 1; // 狙いが定まった度合い
     if (a.sk) return;
-    const W = WEAPONS[a.weapon];
     if (a.burstN > 0) { // 3点バーストの残り
       if (a.fireT <= 0) { a.burstN = a.ammo > 0 ? a.burstN - 1 : 0; if (a.ammo > 0) this.shoot(a, a.burstN > 0 ? W.gap : W.interval - W.gap * (W.burst - 1)); }
       return;
@@ -204,8 +204,8 @@ export class Sim {
     if (c.fire && a.fireT <= 0) { a.burstN = W.burst - 1; this.shoot(a, W.burst > 1 ? W.gap : W.interval); }
   }
   spread(a) {
-    const W = WEAPONS[a.weapon], m = a.cmd.ads ? 0.3 : 1;
-    return (a.cmd.ads ? W.spreadAds : W.spreadHip) + a.bloom * m +
+    const W = WEAPONS[a.weapon], k = W.aimT ? a.aim ** 3 : a.cmd.ads ? 1 : 0, m = 1 - 0.7 * k;
+    return W.spreadHip + (W.spreadAds - W.spreadHip) * k + (W.settle ? Math.max(0, W.settle - a.bloom) : a.bloom) * m +
       Math.min(1, Math.hypot(a.vx, a.vz) / MOVE.sprint) * W.spreadMove * m + (a.air ? W.spreadAir : 0);
   }
   aim(yaw, pitch) { const c = Math.cos(pitch); return { x: -Math.sin(yaw) * c, y: Math.sin(pitch), z: -Math.cos(yaw) * c }; }
@@ -240,7 +240,7 @@ export class Sim {
       if (hit) {
         const f = W.fall ? 1 - (1 - W.fall[2]) * clamp((dist - W.fall[0]) / (W.fall[1] - W.fall[0]), 0, 1) : 1;
         const m = sum.get(hit) || { v: 0, n: 0, heads: 0, at: to };
-        m.v += (head ? W.head : W.body) * f; m.n++; if (head) m.heads++; sum.set(hit, m);
+        m.v += (head ? W.head : W.body) * (hit.mech > 0 ? W.armor : f); m.n++; if (head) m.heads++; sum.set(hit, m);
       }
     }
     a.bloom = Math.min(W.bloomMax, a.bloom + W.bloom);

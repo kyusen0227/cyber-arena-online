@@ -1,5 +1,6 @@
 // キーボード・マウス、タッチ、ゲームパッドを1つの入力(cmd)にまとめる
 import { assist } from './assist.js';
+import { WEAPONS } from './config.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), $ = id => document.getElementById(id);
 export class Input {
   constructor(canvas, opt, { onPause, onTab }) {
@@ -36,9 +37,9 @@ export class Input {
     if (!this.opt.buzz || !this.soft) return; try { if (this.touch) navigator.vibrate?.(ms); else this.dev?.vibrationActuator?.playEffect('dual-rumble', { duration: ms * 1.6, strongMagnitude: k, weakMagnitude: Math.min(1, k * 1.3) })?.catch?.(() => {}); } catch { /* 振動できない端末 */ }
   }
   apply(a, dt, sim) { // 視点と行動を反映する。戻り値は銃の揺れに使う
-    this.now += dt; this.gamepad(dt); const k = this.keys, c = a.cmd, P = this.pad, T = this.t, S = this.stick;
+    this.now += dt; this.gamepad(dt); const k = this.keys, c = a.cmd, P = this.pad, T = this.t, S = this.stick, W = WEAPONS[a.weapon];
     const ar = dt * 900; if (k.ArrowLeft) this.dx -= ar; if (k.ArrowRight) this.dx += ar; if (k.ArrowUp) this.dy -= ar * 0.7; if (k.ArrowDown) this.dy += ar * 0.7;
-    const act = this.dx || this.dy || S.f || S.r || P.f || P.r || T.fire || P.fire, aid = this.soft && sim ? assist(sim, a, this.aid, this.opt.assist, act) : 1, s = 0.0022 * this.opt.sens * (c.ads ? 0.62 : 1) * aid, look = { dx: this.dx, dy: this.dy }; a.yaw -= this.dx * s; a.pitch = clamp(a.pitch - this.dy * s * (this.opt.invert ? -1 : 1), -1.5, 1.5); this.dx = this.dy = 0;
+    const act = this.dx || this.dy || S.f || S.r || P.f || P.r || T.fire || P.fire, aid = this.soft && sim ? assist(sim, a, this.aid, this.opt.assist, act) : 1, s = 0.0022 * this.opt.sens * (c.ads ? W.aimT ? 1 + (W.adsSens - 1) * a.aim : W.adsSens : 1) * aid, look = { dx: this.dx, dy: this.dy }; a.yaw -= this.dx * s; a.pitch = clamp(a.pitch - this.dy * s * (this.opt.invert ? -1 : 1), -1.5, 1.5); this.dx = this.dy = 0;
     c.f = clamp((k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0) + S.f + P.f, -1, 1); c.r = clamp((k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0) + S.r + P.r, -1, 1);
     c.fire = !!(this.mouse[0] || k.KeyF || T.fire || P.fire); c.ads = !!(this.mouse[2] || k.KeyV || this.adsT || P.ads) && a.reload <= 0; c.jump = !!(k.Space || T.jump || P.jump); c.reload = !!(k.KeyR || T.reload || P.reload); c.skill = !!(this.skillQ || k.KeyQ || T.skill || P.skill); this.skillQ = false;
     if (a.mech > 0) { if (this.adsT) { this.adsT = false; document.querySelector('#touch [data-b=ads]').classList.remove('on'); } c.skill ||= c.ads; c.ads = false; } // メックでは「狙う」もパンチになる

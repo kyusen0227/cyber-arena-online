@@ -41,6 +41,11 @@ export class Hud {
     for (const d of this.dirs) { d.t -= dt; const a = Math.atan2(-(d.x - me.x), -(d.z - me.z)) - me.yaw; d.el.style.transform = `rotate(${-a}rad)`; d.el.style.opacity = Math.max(0, d.t); if (d.t <= 0) d.el.remove(); } this.dirs = this.dirs.filter(d => d.t > 0);
     $('dead').hidden = me.alive || sim.phase === 'end'; if (this.last.dead !== me.alive) { this.last.dead = me.alive; $('touch').classList.toggle('dead', !me.alive); } if (!me.alive) this.set('respawn', Math.max(1, Math.ceil(me.respawn)));
   }
+  // スコープの画面。輪の大きさがばらつき、数字が距離。k=見えている度合い
+  scope(k, px, dist, ready) {
+    const el = $('scope'), on = k > 0.01; if (this.last.scope !== on) { this.last.scope = on; el.hidden = !on; $('hud').classList.toggle('scoped', on); } if (!on) return;
+    el.style.opacity = k; el.style.setProperty('--s', Math.min(160, px * 2).toFixed(1) + 'px'); el.classList.toggle('wide', px > 9); this.set('scd', dist === null ? '---' : dist + 'm'); $('scb').style.transform = `scaleX(${ready})`;
+  }
   // 与えたダメージ。続けて当てている間は、同じ数字に足していく
   pop(e, at, v, head, dead) {
     let p = this.pops.find(p => p.e === e && p.t > 0.35); if (!p) { if (this.pops.length > 7) this.pops.shift().el.remove(); p = { e, v: 0, el: document.createElement('b') }; $('dmg').append(p.el); this.pops.push(p); }

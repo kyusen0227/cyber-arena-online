@@ -28,7 +28,7 @@ export const TITLES = {
   breaker: { label: '鉄くず屋', how: '敵のメックを5機壊す', ...N(5, r => r.breaks) },
   caster: { label: '技の使い手', how: 'スキルで30人を倒す', ...N(30, r => r.skillKills) },
   mate: { label: '名脇役', how: 'アシストを50回する', ...N(50, r => r.assists) },
-  arms: { label: '武器庫', how: '4つの武器すべてで50人ずつ倒す', ...N(4, r => Object.values(r.weapon).filter(v => v >= 50).length) },
+  arms: { label: '武器庫', how: '4種類の武器で50人ずつ倒す', ...N(4, r => Object.values(r.weapon).filter(v => v >= 50).length) },
   allrole: { label: '何でも屋', how: '4つのクラスすべてで試合を終える', ...N(4, r => Object.values(r.cls).filter(v => v > 0).length) },
   online: { label: '顔なじみ', how: 'オンラインで10試合を終える', ...N(10, r => r.online) },
   range: { label: '的の天敵', how: '射撃練習で4000点を取る', ...N(4000, top, '点') },

@@ -62,7 +62,7 @@ export class BotBrain {
   update(dt) {
     const a = this.a, sim = this.sim, D = sim.diff, c = a.cmd;
     c.f = c.r = 0; c.fire = c.ads = c.sprint = c.jump = c.crouch = c.slide = c.reload = c.skill = false;
-    const big = a.mech > 0, W = big ? { pref: MECH.pref, mag: 0 } : WEAPONS[a.weapon]; if (this.seek && !sim.core.on) { this.seek = false; this.path = null; }
+    const big = a.mech > 0, W = big ? { pref: MECH.pref, mag: 0, aimT: 0, hold: 1 } : WEAPONS[a.weapon]; if (this.seek && !sim.core.on) { this.seek = false; this.path = null; }
     this.thinkT -= dt; this.repathT -= dt; this.restT -= dt; this.strafeT -= dt; this.lostT += dt;
     if (this.thinkT <= 0) { this.thinkT = 0.12 + sim.rand() * 0.06; this.think(); }
     if (this.target && !this.target.alive) { this.target = null; this.lastSeen = null; this.lostT = 9; }
@@ -100,7 +100,7 @@ export class BotBrain {
       this.seenT += dt;
       const eye = sim.eye(a), ty = t.y + (big ? 0.35 : t.mech > 0 ? 1.7 : t.low ? 0.65 : 1.2); // メックは足元を狙って爆風を当てる
       // 誤差はゆっくり揺れながら縮む。遠いほど当てにくい
-      const k = Math.exp(-dt * 2.2), w = D.err * (1 + Math.hypot(t.vx, t.vz) * 0.06) * Math.sqrt(dt) * 2;
+      const k = Math.exp(-dt * 2.2), w = D.err * (W.aimT ? 0.8 : 1) * (1 + Math.hypot(t.vx, t.vz) * 0.06) * Math.sqrt(dt) * 2;
       this.ex = this.ex * k + this.rnd(-w, w); this.ey = this.ey * k + this.rnd(-w, w) * 0.6;
       wantYaw = Math.atan2(-(t.x - a.x), -(t.z - a.z)) + this.ex;
       wantPitch = Math.atan2(ty - eye.y, dist) + this.ey;
@@ -118,7 +118,7 @@ export class BotBrain {
         if (sim.phys.blocked(nx, nz, a.y, big ? MECH.height : undefined, big ? MECH.radius : undefined) || a.y - sim.phys.ground(nx, nz, a.y) > 1) continue;
         this.strafe *= s; mx = sx; mz = sz; break;
       }
-      c.ads = !big && dist > 9 && a.weapon !== 'scatter';
+      c.ads = !big && dist > (W.aimT ? 6 : 9) && a.weapon !== 'scatter'; if (W.aimT && c.ads && a.hp >= 35 && dist < W.pref[1] && a.fireT < 0.45 && !a.reload) mx = mz = 0; // のぞき込んだら、撃つまで足を止める
     } else if (this.alert) { wantYaw = this.alert.yaw; sprint = false; }
 
     const dy = wrap(wantYaw - a.yaw), dp = wantPitch - a.pitch, tr = D.turn * dt;
@@ -128,8 +128,8 @@ export class BotBrain {
     if (t && this.seenT > D.react && !a.reload && this.restT <= 0 && a.cloak <= 0.5 && dist < (W.fall ? W.fall[1] * 1.5 : 80)) {
       const tol = Math.max(0.035, (big ? 1.2 : 0.55) / Math.max(dist, 1));
       if (Math.abs(wrap(wantYaw - a.yaw)) < tol && Math.abs(wantPitch - a.pitch) < tol) {
-        if (this.burst <= 0) this.burst = Math.round(this.rnd(D.burst[0], D.burst[1]));
-        c.fire = true;
+        if (this.burst <= 0) this.burst = Math.round(this.rnd(D.burst[0], D.burst[1]) * W.hold);
+        c.fire = !W.aimT || a.aim >= 1 || dist < 7; // のぞき込む銃は、狙いが定まるまで待つ
       }
     }
     if (!big) if (a.ammo === 0 || (!t && a.ammo < W.mag * 0.4 && this.lostT > 1.5)) c.reload = true;

@@ -4,6 +4,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // 作っておいた音の大きさ。[自分, ほかの人, 残響(自分), 残響(ほかの人), 届く距離]
 export const LV = {
   rifle: [0.5, 0.7, 0.16, 0.4, 80], scatter: [0.66, 0.85, 0.2, 0.45, 85], smg: [0.46, 0.62, 0.13, 0.36, 75], burst: [0.52, 0.7, 0.16, 0.42, 85], rl_rifle: [0.3, 0.3, 0.04, 0.1, 22], rl_scatter: [0.5, 0.4, 0.04, 0.1, 22], rl_smg: [0.3, 0.3, 0.04, 0.1, 22], rl_burst: [0.3, 0.3, 0.04, 0.1, 22],
+  sniper: [0.72, 0.95, 0.3, 0.6, 130], lmg: [0.5, 0.7, 0.16, 0.42, 88], rl_sniper: [0.32, 0.3, 0.04, 0.1, 22], rl_lmg: [0.26, 0.28, 0.04, 0.1, 24], bolt: [0.3, 0.26, 0.05, 0.1, 22],
   pump: [0.26, 0.26, 0.05, 0.1, 24], dry: [0.3, 0.3, 0, 0, 20], hit: [0.62, 0.62, 0, 0, 0], head: [0.6, 0.6, 0.04, 0, 0], kill: [0.44, 0.44, 0.12, 0, 0], assist: [0.36, 0.36, 0.1, 0, 0], hurt: [0.6, 0.6, 0, 0, 0], die: [0.5, 0.5, 0.3, 0, 0], whiz: [0.4, 0.4, 0, 0.1, 0], stone: [0.5, 0.5, 0, 0.15, 34], metal: [0.42, 0.42, 0, 0.2, 38],
   boom: [0.66, 0.85, 0.35, 0.5, 100], cannon: [0.66, 0.9, 0.3, 0.45, 100], punch: [0.75, 0.9, 0.2, 0.35, 75], mstep: [0.3, 0.6, 0.1, 0.25, 55], mland: [0.7, 0.85, 0.3, 0.4, 90], step: [0.12, 0.7, 0, 0.12, 30], wstep: [0.095, 0.56, 0, 0.12, 30], splash: [0.085, 0.5, 0.02, 0.14, 30], kon: [0.4, 0.4, 0, 0.45, 34], land: [0.3, 0.42, 0, 0.12, 26],
 };
@@ -72,14 +73,14 @@ export class Audio3 {
   // 作っておいた音を鳴らす。続けて同じ音にならないように選ぶ
   smp(id, at, me, { rate = 1, vol = 1, delay = 0 } = {}) {
     const B = this.bank?.[id]; if (!B) return false; const L = LV[id.replace(/F$/, '')]; if (this.n > 70) return true; const o = this.out(at, L[me ? 0 : 1] * vol, L[me ? 2 : 3], L[4] || 45); if (!o) return true;
-    const s = this.ctx.createBufferSource(), last = (this.picked ||= {})[id]; let i = Math.floor(Math.random() * B.length); if (i === last) i = (i + 1) % B.length; this.picked[id] = i; s.buffer = B[i]; s.playbackRate.value = rate * (0.97 + Math.random() * 0.06); s.connect(o); this.n++; s.onended = () => { this.n--; }; s.start(this.ctx.currentTime + delay); if (me && id.startsWith('rl_')) this.rl = s; return true;
+    const s = this.ctx.createBufferSource(), last = (this.picked ||= {})[id]; let i = Math.floor(Math.random() * B.length); if (i === last) i = (i + 1) % B.length; this.picked[id] = i; s.buffer = B[i]; s.playbackRate.value = rate * (0.97 + Math.random() * 0.06); s.connect(o); this.n++; s.onended = () => { this.n--; }; s.start(this.ctx.currentTime + delay); if (me && /^rl_|^bolt/.test(id)) this.rl = s; return true;
   }
   // 置きかえた音。作れていなければ false を返し、下の合成に任せる
   baked(k, at, me, v) {
     if (this.rl && me && (k === 'board' || k.startsWith('sk_')) || k === 'die') { try { this.rl?.stop(); } catch { /* もう鳴り終わっている */ } this.rl = null; } // 中断したリロードの音は止める
     const S = (id, o) => this.smp(id, at, me, o);
     switch (k) {
-      case 'shot': if (!S(me ? v : v + 'F')) return false; if (v === 'scatter' && me) S('pump', { delay: 0.3 }); return true;
+      case 'shot': if (!S(me ? v : v + 'F')) return false; if (v === 'scatter' && me) S('pump', { delay: 0.3 }); if (v === 'sniper' && me) S('bolt', { delay: 0.3 }); return true;
       case 'reload': return S('rl_' + v); case 'impact': return S(v === 'metal' ? 'metal' : v === 'water' ? 'splash' : 'stone');
       case 'step': return S(FOOT[v] || k); case 'land': if (FOOT[v]) S(FOOT[v], { vol: 1.6 }); return S(k); case 'jump': if (v === 'water') S('splash'); return false; // 床に合わせた足音
       case 'hit': case 'head': return S(k, { delay: 0.028 }); // 銃声の頭と重ならないよう、少しだけ遅らせる

@@ -4,7 +4,7 @@ import { buildMap, STAGES } from '../src/map-data.js';
 import { Physics } from '../src/physics.js';
 import { Nav } from '../src/nav.js';
 import { Sim } from '../src/sim.js';
-import { MATCH, WEAPONS, CLASSES, SKILL, MOVE } from '../src/config.js';
+import { MATCH, WEAPONS, CLASSES, SKILL, MOVE, BOT_GUNS } from '../src/config.js';
 
 const RIFLE = WEAPONS.rifle;
 const live = (o = {}) => { const s = new Sim({ seed: 1, ...o }); s.phase = 'live'; return s; };
@@ -93,6 +93,27 @@ test('ショットガンとSMGは離れるほど弱くなる', () => {
     const dmg = d => { const { s, a, e } = duel({ weapon }, d); a.pitch = Math.atan2(-0.75, d); let v = 0; for (let i = 0; i < 20; i++) { e.hp = 1000; a.ammo = 9; a.bloom = 0; a.pitch = Math.atan2(-0.75, d); a.yaw = 0; s.shoot(a); v += 1000 - e.hp; } return v; };
     assert.ok(dmg(4) > dmg(weapon === 'smg' ? 30 : 18) * 1.3, weapon);
   }
+});
+test('スナイパー: 狙いが定まるまで当たらず、頭は一撃、体は2発。動くとそれる', () => {
+  const W = WEAPONS.sniper, { s, a } = duel({ weapon: 'sniper' }, 30); s.step(1 / 60); assert.ok(a.aim > 0 && a.aim < 0.1 && s.spread(a) > 0.07); run(s, W.aimT + 0.05); assert.equal(a.aim, 1); assert.ok(s.spread(a) < 0.001);
+  a.vx = 4; assert.ok(s.spread(a) > 0.01); a.vx = 0; a.cmd.ads = false; s.step(1 / 60); assert.equal(a.aim, 0);
+  for (const cls in CLASSES) { assert.ok(CLASSES[cls].hp <= W.head, cls); assert.ok(CLASSES[cls].hp > W.body && CLASSES[cls].hp <= W.body * 2, cls); }
+});
+test('スナイパー: 撃つ間隔、弾数、視野', () => {
+  const W = WEAPONS.sniper, { s, a } = duel({ weapon: 'sniper' }, 30); a.cmd.fire = true; run(s, W.interval * 2.5); assert.equal(a.shots, 3); assert.equal(a.ammo, W.mag - 3); assert.ok(W.adsFov < 25 && W.adsSens < 0.3);
+});
+test('マシンガン: 撃ち続けると弾がまとまり、休むと元に戻る', () => {
+  const { s, a } = duel({ weapon: 'lmg' }, 20); a.cmd.ads = false; const first = s.spread(a); a.cmd.fire = true; run(s, 1.2); const held = s.spread(a); assert.ok(held < first * 0.6, `${first} → ${held}`); a.cmd.fire = false; run(s, 0.8); assert.ok(Math.abs(s.spread(a) - first) < 1e-6);
+});
+test('マシンガン: メックの装甲に強い', () => {
+  const dmg = (weapon, mech) => { const { s, a, e } = duel({ weapon }, 10); Object.assign(e, { hp: 1000, mech: mech ? 20 : 0, armor: 1000 }); a.bloom = 0.026; a.pitch = Math.atan2(-0.75, 10); s.shoot(a); return mech ? 1000 - e.armor : 1000 - e.hp; };
+  assert.equal(dmg('lmg', false), WEAPONS.lmg.body); assert.equal(dmg('lmg', true), Math.round(WEAPONS.lmg.body * WEAPONS.lmg.armor)); assert.equal(dmg('rifle', true), dmg('rifle', false));
+});
+test('重い銃は足が遅い', () => {
+  const far = weapon => { const { s, a } = duel({ weapon }, 30); a.cmd.ads = false; Object.assign(a, { x: 0, z: 27 }); const z = a.z; a.cmd.f = 1; run(s, 0.6); return z - a.z; }; assert.ok(far('lmg') < far('sniper') && far('sniper') < far('rifle'));
+});
+test('CPU は試合ごとに銃を変え、クラスに合うものだけを持つ', () => {
+  const seen = new Set(); for (let seed = 1; seed < 40; seed++) for (const a of new Sim({ seed }).actors.slice(1)) { assert.ok(BOT_GUNS[a.cls].includes(a.weapon)); seen.add(a.weapon); } assert.equal(seen.size, Object.keys(WEAPONS).length);
 });
 test('3点バーストは1回の操作で3発', () => {
   const { s, a } = duel({ weapon: 'burst' }, 5); a.cmd.fire = true; s.step(1 / 60); a.cmd.fire = false; run(s, 1);

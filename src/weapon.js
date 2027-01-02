@@ -30,6 +30,7 @@ function arm(B) { // 手首から肘
   return mesh(B);
 }
 
+const FLASH = { scatter: 1.5, smg: 0.6, sniper: 1.9, lmg: 1.05 }, HAND = { p: new THREE.Vector3(0.006, -0.05, 0.052), r: new THREE.Euler(0.5, 0.12, -1.35) }, KNOB = new THREE.Vector3(0.088, 0.092, 0.055);
 const PALM = new THREE.Vector3(-0.3, 0.13, -0.16);
 export class ViewModel {
   lightFrom(world) { const L = world.look; this.scene.environment = world.envMap; this.scene.environmentIntensity = L.env * 0.8; this.sun.position.copy(world.sun.position); this.sun.color.set(L.sun); this.sun.intensity = L.sunK; this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.ground); this.hemi.intensity = L.skyK; }
@@ -39,7 +40,7 @@ export class ViewModel {
     this.sun = new THREE.DirectionalLight(); this.hemi = new THREE.HemisphereLight(); this.scene.add(this.sun, this.hemi);
     this.root = new THREE.Group(); this.scene.add(this.root); this.hold = new THREE.Group(); this.root.add(this.hold);
     this.guns = {};
-    this.right = arm(hand(-1, [0.95, 0.95, 0.6])); this.right.position.set(0.006, -0.05, 0.052); this.right.rotation.set(0.5, 0.12, -1.35); this.hold.add(this.right);
+    this.right = arm(hand(-1, [0.95, 0.95, 0.6])); this.right.position.copy(HAND.p); this.right.rotation.copy(HAND.r); this.hold.add(this.right);
     this.left = arm(hand(1, [0.5, 1.15, 0.9])); this.left.scale.setScalar(1.12); this.right.scale.setScalar(1.08); this.leftHome = { p: new THREE.Vector3(-0.012, -0.024, 0), r: new THREE.Euler(0.42, -0.62, 0.42 + Math.PI) }; this.hold.add(this.left);
     // 残弾を表示する小さな画面
     this.dc = canvas(128, 64, () => {}); this.dt = tex(this.dc, { srgb: true, repeat: false }); const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.02), new THREE.MeshBasicMaterial({ map: this.dt, color: new THREE.Color(1.7, 1.7, 1.7) })); scr.position.set(-0.0365, 0.056, 0.01); scr.rotation.set(0, -Math.PI / 2 + 0.55, 0); this.ammoShown = -1;
@@ -50,23 +51,24 @@ export class ViewModel {
     this.light = new THREE.PointLight(0xffb060, 0, 3, 2); this.parts = [scr, this.reticle, this.flash, this.flash2, this.light];
     this.mech = new MechView(this.scene);
     this.shells = []; const sg = new THREE.CylinderGeometry(0.0055, 0.0055, 0.026, 8), sm = new THREE.MeshStandardMaterial({ color: 0xe0a848, metalness: 1, roughness: 0.25 }); for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(sg, sm); m.visible = false; this.scene.add(m); this.shells.push({ m, v: new THREE.Vector3(), t: 0 }); } this.si = 0;
-    Object.assign(this, { ads: 0, fl: 0, kz: 0, kv: 0, kr: 0, krv: 0, kx: 0, sx: 0, sy: 0, bob: 0, spr: 0, land: 0, low: 0, boltT: 0, draw: 0, side: 0, skl: 0, palm: 0 }); this.setGun('rifle');
+    Object.assign(this, { ads: 0, fl: 0, kz: 0, kv: 0, kr: 0, krv: 0, kx: 0, sx: 0, sy: 0, bob: 0, spr: 0, land: 0, low: 0, boltT: 0, draw: 0, side: 0, skl: 0, palm: 0, scoped: 0, shellT: 0 }); this.setGun('rifle');
   }
   setGun(type) {
     if (this.type === type) return; if (this.r) this.hold.remove(this.r.group); this.type = type; this.W = WEAPONS[type];
     const r = this.r = this.guns[type] ||= buildGun(type); r.stock.visible = false; this.hold.add(r.group); r.group.add(...this.parts); this.leftHome.p.z = r.left; this.ammoShown = -1;
     this.flash.position.copy(r.muzzle); this.flash.position.z -= 0.03; this.flash2.position.copy(r.muzzle); this.flash2.position.z -= 0.11; this.light.position.copy(r.muzzle);
   }
-  fire() { const k = this.W.kick; this.fl = 1; this.kv += 2.3 * k * (1 - this.ads * 0.35); this.krv += 7 * k * (1 - this.ads * 0.72); this.kx = (Math.random() - 0.5) * 0.03 * (1 - this.ads * 0.7); this.boltT = 1; this.flash.rotation.z = Math.random() * 6.3; this.flash.scale.setScalar((0.7 + Math.random() * 0.55) * (this.type === 'scatter' ? 1.5 : this.type === 'smg' ? 0.6 : 1));
+  fire() { const k = this.W.kick; this.fl = 1; this.kv += 2.3 * k * (1 - this.ads * 0.35); this.krv += 7 * k * (1 - this.ads * 0.72); this.kx = (Math.random() - 0.5) * 0.03 * (1 - this.ads * 0.7); this.boltT = 1; this.flash.rotation.z = Math.random() * 6.3; this.flash.scale.setScalar((0.7 + Math.random() * 0.55) * (FLASH[this.type] || 1)); if (this.W.aimT) this.shellT = 0.5; else this.eject(); }
+  eject() {
     const s = this.shells[this.si++ % this.shells.length], q = this.root.quaternion; s.t = 0.7; s.m.visible = true; this.r.group.updateWorldMatrix(true, false); s.m.position.copy(this.r.group.localToWorld(this.r.eject.clone())); s.v.set(1.5 + Math.random(), 1.2 + Math.random() * 0.8, 0.25).applyQuaternion(q); s.m.rotation.set(Math.random() * 6, Math.random() * 6, 0); }
   spawn(type) { this.setGun(type); this.draw = 1; this.ads = 0; }
   update(dt, a, look, cam, aspect) {
     const big = this.big = a.mech > 0; this.mech.g.visible = big; this.root.visible = !big;
     if (big) { this.cam.aspect = aspect; this.cam.fov = 54; this.cam.updateProjectionMatrix(); this.cam.position.copy(cam.position); this.cam.quaternion.copy(cam.quaternion); this.ads = 0; this.draw = 1; this.land = Math.max(0, this.land - dt * 3); this.mech.update(dt, a, look, cam, 54, aspect); this.bob = this.mech.bob; for (const s of this.shells) s.m.visible = false; return; }
-    this.setGun(a.weapon);
-    this.cam.aspect = aspect; this.cam.fov = lerp(54, this.type === 'burst' ? 36 : 42, this.ads); this.cam.updateProjectionMatrix(); this.cam.position.copy(cam.position); this.cam.quaternion.copy(cam.quaternion); this.root.position.copy(cam.position); this.root.quaternion.copy(cam.quaternion);
+    this.setGun(a.weapon); const W = this.W; if (this.shellT > 0 && (this.shellT -= dt) <= 0) this.eject();
+    this.cam.aspect = aspect; this.cam.fov = lerp(54, this.type === 'burst' ? 36 : W.aimT ? 30 : 42, this.ads); this.cam.updateProjectionMatrix(); this.cam.position.copy(cam.position); this.cam.quaternion.copy(cam.quaternion); this.root.position.copy(cam.position); this.root.quaternion.copy(cam.quaternion);
     const rl = a.reload > 0 ? 1 - a.reload / this.W.reload : -1, sp = Math.hypot(a.vx, a.vz), ex = (r) => Math.min(1, dt * r);
-    this.ads += ((a.cmd.ads && rl < 0 && !a.sk ? 1 : 0) - this.ads) * ex(15); this.spr += ((a.sprinting && rl < 0 ? 1 : 0) - this.spr) * ex(9); this.low += ((a.slide > 0 ? 1 : 0) - this.low) * ex(10); this.draw = Math.max(0, this.draw - dt * 2.4); this.land = Math.max(0, this.land - dt * 4);
+    this.ads += ((a.cmd.ads && rl < 0 && !a.sk ? 1 : 0) - this.ads) * ex(W.aimT ? 10 : 15); this.spr += ((a.sprinting && rl < 0 ? 1 : 0) - this.spr) * ex(9); this.low += ((a.slide > 0 ? 1 : 0) - this.low) * ex(10); this.draw = Math.max(0, this.draw - dt * 2.4); this.land = Math.max(0, this.land - dt * 4);
     // ばねで戻る反動
     this.kv += (-this.kz * 420 - this.kv * 30) * dt; this.kz += this.kv * dt; this.krv += (-this.kr * 380 - this.krv * 26) * dt; this.kr += this.krv * dt; this.kx *= Math.exp(-dt * 14);
     this.sx += (clamp(-look.dx * 0.0011, -0.05, 0.05) - this.sx) * ex(10); this.sy += (clamp(look.dy * 0.0011, -0.05, 0.05) - this.sy) * ex(10);
@@ -85,12 +87,21 @@ export class ViewModel {
       const away = smooth(0.1, 0.24, rl) * (1 - smooth(0.7, 0.8, rl) ), at = new THREE.Vector3(-0.012, -0.175, -0.12), low = new THREE.Vector3(-0.1, -0.42, 0.02);
       if (rl < 0.3) { const f = smooth(0.14, 0.3, rl); mag.position.y = -0.03 - f * f * 0.5; mag.rotation.x = f * 0.5; if (rl > 0.28) mag.visible = false; L.position.lerpVectors(hm.p, low, smooth(0.1, 0.3, rl)); }
       else if (rl < 0.58) { const f = smooth(0.32, 0.56, rl); L.position.lerpVectors(low, at, f); mag.position.set(lerp(-0.088, 0, f), -0.03 + lerp(-0.245, 0, f), lerp(0.14, 0, f)); mag.rotation.x = (1 - f) * 0.4; }
+      else if (W.aimT) L.position.lerpVectors(at, hm.p, smooth(0.6, 0.74, rl)); // ボルトは右手で引く
       else if (rl < 0.84) { const f = smooth(0.58, 0.68, rl), b = new THREE.Vector3(0.045, 0.085, -0.13); L.position.lerpVectors(at, b, f); pull = smooth(0.68, 0.74, rl) * (1 - smooth(0.76, 0.79, rl)); L.position.z += pull * 0.06; }
       else L.position.lerpVectors(new THREE.Vector3(0.045, 0.085, -0.13), hm.p, smooth(0.84, 0.97, rl));
       L.rotation.x += away * 0.35; L.rotation.z -= away * 0.25; if (rl > 0.54 && rl < 0.62) H.position.y += Math.sin((rl - 0.54) / 0.08 * Math.PI) * 0.014;
     }
+    // 1発ごとのボルト操作。右手を柄に掛け、引いて戻す
+    const Rt = this.right, u = !W.aimT ? 0 : rl >= 0 ? Math.max(0, (rl - 0.62) * W.reload + 0.12) : a.fireT > 0 && a.shots ? W.interval - a.fireT : 0, grab = smooth(0.2, 0.34, u) * (1 - smooth(0.86, 1.05, u)), back = smooth(0.42, 0.53, u) * (1 - smooth(0.68, 0.8, u)); Rt.position.lerpVectors(HAND.p, KNOB, grab); Rt.rotation.set(HAND.r.x + grab * 0.35, HAND.r.y + grab * 0.3, HAND.r.z + grab * 0.95);
+    if (grab > 0) {
+      Rt.position.z += back * 0.075; pull = Math.max(pull, back * 1.25);
+      if (rl < 0) { H.rotation.x += grab * 0.12 - back * 0.05; H.rotation.y += grab * 0.16; H.rotation.z += grab * 0.42; H.position.x -= grab * 0.05; H.position.y += grab * 0.035; }
+      else { H.rotation.x -= grab * 0.16; H.position.y -= grab * 0.03; H.position.z -= grab * 0.05; } // 装填中はもう傾いているので、手が大きく映らないように離す
+    }
+    if (this.type === 'lmg') mag.rotation.z += Math.sin(this.boltT * Math.PI) * 0.03; this.scoped = W.aimT ? smooth(0.8, 0.94, A) : 0; this.root.visible = this.scoped < 0.5; // のぞき込んだら銃を消し、スコープの画面に替える
     if (this.palm > 0.01) { const P = this.palm; L.position.lerp(PALM, P); L.rotation.x = lerp(L.rotation.x, 1.55, P); L.rotation.y = lerp(L.rotation.y, 0.25, P); L.rotation.z = lerp(L.rotation.z, 0.3, P); }
-    this.boltT = Math.max(0, this.boltT - dt * 16); this.r.bolt.position.z = Math.max(pull * 0.06, Math.sin(this.boltT * Math.PI) * 0.045);
+    this.boltT = Math.max(0, this.boltT - dt * 16); this.r.bolt.position.z = Math.max(pull * 0.06, W.aimT ? 0 : Math.sin(this.boltT * Math.PI) * 0.045);
     this.fl = Math.max(0, this.fl - dt * 20); const on = this.fl > 0.05; this.flash.visible = this.flash2.visible = on; this.flash.material.opacity = this.fl * (1 - A * 0.55); this.light.intensity = this.fl * 2.4; this.reticle.material.opacity = smooth(0.55, 0.95, A);
     for (const s of this.shells) if (s.t > 0) { s.t -= dt; s.v.y -= 9 * dt; s.m.position.addScaledVector(s.v, dt); s.m.rotation.x += dt * 22; s.m.rotation.z += dt * 15; if (s.t <= 0) s.m.visible = false; }
     const am = rl >= 0 ? -2 : a.ammo; if (am !== this.ammoShown) { this.ammoShown = am; const g = this.dc.getContext('2d'); g.fillStyle = '#04080c'; g.fillRect(0, 0, 128, 64); g.fillStyle = am < 0 ? '#ffb04a' : am <= this.W.mag * 0.27 ? '#ff5a3a' : '#7fe9ff'; g.font = '800 46px Rajdhani,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(am < 0 ? '···' : String(am).padStart(2, '0'), 64, 34); this.dt.needsUpdate = true; }

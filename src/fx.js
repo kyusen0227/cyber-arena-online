@@ -6,6 +6,7 @@ import { Puffs } from './puffs.js';
 const UP = new THREE.Vector3(0, 0, 1), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), q0 = new THREE.Quaternion(), m0 = new THREE.Matrix4(), s0 = new THREE.Vector3(), c0 = new THREE.Color();
 export class Fx {
   constructor(scene) {
+    const star = T.starTex(); this.glints = Array.from({ length: 6 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: star, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); s.visible = false; scene.add(s); return s; }); // 試合中に作ると一瞬止まるので、先に用意する
     this.scene = scene; const add = THREE.AdditiveBlending;
     this.tr = []; const tg = new THREE.CylinderGeometry(0.011, 0.011, 1, 5, 1, true); tg.rotateX(Math.PI / 2);
     for (let i = 0; i < 90; i++) { const m = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ transparent: true, blending: add, depthWrite: false })); m.visible = false; m.frustumCulled = false; scene.add(m); this.tr.push({ m, t: 0, from: new THREE.Vector3(), d: new THREE.Vector3(), L: 0, p: 0 }); }
@@ -50,7 +51,9 @@ export class Fx {
     for (const m of [q.a, q.b]) { m.position.copy(from); m.quaternion.setFromUnitVectors(UP, v0); } const e = Math.max(0, k); q.a.scale.set(0.72 * e * w, 0.72 * e * w, L); q.b.scale.set(0.3 * e * w, 0.3 * e * w, L); q.a.material.color.set(color).multiplyScalar(0.3 * e); q.b.material.color.set(color).lerp(c0.set(0xffffff), 0.45).multiplyScalar(0.8 * e);
     q.o.position.copy(from); q.o.scale.setScalar((k < 0 ? -k * 0.07 : 0.06 * e) * w); q.o.material.color.set(color).lerp(c0.set(0xffffff), 0.3).multiplyScalar(1.3); if (Math.random() < 0.7) this.burst(from, null, 2, color, 2.5, 0.7, 0.2);
   }
-  tracer(from, to, color) { const q = this.tr[this.ti++ % this.tr.length]; q.from.copy(from); q.d.set(to.x, to.y, to.z).sub(from); q.L = q.d.length(); if (q.L < 1.5) return; q.d.divideScalar(q.L); q.p = 0; q.t = 1; q.m.material.color.set(color).multiplyScalar(5); q.m.quaternion.setFromUnitVectors(UP, q.d); q.m.visible = true; }
+  // こちらを狙うスコープの光
+  glint(id, at, k) { const q = this.glints[id % this.glints.length]; q.visible = k > 0.02; if (!q.visible) return; q.position.copy(at); q.material.color.setRGB(2.6, 2.5, 2.2).multiplyScalar(k); }
+  tracer(from, to, color, w = 1) { const q = this.tr[this.ti++ % this.tr.length]; q.from.copy(from); q.d.set(to.x, to.y, to.z).sub(from); q.L = q.d.length(); if (q.L < 1.5) return; q.d.divideScalar(q.L); q.p = 0; q.t = 1; q.w = w; q.m.material.color.set(color).multiplyScalar(5); q.m.quaternion.setFromUnitVectors(UP, q.d); q.m.visible = true; }
   burst(at, n, count, color, speed = 6, size = 1, life = 0.35) { for (let i = 0; i < count; i++) { const p = this.ps[this.pi++ % this.N]; p.p.set(at.x, at.y, at.z); p.v.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(speed * (0.25 + Math.random() * 0.75)); if (n) { p.v.x += n.x * speed * 0.7; p.v.y += n.y * speed * 0.7; p.v.z += n.z * speed * 0.7; } p.t = p.T = life * (0.5 + Math.random()); p.c.set(color).multiplyScalar(4); p.s = size; } }
   smoke(at, v, size, op = 0.3, color = 0xa8a4b4) { this.puffs.add(at, v, { size, op: Math.min(0.8, op * 1.7), color, life: 0.75 }); }
   // kind: 'metal'=火花と赤く焼けた跡  'stone'=粉じんとかけら
@@ -71,10 +74,10 @@ export class Fx {
     for (const [d, q] of this.domes) { q.age = (q.age || 0) + dt; const k = Math.min(1, q.age * 4); q.m.scale.setScalar(d.r * (1 - (1 - k) ** 3)); q.U.t.value = this.time; q.U.h.value = Math.max(0, q.U.h.value - dt * 5); q.U.k.value = Math.min(1, d.t * 1.6) * (d.t < 1.5 && Math.sin(d.t * 26) < 0 ? 0.6 : 1); if (d.t <= 0) this.drop(d); }
     for (const q of this.beams.values()) { if (!q.live) q.a.visible = q.b.visible = q.o.visible = false; else q.o.visible = true; q.live = false; }
     this.rings = this.rings.filter(q => { q.t += dt * 2.4; const k = Math.min(1, q.t), e = 1 - (1 - k) ** 3; q.m.scale.setScalar(Math.max(0.01, q.r * e)); q.m.material.color.copy(q.c).multiplyScalar((1 - k) ** 2 * 1.3); q.b.scale.setScalar(q.r * (0.35 + e * 0.5)); q.b.material.color.set(0xff8a3a).multiplyScalar(Math.max(0, 1 - q.t * 4) ** 2 * 1.6); if (k < 1) return true; this.scene.remove(q.m, q.b); q.m.material.dispose(); q.b.material.dispose(); return false; });
-    for (const q of this.tr) if (q.t > 0) { q.p += dt * 260; const a = Math.min(q.L, q.p), b = Math.max(0, Math.min(q.L, q.p - 9)); if (b >= q.L - 0.01) { q.t = 0; q.m.visible = false; continue; } q.m.position.copy(q.from).addScaledVector(q.d, (a + b) / 2); q.m.scale.set(1, 1, Math.max(0.05, a - b)); }
+    for (const q of this.tr) if (q.t > 0) { q.p += dt * 260; const a = Math.min(q.L, q.p), b = Math.max(0, Math.min(q.L, q.p - 9 * q.w)); if (b >= q.L - 0.01) { q.t = 0; q.m.visible = false; continue; } q.m.position.copy(q.from).addScaledVector(q.d, (a + b) / 2); q.m.scale.set(q.w, q.w, Math.max(0.05, a - b)); }
     for (let i = 0; i < this.N; i++) { const p = this.ps[i]; if (p.t <= 0) continue; p.t -= dt; if (p.t <= 0) { this.sp.setMatrixAt(i, m0.makeScale(0, 0, 0)); continue; } p.v.y -= 11 * dt; p.v.multiplyScalar(1 - dt * 1.5); p.p.addScaledVector(p.v, dt); if (p.p.y < 0.02) { p.p.y = 0.02; p.v.y *= -0.35; } const k = p.t / p.T; q0.setFromUnitVectors(UP, v1.copy(p.v).normalize()); this.sp.setMatrixAt(i, m0.compose(p.p, q0, s0.set(k * p.s, k * p.s, Math.min(0.4, p.v.length() * 0.035) * p.s))); this.sp.setColorAt(i, c0.copy(p.c).multiplyScalar(k)); }
     this.sp.instanceMatrix.needsUpdate = this.sp.instanceColor.needsUpdate = true;
   }
   drop(d) { const q = this.domes.get(d); if (q) { this.scene.remove(q.m); q.m.material.dispose(); this.domes.delete(d); } }
-  clear() { for (const d of [...this.domes.keys()]) this.drop(d); for (const q of this.beams.values()) q.a.visible = q.b.visible = q.o.visible = false; for (const m of this.dec) m.visible = false; for (const q of [...this.hot, ...this.burn]) { q.t = 0; q.m.visible = false; } this.puffs.clear(); this.chips = []; }
+  clear() { for (const s of this.glints) s.visible = false; for (const d of [...this.domes.keys()]) this.drop(d); for (const q of this.beams.values()) q.a.visible = q.b.visible = q.o.visible = false; for (const m of this.dec) m.visible = false; for (const q of [...this.hot, ...this.burn]) { q.t = 0; q.m.visible = false; } this.puffs.clear(); this.chips = []; }
 }
