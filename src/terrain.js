@@ -22,7 +22,8 @@ export class Terrain {
 }
 
 export class FieldPhysics extends Physics {
-  constructor(solids, terrain) { super(solids); this.terrain = terrain; }
+  constructor(solids, terrain) { super(solids); this.terrain = terrain; this.shots = new Map([...this.grid].map(([k, L]) => [k, L.filter(b => !b.see)])); } // see=柵など、体は通れないが弾は通るもの
+  drop(list) { const S = new Set(list); this.solids = this.solids.filter(b => !S.has(b)); for (const G of [this.grid, this.shots]) for (const [k, L] of G) if (L.some(b => S.has(b))) G.set(k, L.filter(b => !S.has(b))); } // 門を開けるときなど
   base(x, z) { return this.terrain.at(x, z); }
   blocked(x, z, y, h, r) { const g = this.terrain.at(x, z); return g > y + MOVE.step || g > y + 1e-3 && this.terrain.steep(x, z) || super.blocked(x, z, y, h, r); }
   settle(a, dt) { // 急な崖には立てず、下へすべる
@@ -34,7 +35,7 @@ export class FieldPhysics extends Physics {
     let i = Math.floor(o.x / CELL), j = Math.floor(o.z / CELL), best = null; const si = Math.sign(d.x), sj = Math.sign(d.z), ax = Math.abs(d.x), az = Math.abs(d.z);
     let tx = ax < 1e-9 ? Infinity : ((si > 0 ? i + 1 : i) * CELL - o.x) / d.x, tz = az < 1e-9 ? Infinity : ((sj > 0 ? j + 1 : j) * CELL - o.z) / d.z;
     for (;;) {
-      const L = this.grid.get(i * 1000 + j), out = Math.min(tx, tz); if (L) best = this.hit(o, d, best ? best.t : max, L) || best;
+      const L = this.shots.get(i * 1000 + j), out = Math.min(tx, tz); if (L) best = this.hit(o, d, best ? best.t : max, L) || best;
       if (best && best.t <= out || out >= max) return best; if (tx < tz) { i += si; tx += CELL / ax; } else { j += sj; tz += CELL / az; }
     }
   }
@@ -73,8 +74,8 @@ export class FieldNav extends Nav {
     for (const [dx, dz] of DIRS) {
       if (dx && dz && !(side(n.i + dx, n.j) && side(n.i, n.j + dz))) continue;
       for (const m of this.col(n.i + dx, n.j + dz)) {
-        const dy = m.y - n.y, soft = n.soil && m.soil; if (dy > (soft ? RISE : MOVE.step) || dy < -3.2 || dx && dz && Math.abs(dy) > (soft ? RISE : 0.01)) continue;
-        if (soft) { let y = n.y, bad = false; for (const k of [0.34, 0.67, 1]) { const x = n.x + dx * k, z = n.z + dz * k; if (P.blocked(x, z, y)) { bad = true; break; } y = P.ground(x, z, y); } if (bad) continue; }
+        const dy = m.y - n.y, soft = n.soil && m.soil; if (dy > (soft ? RISE : 1.1) || dy < -3.2 || dx && dz && Math.abs(dy) > (soft ? RISE : 0.01)) continue;
+        if (soft || dy > MOVE.step) { let y = n.y, bad = false; for (let k = 1; k <= 5; k++) { const x = n.x + dx * k / 5, z = n.z + dz * k / 5; if (P.blocked(x, z, y)) { bad = true; break; } y = P.ground(x, z, y); } if (bad || Math.abs(y - m.y) > MOVE.step) continue; } // 細かい階段は、実際に歩いてみて確かめる
         else if (P.blocked((n.x + m.x) / 2, (n.z + m.z) / 2, Math.max(n.y, m.y)) || dy < -MOVE.step && P.blocked(m.x, m.z, n.y)) continue;
         out.push(new Link(n, m, (Math.hypot(dx, dz) + (dy < -MOVE.step && !soft ? 1.5 : Math.abs(dy))) * (m.soil && m.y < this.water ? WET : 1)));
       }
