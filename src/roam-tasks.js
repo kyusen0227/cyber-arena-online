@@ -80,6 +80,13 @@ export const EVENTS = {
   },
 };
 export function stir(S, kind) { for (const k of kind ? [kind] : S.mix(Object.keys(EVENTS)).sort((a, b) => (a === S.lastE) - (b === S.lastE))) { const e = EVENTS[k].make(S); if (!e) continue; S.event = { k, ...e }; S.lastE = k; S.emit('event', { e: S.event, st: 'new' }); if (k === 'raid') S.say('raid'); return S.event; } return null; }
+// 見回り。拠点に近づかずに歩いていても敵に出会えるように、静かな時間が続いたら、見えない所から2人が歩いてくる
+export function scoutStep(S, dt) {
+  const R = ROAM.scout, m = S.me, b = S.scouts; if (b) { b.time -= dt; if (b.time <= 0 || b.left <= 0 || !b.up.size) { b.end = true; S.scouts = null; S.lull = R.gap; return; } if (S.heat <= 0 && (b.turn -= dt) <= 0) { b.turn = 6; Object.assign(b.walk[0], { x: m.x, y: m.y, z: m.z }); } if (!b.told && S.foes(m, 34)) { b.told = true; S.say('scout'); } return; }
+  if (S.heat > 0) { S.lull = Math.max(S.lull, R.gap); return; } if (!m.alive || m.hop || S.event || S.boss || S.won || (S.lull -= dt) > 0) return; S.lull = 5;
+  const at = pick(S, within(S, [...S.map.open, ...S.map.homes], ...R.from).filter(p => Math.abs(p.y - m.y) < 6 && !S.seen(p) && quiet(S, p, 4))); if (!at || S.actors.filter(a => a.team && a.away).length < R.left) return;
+  const q = S.scouts = S.band({ x: at.x, z: at.z, r: 60, left: R.left, posts: S.around(at, R.left, 3), walk: [{ x: m.x, y: m.y, z: m.z }], step: 0, time: R.time, turn: 6 }); S.muster(q);
+}
 export function eventStep(S, dt) {
   const e = S.event; if (!e) { if (!S.me.alive || (S.evT -= dt) > 0) return; const busy = S.boss || S.core.rider >= 0 || S.won || S.sites.some(s => s.on && s.hot > 0); S.evT = busy || !stir(S) ? 12 : 0; return; } // 拠点で戦っている最中には起こさない
   e.time -= dt; const ok = EVENTS[e.k].step(S, e, dt); if (!ok && e.time > 0) return; S.event = null; const [a, b] = ROAM.event.gap; S.evT = a + S.rand() * (b - a); EVENTS[e.k].end?.(S, e, ok); if (e.band) e.band.end = true; if (ok) { S.save.events++; S.gain(ROAM.xp.event, '乱入'); } S.emit('event', { e, st: ok ? 'done' : 'gone' });

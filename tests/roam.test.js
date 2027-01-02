@@ -9,7 +9,7 @@ import { ROAM, CHIPS, CLASSES, MECH, MOVE } from '../src/config.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), ALL = ['bridge', 'wind', 'port', 'power', 'shrine'];
 // calm=依頼も乱入も起こさない。log=起きたこと
-const make = (o = {}) => { const log = [], s = new RoamSim({ seed: 7, ...o, emit: (k, e) => log.push([k, e]) }); s.emit = (k, e) => log.push([k, e]); if (!o.wild) s.askT = s.evT = 1e9; return { s, m: s.me, log, of: k => log.filter(q => q[0] === k).map(q => q[1]) }; };
+const make = (o = {}) => { const log = [], s = new RoamSim({ seed: 7, ...o, emit: (k, e) => log.push([k, e]) }); s.emit = (k, e) => log.push([k, e]); if (!o.wild) s.askT = s.evT = s.lull = 1e9; return { s, m: s.me, log, of: k => log.filter(q => q[0] === k).map(q => q[1]) }; };
 const run = (s, t) => { for (let i = 0; i < t * 60; i++) s.step(1 / 60); }, put = (s, p, dx = 0, dz = 0) => { const x = p.x + dx, z = p.z + dz; Object.assign(s.me, { x, z, y: s.phys.ground(x, z, (p.y ?? 50) + 0.3), vx: 0, vy: 0, vz: 0, air: false, hop: null }); s.survey(0); };
 const site = (s, id) => s.sites.find(q => q.id === id), hit = (s, e, o = {}) => { e.protect = 0; if (e.mech > 0) s.damage(e, s.me, 1e7); e.protect = 0; s.damage(e, s.me, 1e7, o); };
 const wipe = (s, S, t = 60) => { s.me.hp = s.me.maxHp = 1e9; for (let i = 0; i < t * 60 && S.left > 0; i++) { for (const e of [...S.up]) hit(s, e); s.step(1 / 60); } }; // 出てくる敵を、出たそばから倒す
@@ -126,6 +126,10 @@ test('依頼は、どの種類も果たせる。三つ続けると強化がも�
 test('建物の上が目当ての依頼は、下にいる間は飛び台を指し、上がると目当てそのものを指す', () => {
   const { s } = make(), v = s.map.views.find(v => v.name === '宿の屋上'), pad = s.map.pads.find(p => dist(p.to, v) < 12 && Math.abs(p.to.y - v.y) < 1.5); put(s, { x: 20, y: 1, z: 30 }); let q = null; for (let i = 0; i < 60 && q?.at !== v; i++) { s.lastView = ''; q = ask(s, 'view'); }
   assert.equal(q.at, v); assert.equal(q.mark, pad.from); run(s, 0.1); assert.equal(s.quest.mark, pad.from); put(s, pad.to, 1); s.me.x = v.x + 4; assert.equal(way(s, v), v); assert.equal(s.sites.every(S => way(s, S.flag) === S.flag), true, '拠点はいつも旗を指す'); put(s, v); run(s, 0.1); assert.equal(s.quest, null);
+});
+test('街の中を歩いているだけでも、静かな時間が続けば見回りが来て、終わると片づく', () => {
+  const { s, m } = make({ save: { own: ALL } }); for (const S of [...s.sites, ...s.camps]) s.dismiss(S); s.rouse = () => {}; s.lull = 1; put(s, s.map.homes[0]); run(s, 9); const b = s.scouts; assert.ok(b, '来ない'); assert.equal(b.up.size, ROAM.scout.left); for (const a of b.up) assert.ok(dist(a, m) > 15);
+  let met = false; for (let i = 0; i < 60 && !met; i++) { m.hp = m.maxHp; run(s, 1); met = s.heat > 0; } assert.ok(met, '60秒たっても戦いにならない'); b.time = 0.1; run(s, 1); assert.equal(s.scouts, null); assert.ok(b.end); assert.ok(s.lull > 60, '続けては来ない');
 });
 test('乱入は四種類とも、果たすことも逃すこともできる', () => {
   const begin = (k, save) => { const g = make({ save, seed: 5 }); put(g.s, { x: 20, y: 1, z: 40 }); g.m.hp = g.m.maxHp = 1e9; let e = null; for (let i = 0; i < 30 && !e; i++) e = stir(g.s, k); assert.ok(e, k); return { ...g, e }; }; assert.deepEqual(Object.keys(EVENTS).sort(), ['bounty', 'core', 'raid', 'supply']);

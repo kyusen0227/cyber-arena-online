@@ -5,7 +5,7 @@ import { ROAM, CHIPS, CLASSES, WEAPONS, MECH, MOVE, BOT_NAMES } from './config.j
 import { field, CHEST_IDS, SITES, PLACES, WATER, gap as rim } from './field.js';
 import { FieldPhysics, FieldNav } from './terrain.js';
 import { GuardBrain, BuddyBrain, LINES } from './roam-bots.js';
-import { questStep, questKill, eventStep } from './roam-tasks.js';
+import { questStep, questKill, eventStep, scoutStep } from './roam-tasks.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), face = (a, b) => Math.atan2(a.x - b.x, a.z - b.z), OUT = { alive: false, away: true, respawn: Infinity, unit: null, boss: false };
 const gap = (p, q) => rim(p, q.x, q.z); // 場所のふちまでの距離
@@ -30,7 +30,7 @@ export class RoamSim extends Sim {
   setup({ save, human = true, difficulty }) {
     const F = field(), d = this.save = cleanRoam(save); this.map = { ...F, mech: { ...F.mech } }; this.real = human; this.hard = ROAM.hard[difficulty] || 1; this.guns = ROAM.fire[difficulty] || 3; // real=人が遊んでいる。タイトルの背景では仲間だけが街を歩く
     this.chests = [...F.chests, ...F.sites.map(s => ({ ...s.chest, id: s.id + '!', at: s.id, lock: s.id }))]; this.opened = new Set(d.open); this.bands = []; this.turns = new Set(); this.turnT = 0; // bands=乱入で来る組 turns=いま撃ってよい敵
-    Object.assign(this, { heat: 0, night: 0, main: null, quest: null, event: null, boss: null, coreIn: 0, askT: ROAM.quest.first, evT: ROAM.event.first, tick4: 0, place: '', sayT: 6, idleT: 40, lockT: 0, padT: 0 }); this.reset();
+    Object.assign(this, { heat: 0, night: 0, main: null, quest: null, event: null, boss: null, coreIn: 0, askT: ROAM.quest.first, evT: ROAM.event.first, lull: ROAM.scout.first, scouts: null, tick4: 0, place: '', sayT: 6, idleT: 40, lockT: 0, padT: 0 }); this.reset();
   }
   reset() { // 拠点と野営地を、いまの周の状態で並べる
     const F = this.map, d = this.save, more = Math.min(4, d.round - 1), squad = o => ({ up: new Set(), on: false, hot: 0, wait: 0, idle: 0, ...o });
@@ -180,7 +180,7 @@ export class RoamSim extends Sim {
   step(dt) {
     super.step(dt); if (!this.real) return; const m = this.me; this.heat = Math.max(0, this.heat - dt); this.sayT -= dt; if (!this.hi && this.clock > 3.2) { this.hi = true; this.sayT = 0; this.say('start'); } for (const a of this.actors) if (a.fade > 0 && (a.fade -= dt) <= 0) Object.assign(a, OUT);
     this.pads(dt); this.lids(dt); if (this.coreIn > 0 && (this.coreIn -= dt) <= 0 && this.boss && this.core.rider < 0 && !this.core.on) this.summon(field().mech);
-    questStep(this, dt); eventStep(this, dt); this.nav.warm(m, 62, 24); if ((this.tick4 += dt) >= 0.25) { this.survey(this.tick4); this.tick4 = 0; }
+    questStep(this, dt); eventStep(this, dt); scoutStep(this, dt); this.nav.warm(m, 62, 24); if ((this.tick4 += dt) >= 0.25) { this.survey(this.tick4); this.tick4 = 0; }
   }
   survey(dt) { // 0.25秒に1回の見回り。近くの拠点を起こし、遠くの拠点を眠らせる
     const m = this.me, h = (this.day - 0.5) * 2, was = this.night; this.night = clamp((Math.abs(h) - 0.46) / 0.12, 0, 1); if (!this.real) return; this.order(); if (was < 0.5 && this.night >= 0.5) this.say('night'); else if (was >= 0.5 && this.night < 0.5) this.say('dawn');
