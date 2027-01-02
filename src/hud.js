@@ -6,7 +6,8 @@ const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"
 export class Hud {
   constructor() { this.last = {}; this.dirs = []; this.hmT = 0; this.pops = []; this.radar = new Radar($('radar')); }
   set(id, v) { if (this.last[id] !== v) { this.last[id] = v; $(id).textContent = v; } }
-  show(on) { $('hud').hidden = !on; } range(on) { for (const i of ['hud', 'touch', 'pause', 'result']) $(i).classList.toggle('range', on); }
+  show(on) { $('hud').hidden = !on; }
+  mode(m) { for (const i of ['hud', 'touch', 'pause', 'result']) for (const k of ['range', 'roam']) $(i).classList.toggle(k, m === k); const open = m === 'roam'; document.body.classList.toggle('roaming', open); $('ptitle').textContent = open ? '地図' : '一時停止'; $('resume').textContent = open ? '探索に戻る' : '試合に戻る'; $('quit').textContent = open ? 'タイトルへ' : '試合をやめる'; }
   reset() { this.zoned = false; this.radar.reset(); $('dmg').innerHTML = ''; this.pops = []; $('feed').innerHTML = ''; $('dirs').innerHTML = ''; this.dirs = []; $('banner').className = ''; this.last = {}; this.coach(null); $('touch').classList.remove('dead'); }
   // 操作の案内。dev は 0=タッチ 1=キーボード 2=ゲームパッド
   coach(s, me, dev) {
@@ -43,7 +44,12 @@ export class Hud {
     const box = $('nwarn'); while (box.children.length < list.length) box.append($('nade').querySelector('svg').cloneNode(true)); [...box.children].forEach((el, i) => { const q = list[i]; el.style.display = q ? '' : 'none'; if (!q) return; const a = Math.atan2(-(q.x - me.x), -(q.z - me.z)) - me.yaw, r = Math.min(innerWidth, innerHeight) * 0.24, d = Math.hypot(q.x - me.x, q.z - me.z); el.style.transform = `translate(${(-Math.sin(a) * r).toFixed(1)}px,${(-Math.cos(a) * r).toFixed(1)}px) translate(-50%,-50%) scale(${(1.35 - d / GRENADE.warn * 0.5).toFixed(2)})`; el.classList.toggle('near', d < GRENADE.radius); });
   }
   update(sim, me, dt, spreadPx, ads) {
+    if (sim.mode !== 'roam') this.points(sim, me); this.nums(sim, me, dt, spreadPx, ads);
+  }
+  points(sim, me) { // 得点と残り時間
     this.set('s0', Math.floor(sim.score[0])); this.set('s1', Math.floor(sim.mode === 'range' ? Math.max(sim.record, sim.score[0]) : sim.score[1])); this.area(sim, me); const t = Math.ceil(sim.time); this.set('time', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`); $('b0').style.transform = `scaleX(${sim.score[0] / sim.target})`; $('b1').style.transform = `scaleX(${sim.score[1] / sim.target})`;
+  }
+  nums(sim, me, dt, spreadPx, ads) {
     const big = this.ride(me); if (!big) { this.set('hp', Math.ceil(me.hp)); $('hpbar').style.transform = `scaleX(${me.hp / me.maxHp})`; $('vital').classList.toggle('low', me.hp <= me.maxHp * 0.35 && me.alive); this.skill(me); this.nade(sim, me); this.set('ammo', me.ammo); $('gunbox').classList.toggle('low', me.ammo <= this.W.mag * 0.27 && !me.reload); $('gunbox').classList.toggle('rl', me.reload > 0); $('rlbar').style.transform = `scaleX(${me.reload > 0 ? 1 - me.reload / this.W.reload : 0})`; }
     const x = $('cross'); x.style.setProperty('--g', spreadPx.toFixed(1) + 'px'); x.style.opacity = !me.alive || me.boot > 0 ? 0 : big ? me.fireT > 0 ? 0.35 : 1 : Math.max(0, 1 - ads * 2.2); this.hmT = Math.max(0, this.hmT - dt); $('hm').style.opacity = Math.min(1, this.hmT * 7); $('hm').style.setProperty('--s', (1 + this.hmT * 1.6).toFixed(2));
     for (const d of this.dirs) { d.t -= dt; const a = Math.atan2(-(d.x - me.x), -(d.z - me.z)) - me.yaw; d.el.style.transform = `rotate(${-a}rad)`; d.el.style.opacity = Math.max(0, d.t); if (d.t <= 0) d.el.remove(); } this.dirs = this.dirs.filter(d => d.t > 0);

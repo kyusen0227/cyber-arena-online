@@ -70,7 +70,7 @@ export const ROAM = {
   allies: 2, join: { far: 42, wait: 7 }, wake: 58, sleep: 84, sight: 42, sneak: 17, alert: 68, leash: 24, notice: 0.7, calm: 9, back: 7, corpse: 2, wade: 0.72, deep: -1.62, day: 720, dawn: 0.34,
   fire: { easy: 2, normal: 3, hard: 4 }, aim: 1.5, rest: 1.5, grace: 3, mate: { tough: 1.6, dmg: 0.6 },
   tough: [0.7, 0.8, 0.9, 1], hard: { easy: 0.8, normal: 1, hard: 1.12 }, round: 0.14, wit: 0.45, arm: 2.2,
-  boss: { name: '隊長ガルム', armor: 900, tough: 2.2, when: 5, core: 9 }, // when=砦の残りがこの人数になると出てくる core=そのあとオーバーコアが現れるまで
+  boss: { name: '隊長ガルム', armor: 900, tough: 2.2, when: 5, core: 9 }, // when=砦の残りが、隊長を入れてこの人数になると出てくる core=そのあとオーバーコアが現れるまで
   hero: [['早撃ちのシズク', 'esper-burst'], ['赤毛のバルド', 'tank-lmg'], ['影走りのヨウ', 'assassin-smg'], ['鉄壁のゴウ', 'tank-scatter'], ['遠目のリン', 'esper-sniper']], heroTough: 2.6, // 賞金首
   crew: ['esper-rifle', 'assassin-smg', 'tank-scatter', 'support-rifle', 'esper-burst', 'assassin-smg', 'esper-sniper', 'tank-lmg', 'esper-rifle', 'assassin-scatter', 'support-lmg', 'esper-burst', 'esper-sniper', 'tank-lmg'], // 敵の顔ぶれ。この人数を使い回す
   names: { rifle: '歩兵', smg: '突撃兵', scatter: '突破兵', burst: '射手', sniper: '狙撃兵', lmg: '機関銃兵' },

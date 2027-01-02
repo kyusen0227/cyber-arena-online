@@ -2,7 +2,13 @@
 import { CLASSES, WEAPONS } from './config.js';
 const LIVE = 11, GAP = 1.1, GIVE = 2; // 1つを出しておく秒数、次までの間、この回数見せたら、しなくても終わりにする
 // key = [タッチ, キーボード, ゲームパッド] で押す所。b = 光らせるタッチのボタン
+const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), open = f => (a, s) => s.mode === 'roam' && f(a, s);
 export const STEPS = [
+  // オープンワールドだけで出す案内。その場に来たときに教える
+  { k: 'chest', when: open((a, s) => s.chests.some(c => !c.lock && !s.opened.has(c.id) && far(c, a) < 9 && Math.abs(c.y - a.y) < 3)), ok: open((a, s) => s.save.chests > 0), key: ['宝箱', '宝箱', '宝箱'], text: () => 'そばに立っていると開く' },
+  { k: 'pad', when: open((a, s) => s.map.pads.some(p => far(p.from, a) < 11 && Math.abs(p.from.y - a.y) < 2)), ok: open(a => !!a.hop), key: ['飛び台', '飛び台', '飛び台'], text: () => '乗ると、高い所へ飛べる' },
+  { k: 'sneak', b: 'slide', when: open((a, s) => s.sites.some(S => S.on && S.hot <= 0 && far(S, a) < S.r + 26)), ok: open((a, s) => a.low && s.sites.some(S => S.on && far(S, a) < S.r + 30)), key: ['滑る', 'C', 'B'], text: () => '押し続けてしゃがむと、気づかれにくい' },
+  { k: 'map', b: 'map', when: open((a, s) => s.clock > 25 && s.heat <= 0), ok: open((a, s) => !!s.mapped), key: ['左上の地図', 'Tab', 'キーボードの Tab'], text: () => '地図を開く' },
   { k: 'skill', b: 'skill', when: (a, s) => s.mode !== 'range' && a.charge >= 100, ok: a => !!a.sk || a.cloak > 0, key: ['スキル', 'Q', 'RB'], text: a => CLASSES[a.cls].skill + 'を使う' },
   { k: 'reload', b: 'reload', when: a => a.ammo <= WEAPONS[a.weapon].mag * 0.5, ok: a => a.reload > 0, key: ['装填', 'R', 'X'], text: () => '弾を入れ直す' },
   { k: 'move', ok: (a, s, c) => c.went > 5, key: ['左側をなぞる', 'WASD', '左スティック'], text: () => '移動する' },

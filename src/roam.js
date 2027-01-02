@@ -85,16 +85,18 @@ export class RoamSim extends Sim {
     const free = this.actors.filter(a => a.team && a.away); if (!free.length) return null; const high = post.y - (S.y ?? post.y) > 2.5, want = kit?.split('-')[1] || (high && S.kits.includes('sniper') ? 'sniper' : S.kits[Math.floor(this.rand() * S.kits.length)]), a = free.find(q => q.weapon === want) || free[Math.floor(this.rand() * free.length)];
     Object.assign(a, { away: false, boss: false, name: ROAM.names[a.weapon], tough: this.strength(S.lv), unit: S, next: kit ? { cls: kit.split('-')[0], weapon: want } : null }); this.appear(a, { ...at, yaw: hot ? face(at, this.me) : this.rand() * 6.283 }); if (kit) a.name = ROAM.names[want]; a.protect = 0; a.charge = this.rand() * 40; S.up.add(a); a.brain.join(S, post, hot); return a;
   }
-  remove(a) { a.unit?.up.delete(a); if (a.mech > 0) this.mechEnd(a, 'gone'); Object.assign(a, OUT); this.emit('leave', { a }); }
+  // いま外に出てよい人数。砦の隊長は、出てくるまで数に入れない
+  men(S) { return Math.min(S.max, S.left - (S.id === 'fort' && !S.rose ? 1 : 0)); }
+  remove(a) { a.unit?.up.delete(a); if (a === this.boss) { a.unit.rose = false; this.boss = null; } if (a.mech > 0) this.mechEnd(a, 'gone'); Object.assign(a, OUT); this.emit('leave', { a }); }
   mix(L) { const o = [...L]; for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; }
-  muster(S) { S.on = true; S.hot = 0; const P = this.mix(S.posts); for (let i = 0; i < Math.min(S.max, S.left); i++) this.deploy(S, P[i % P.length]); if (S.kind !== 'event') this.say('spot'); }
+  muster(S) { S.on = true; S.hot = 0; const P = this.mix(S.posts); for (let i = 0; i < this.men(S); i++) this.deploy(S, P[i % P.length]); if (S.kind !== 'event') this.say('spot'); }
   dismiss(S) { S.on = false; for (const a of [...S.up]) this.remove(a); if (S.kind === 'camp') S.left = S.max; }
   rouse() { // 近い組から順に起こす。使い回す人数が足りなければ、遠くで静かにしている組を片づけて回す
     const m = this.me, L = [...this.sites.filter(S => S.own && (S.id !== 'fort' || this.gate)), ...this.camps.filter(S => S.rest <= 0)].map(S => [S, gap(S, m)]).sort((a, b) => a[1] - b[1]), free = () => this.actors.filter(a => a.team && a.away).length; for (const [S, g] of L) if (S.on && g > ROAM.sleep) this.dismiss(S);
-    for (const [S, g] of L) { if (S.on || g > (S.kind === 'camp' ? ROAM.camp.wake : ROAM.wake)) continue; const need = Math.min(S.max, S.left); for (let i = L.length - 1; i >= 0 && free() < need; i--) { const [V, d] = L[i]; if (V.on && V.hot <= 0 && d > g + 8) this.dismiss(V); } if (free() >= need) this.muster(S); }
+    for (const [S, g] of L) { if (S.on || g > (S.kind === 'camp' ? ROAM.camp.wake : ROAM.wake)) continue; const need = this.men(S); for (let i = L.length - 1; i >= 0 && free() < need; i--) { const [V, d] = L[i]; if (V.on && V.hot <= 0 && d > g + 8) this.dismiss(V); } if (free() >= need) this.muster(S); }
   }
   refill(S, dt) { // 倒された分の援軍を、人から見えない所に出す
-    S.hot = Math.max(0, S.hot - dt); if (Math.min(S.max, S.left) <= S.up.size || (S.wait -= dt) > 0) return; const m = this.me, R = S.rear.filter(p => dist(p, m) > 13 && !this.phys.clear(this.eye(m), { x: p.x, y: p.y + 1.3, z: p.z })), P = R.length ? R : [S.rear.reduce((a, b) => dist(a, m) > dist(b, m) ? a : b)], at = P[Math.floor(this.rand() * P.length)]; if (this.deploy(S, at, { post: S.posts[Math.floor(this.rand() * S.posts.length)], hot: S.hot > 0 })) S.wait = 1.6 + this.rand() * 1.8;
+    S.hot = Math.max(0, S.hot - dt); if (this.men(S) <= S.up.size || (S.wait -= dt) > 0) return; const m = this.me, R = S.rear.filter(p => dist(p, m) > 13 && !this.phys.clear(this.eye(m), { x: p.x, y: p.y + 1.3, z: p.z })), P = R.length ? R : [S.rear.reduce((a, b) => dist(a, m) > dist(b, m) ? a : b)], at = P[Math.floor(this.rand() * P.length)]; if (this.deploy(S, at, { post: S.posts[Math.floor(this.rand() * S.posts.length)], hot: S.hot > 0 })) S.wait = 1.6 + this.rand() * 1.8;
   }
   seek(S, dt) { // 残りが少なく、しばらく出会わなければ、敵の方から向かってくる。最後の1人を探し回らなくてよい
     S.idle = [...S.up].some(a => a.brain.target) ? 0 : S.idle + dt; if (S.idle < 7 || S.left > 4 || gap(S, this.me) > 12 || !this.me.alive) return; S.idle = 3; for (const a of S.up) a.brain.warn(this.me);
@@ -153,7 +155,7 @@ export class RoamSim extends Sim {
     const d = this.save; d.own = d.own.filter(k => k !== S.id); if (d.at === S.id) d.at = 'town'; Object.assign(S, { own: 1, on: true, left: L.length + 1, hot: 10, wait: 4 }); for (const a of L) { a.unit = S; S.up.add(a); a.brain.join(S, S.posts[a.id % S.posts.length], false); } this.emit('lost', { S });
   }
   rise(S) { // 砦の隊長。大きなメックに乗って出てくる
-    const B = ROAM.boss, a = this.deploy(S, S.boss, { hot: true, kit: 'tank-lmg' }); if (!a) return; this.boss = a; Object.assign(a, { name: B.name, boss: true, maxHp: Math.round(CLASSES.tank.hp * B.tough), mech: 1e6, armor: B.armor + 120 * (this.save.round - 1), boot: MECH.boot }); a.full = a.armor; a.hp = a.maxHp; this.fit(a); this.coreIn = B.core; this.emit('boss', { a }); this.emit('board', { a }); this.say('boss');
+    const B = ROAM.boss, a = this.deploy(S, S.boss, { hot: true, kit: 'tank-lmg' }); if (!a) return; S.rose = true; this.boss = a; Object.assign(a, { name: B.name, boss: true, maxHp: Math.round(CLASSES.tank.hp * B.tough), mech: 1e6, armor: B.armor + 120 * (this.save.round - 1), boot: MECH.boot }); a.full = a.armor; a.hp = a.maxHp; this.fit(a); this.coreIn = B.core; this.emit('boss', { a }); this.emit('board', { a }); this.say('boss');
   }
   again() { const d = this.save; Object.assign(d, { round: Math.min(99, d.round + 1), own: [], open: [], at: 'town' }); this.opened.clear(); for (const S of [...this.sites, ...this.camps]) this.dismiss(S); this.quest = null; this.reset(); this.emit('round', { n: d.round }); this.survey(0); }
 
@@ -174,14 +176,14 @@ export class RoamSim extends Sim {
 
   // ---- 毎回の進行 ----
   step(dt) {
-    super.step(dt); if (!this.real) return; const m = this.me; this.heat = Math.max(0, this.heat - dt); this.sayT -= dt; for (const a of this.actors) if (a.fade > 0 && (a.fade -= dt) <= 0) Object.assign(a, OUT);
+    super.step(dt); if (!this.real) return; const m = this.me; this.heat = Math.max(0, this.heat - dt); this.sayT -= dt; if (!this.hi && this.clock > 3.2) { this.hi = true; this.sayT = 0; this.say('start'); } for (const a of this.actors) if (a.fade > 0 && (a.fade -= dt) <= 0) Object.assign(a, OUT);
     this.pads(dt); this.lids(dt); if (this.coreIn > 0 && (this.coreIn -= dt) <= 0 && this.boss && this.core.rider < 0 && !this.core.on) this.summon(field().mech);
     questStep(this, dt); eventStep(this, dt); this.nav.warm(m, 62, 24); if ((this.tick4 += dt) >= 0.25) { this.survey(this.tick4); this.tick4 = 0; }
   }
   survey(dt) { // 0.25秒に1回の見回り。近くの拠点を起こし、遠くの拠点を眠らせる
     const m = this.me, h = (this.day - 0.5) * 2, was = this.night; this.night = clamp((Math.abs(h) - 0.46) / 0.12, 0, 1); if (!this.real) return; this.order(); if (was < 0.5 && this.night >= 0.5) this.say('night'); else if (was >= 0.5 && this.night < 0.5) this.say('dawn');
     for (const S of this.camps) { S.hot = Math.max(0, S.hot - dt); if (S.rest > 0 && (S.rest -= dt) <= 0) S.left = S.max; } this.rouse();
-    for (const S of this.sites) if (S.on) { if (S.id === 'fort' && !this.boss && !S.rose && S.left <= ROAM.boss.when) { S.rose = true; this.rise(S); } this.refill(S, dt); this.seek(S, dt); }
+    for (const S of this.sites) if (S.on) { if (S.id === 'fort' && !S.rose && S.left <= ROAM.boss.when) this.rise(S); this.refill(S, dt); this.seek(S, dt); }
     for (const S of this.bands) { if (S.end) for (const a of [...S.up]) if (!this.seen(a) && dist(a, m) > 26) this.remove(a); if (!S.end) this.refill(S, dt); } this.bands = this.bands.filter(S => !S.end || S.up.size);
     this.main = this.aimFor(); this.where(); if (m.next && m.alive && !(m.mech > 0) && !m.hop && this.home() && this.calmly()) this.swap(m);
     if (this.won && m.alive && dist(m, this.map.things.find(t => t.k === 'holo')) < 9 && this.calmly()) this.again(); if (this.heat > 0 || this.event) this.idleT = Math.max(this.idleT, 25); else if ((this.idleT -= dt) <= 0) { this.idleT = 50 + this.rand() * 50; this.say('idle'); }

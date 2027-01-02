@@ -31,6 +31,11 @@
 <link rel="modulepreload" href="src/nav.js">
 <link rel="modulepreload" href="src/bots.js">
 <link rel="modulepreload" href="src/range.js">
+<link rel="modulepreload" href="src/roam.js">
+<link rel="modulepreload" href="src/field.js">
+<link rel="modulepreload" href="src/terrain.js">
+<link rel="modulepreload" href="src/roam-bots.js">
+<link rel="modulepreload" href="src/roam-tasks.js">
 <link rel="modulepreload" href="src/records.js">
 <link rel="modulepreload" href="src/rec-ui.js">
 <link rel="modulepreload" href="src/world.js">
@@ -44,6 +49,16 @@
 <link rel="modulepreload" href="src/stage-shrine.js">
 <link rel="modulepreload" href="src/shrine-parts.js">
 <link rel="modulepreload" href="src/shrine-tex.js">
+<link rel="modulepreload" href="src/stage-roam.js">
+<link rel="modulepreload" href="src/roam-tex.js">
+<link rel="modulepreload" href="src/roam-parts.js">
+<link rel="modulepreload" href="src/roam-mat.js">
+<link rel="modulepreload" href="src/roam-land.js">
+<link rel="modulepreload" href="src/roam-make.js">
+<link rel="modulepreload" href="src/roam-trim.js">
+<link rel="modulepreload" href="src/roam-live.js">
+<link rel="modulepreload" href="src/roam-ui.js">
+<link rel="modulepreload" href="src/roam-map.js">
 <link rel="modulepreload" href="src/weapon.js">
 <link rel="modulepreload" href="src/gun.js">
 <link rel="modulepreload" href="src/mech.js">
@@ -90,22 +105,25 @@
 
 <div id="hud" hidden>
   <div id="scope" hidden><i></i><i></i><b></b><span id="scd"></span><u><i id="scb"></i></u></div>
-  <div id="skveil"></div><div id="tags"></div><div id="dmg"></div><canvas id="radar"></canvas><div id="mark" hidden><b></b><span></span></div><div id="zmark" hidden><b></b><span></span></div><div id="dirs"></div>
+  <div id="skveil"></div><div id="tags"></div><div id="dmg"></div><canvas id="radar"></canvas><div id="mark" hidden><b></b><span></span></div><div id="zmark" hidden><b></b><span></span></div><div id="emark" hidden><b></b><span></span></div><div id="dirs"></div>
   <div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="hm"><i></i><i></i><i></i><i></i></div>
   <div id="score"><div class="t0"><small>点</small><span id="s0">0</span><u><i id="b0"></i></u></div><time id="time">5:00</time><div class="t1"><small>自己ベスト</small><span id="s1">0</span><u><i id="b1"></i></u></div></div>
   <p id="area" hidden><b id="areas"></b><span id="areat"></span></p>
   <div id="feed"></div><div id="banner"></div>
+  <div id="rhud" hidden><div id="rank"><b id="rankn"></b><span id="here"></span><u><i id="rankb"></i></u></div>
+    <ul id="goals"><li id="gmain"><b></b><span></span></li><li id="gquest" hidden><b></b><span></span></li><li id="gevent" hidden><b></b><span></span></li></ul>
+    <div id="foe" hidden><b></b><span></span><u><i></i></u></div><div id="gain"></div><p id="line" role="status"></p></div>
   <div id="vital"><span id="hp">100</span><u><i id="hpbar"></i></u></div>
   <div id="gunbox"><div><span id="ammo">30</span><small id="mag">/ 30</small></div><p id="wname"></p><u><i id="rlbar"></i></u></div>
   <div id="skill"><p><kbd>Q</kbd><b id="skname"></b><span id="skpct">0%</span></p><u><i id="skbar"></i></u></div>
   <div id="nade"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M9 1h6v3h5l2 9h-2.4l-1.3-6H15v2.3a10 10 0 1 1-6 0z"/></svg><kbd>G</kbd></div><div id="nwarn"></div>
   <div id="coach" role="status"><kbd id="coachk"></kbd><span id="coacht"></span></div>
   <div id="mtip"><kbd>左クリック</kbd>砲 <kbd>右クリック</kbd>パンチ <kbd>R 長押し</kbd>降りる<u><i id="ejbar"></i></u></div>
-  <div id="dead" hidden><p><b id="killer"></b> に倒された</p><p id="kinfo"></p><strong><span id="respawn">3</span></strong><p>まもなく復帰</p></div>
+  <div id="dead" hidden><p><b id="killer"></b> に倒された</p><p id="kinfo"></p><strong><span id="respawn">3</span></strong><p id="dnote">まもなく復帰</p></div>
   <div id="board" class="tables" hidden></div>
 </div>
 <div id="touch" hidden><div id="stick"><i id="knob"></i></div>
-  <button data-b="fire" aria-label="撃つ">撃つ</button><button data-b="ads" aria-label="狙う">狙う</button><button data-b="jump" aria-label="ジャンプ">跳ぶ</button><button data-b="slide" aria-label="スライディング">滑る</button><button data-b="reload" data-m="降りる" aria-label="リロード">装填</button><button data-b="skill" data-m="殴る" id="tskill" aria-label="スキル">スキル</button><button data-b="nade" id="tnade" aria-label="グレネードを投げる">投げる</button><button data-b="pause" aria-label="一時停止">Ⅱ</button></div>
+  <button data-b="fire" aria-label="撃つ">撃つ</button><button data-b="ads" aria-label="狙う">狙う</button><button data-b="jump" aria-label="ジャンプ">跳ぶ</button><button data-b="slide" aria-label="スライディング">滑る</button><button data-b="reload" data-m="降りる" aria-label="リロード">装填</button><button data-b="skill" data-m="殴る" id="tskill" aria-label="スキル">スキル</button><button data-b="nade" id="tnade" aria-label="グレネードを投げる">投げる</button><button data-b="pause" aria-label="一時停止">Ⅱ</button><button data-b="map" aria-label="地図を開く"></button></div>
 <div id="clickme" hidden>クリックして操作を始める</div><div id="fps"></div><div id="ping"></div>
 
 <main id="menu" hidden>
@@ -114,7 +132,8 @@
   <section>
     <label class="field">名前<input id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
     <fieldset><legend>ルール</legend><div class="seg" id="mode"></div></fieldset>
-    <fieldset><legend>ステージ<b id="stagename"></b></legend><div class="seg" id="stage"></div></fieldset>
+    <fieldset id="stages"><legend>ステージ<b id="stagename"></b></legend><div class="seg" id="stage"></div></fieldset>
+    <fieldset id="trip" hidden><legend>進み具合</legend><p id="tripst"></p><button id="fresh">最初からやり直す</button></fieldset>
     <fieldset><legend>相手の強さ</legend><div class="seg" id="diff"></div></fieldset>
     <div class="row"><button id="play" class="primary">出撃する</button><button id="friends">オンライン</button></div>
     <nav><button id="recbtn">戦績</button><button data-open="opts">設定</button><button data-open="how">操作方法</button><a href="classic/">旧版</a></nav>
@@ -122,7 +141,7 @@
   <footer><span id="ver"></span></footer>
 </main>
 
-<div id="pause" class="veil" hidden><div class="panel"><h2>一時停止</h2><p class="netnote">オンラインでは、ここを開いている間も試合が進みます。</p><button id="resume" class="primary">試合に戻る</button><button id="retry">最初からやり直す</button><button data-open="kit">装備を変える</button><button data-open="opts">設定</button><button data-open="how">操作方法</button><button id="quit">試合をやめる</button></div></div>
+<div id="pause" class="veil" hidden><div id="atlas"><div id="sheet"><canvas id="mapcv"></canvas><div id="pins"></div></div></div><div class="panel"><h2 id="ptitle">一時停止</h2><div id="trav"></div><div id="tripinfo"></div><p class="netnote">オンラインでは、ここを開いている間も試合が進みます。</p><button id="resume" class="primary">試合に戻る</button><button id="retry">最初からやり直す</button><button data-open="kit">装備を変える</button><button data-open="opts">設定</button><button data-open="how">操作方法</button><button id="quit">試合をやめる</button></div></div>
 <div id="result" class="veil" hidden>
   <div class="verdict"><h2 id="rtitle"></h2><div id="rscore"></div><div id="rstand" class="stand"></div><div id="rmvp" class="tag"></div></div>
   <div class="panel wide"><p id="rnext" hidden></p><p id="rnew" hidden></p><section><h3>あなたの記録</h3><dl id="rstats"></dl></section><div id="rtable" class="tables"></div><div class="row"><button id="again" class="primary">もう一度</button><button id="rkit" data-open="kit" hidden>装備を変える</button><button id="home">タイトルへ</button></div></div></div>
