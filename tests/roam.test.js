@@ -93,6 +93,16 @@ test('仲間は、谷底や建物の下に残されても、見ていない間�
   }
   put(s, { x: -121, y: 10.7, z: -58 }); const a = s.mates[0]; set(a, -114.6, 7, -51.6); m.yaw = Math.atan2(m.x - a.x, m.z - a.z); assert.ok(m.y - a.y > 3 && s.seen(a), '9m先の下にいる仲間が見えている'); assert.equal(s.join(a), false); back(a); assert.equal(s.join(a), true); assert.ok(dist(a, m) < 6);
 });
+test('仲間は、人やほかの仲間と同じ場所には現れない。狭くて立つ所がなければ、空くまで待つ', () => {
+  const { s, m } = make({ save: { own: ALL } }), P = s.phys, T = s.map.terrain, [a, b] = s.mates, tight = []; s.rouse = () => {}; for (const S of [...s.sites, ...s.camps]) s.dismiss(S); let n = 0;
+  for (let x = -120; x <= 120; x += 3) for (let z = -120; z <= 120; z += 3) for (let y = P.ground(x, z, 40), i = 0; i < 6; i++) { // 地図じゅうの、地面と床と屋根
+    if (y > 0.6 && !P.blocked(x, z, y) && !(y <= T.at(x, z) + 0.05 && T.steep(x, z))) for (const yaw of [0.2, 1.8, 3.3, 4.9]) { Object.assign(m, { x, y, z, yaw }); a.x = a.z = b.x = b.z = 900; n++; const p = s.beside(m, a); if (!p) tight.push({ x, y, z, yaw }); else assert.ok(dist(p, m) > 1.2 && Math.abs(p.y - y) < 1.7, `${x},${y},${z}`); }
+    const low = P.ground(x, z, y - 1.9); if (low >= y) break; y = low;
+  }
+  assert.ok(n > 9000 && tight.length > 0 && tight.length / n < 0.01, `${tight.length} / ${n}`); const back = () => { for (const q of s.mates) Object.assign(q, { alive: false, respawn: 0 }); for (const q of s.mates) s.spawn(q); };
+  Object.assign(m, tight[0]); back(); assert.ok(!a.alive && a.respawn > 0, '狭い所では待つ'); put(s, s.map.open[0]); run(s, 1); assert.ok(a.alive && b.alive, '広い所へ出ると戻る');
+  for (let i = 0; i < 20; i++) { m.yaw = i; back(); assert.ok(a.alive && b.alive); for (const [p, q] of [[a, b], [a, m], [b, m]]) assert.ok(dist(p, q) > 1.19, `2人いっしょに戻っても重ならない ${dist(p, q)}`); }
+});
 test('最初の拠点を取り返すまでは、同時に撃つ敵が1人少ない', () => {
   for (const [d, n] of Object.entries(ROAM.fire)) { assert.equal(make({ difficulty: d }).s.fire, n - 1); assert.equal(make({ difficulty: d, save: { own: ['bridge'] } }).s.fire, n); assert.equal(make({ difficulty: d, save: { round: 2 } }).s.fire, n, '2周目は、はじめから元の人数'); }
   const { s } = make(), S = site(s, 'bridge'); put(s, S); wipe(s, S); assert.equal(s.fire, ROAM.fire.normal);

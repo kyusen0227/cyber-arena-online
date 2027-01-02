@@ -56,18 +56,18 @@ export class RoamSim extends Sim {
   foes(p, r) { return this.actors.some(e => e.alive && e.team && dist(e, p) < r); }
   spawn(a) {
     if (a.mech > 0) this.mechEnd(a, 'gone'); if (a.team) { this.appear(a, this.map.homes[0]); Object.assign(a, OUT); return; } // 敵は、近づくまで出さない
-    if (a === this.me || !this.real) { const at = this.haven(a); this.appear(a, at); a.protect = ROAM.grace; return; } if (!this.me.alive || this.me.hop) { a.respawn = 0.5; return; } this.appear(a, this.beside(this.me)); if (this.clock > 5) this.say('back', a);
+    if (a === this.me || !this.real) { const at = this.haven(a); this.appear(a, at); a.protect = ROAM.grace; return; } const by = this.me.alive && !this.me.hop && this.beside(this.me, a); if (!by) { a.respawn = 0.5; return; } this.appear(a, by); if (this.clock > 5) this.say('back', a);
   }
   aimed(p) { const at = { x: p.x, y: p.y + 1.3, z: p.z }; return this.actors.filter(e => e.alive && e.team && !e.away && (dist(e, p) < 16 || dist(e, p) < 52 && this.phys.clear(this.eye(e), at))).length; } // そこを撃てる敵の数
   haven(a) { // 復帰する所。倒れた場所に近くて、敵に狙われていない拠点
     const d = this.save, B = this.bases(), first = a.maxHp === undefined, risk = new Map(B.flatMap(q => q.back.map(p => [p, first ? 0 : this.aimed(p)]))), low = q => Math.min(...q.back.map(p => risk.get(p))), far = q => dist(q, a) + low(q) * 500, b = first ? B.find(q => q.id === d.at) || B[0] : B.filter(q => q.id === 'town' || !this.foes(q, q.r || 30)).reduce((p, q) => far(q) < far(p) ? q : p); if (a === this.me) d.at = b.id; const L = b.back.filter(p => risk.get(p) === low(b)), s = L[(first ? a.id : Math.floor(this.rand() * L.length)) % L.length]; return { ...s, yaw: s.yaw ?? face(s, b) };
   }
-  // 人の背中側で、立てて、見通しのよい所
-  beside(m) {
-    for (let i = 0; i < 30; i++) { const t = m.yaw + (i % 2 ? 1 : -1) * (0.3 + (i % 10) * 0.12), r = 3.5 + (i % 5) * 1.5, x = m.x + Math.sin(t) * r, z = m.z + Math.cos(t) * r, y = this.phys.ground(x, z, m.y + 1); if (Math.abs(y - m.y) > 1.6 || y < WATER - 0.6 || this.phys.blocked(x, z, y) || !this.phys.clear({ x, y: y + 1.2, z }, { x: m.x, y: m.y + 1.4, z: m.z })) continue; return { x, y, z, yaw: m.yaw }; }
-    return { x: m.x, y: m.y, z: m.z, yaw: m.yaw };
+  // 人の背中側で、立てて、見通しのよい所。離れた所になければ、すぐそばでもよい。狭くてどこにもなければ null
+  beside(m, a) {
+    for (let i = 0; i < 60; i++) { const t = m.yaw + (i % 2 ? 1 : -1) * (0.3 + (i % 10) * 0.12), r = i < 30 ? 3.5 + ((i % 5) * 1.5 + Math.floor(i / 10) * 2.5) % 7.5 : 1.5 + (i % 3) * 0.6, x = m.x + Math.sin(t) * r, z = m.z + Math.cos(t) * r, y = this.phys.ground(x, z, m.y + 1); if (Math.abs(y - m.y) > 1.6 || y < WATER - 0.6 || this.phys.blocked(x, z, y) || !this.phys.clear({ x, y: y + 1.2, z }, { x: m.x, y: m.y + 1.4, z: m.z }) || this.mates.some(b => b !== a && b.alive && dist(b, { x, z }) < 1.2)) continue; return { x, y, z, yaw: m.yaw }; }
+    return null;
   }
-  join(a) { const m = this.me; if (!m.alive || m.hop || m.air || this.seen(a, Math.abs(a.y - m.y) > 3 ? 0 : 12)) return false; Object.assign(a, this.beside(m), { vx: 0, vy: 0, vz: 0, air: false, hop: null, slide: 0 }); a.brain.path = null; a.brain.repathT = 0; return true; }
+  join(a) { const m = this.me; if (!m.alive || m.hop || m.air || this.seen(a, Math.abs(a.y - m.y) > 3 ? 0 : 12)) return false; const by = this.beside(m, a); if (!by) return false; Object.assign(a, by, { vx: 0, vy: 0, vz: 0, air: false, hop: null, slide: 0 }); a.brain.path = null; a.brain.repathT = 0; return true; }
   seen(a, near = 0) { const m = this.me, d = dist(a, m); return d >= near && d < 70 && Math.cos(face(m, a) - m.yaw) > 0.5 && this.phys.clear(this.eye(m), { x: a.x, y: a.y + 1.2, z: a.z }); } // 人の画面に映っているか
   appear(a, at) { super.appear(a, at); Object.assign(a, { hop: null, sink: 0, hang: 0, jam: 0, swim: 0, sx0: at.x, sz0: at.z, wet: false, safe: { x: at.x, y: at.y, z: at.z }, safeT: 0 }); }
   boost() { // 強化チップを体に反映する
