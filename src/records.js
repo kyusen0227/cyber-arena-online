@@ -54,7 +54,7 @@ export function count(t, k, e, me, now = 0) {
   if (k === 'hit' && e.a === me && !(e.e.mech > 0)) { const h = t.hurt.get(e.e), old = h && Math.abs(h.t - now) < ASSIST_BY.time ? h.v : 0; t.hurt.set(e.e, { v: old + e.v, t: now }); return false; } if (k === 'spawn') { t.hurt.delete(e.a); return false; }
   if (k === 'kill') { const h = t.hurt.get(e.e); t.hurt.delete(e.e); if (h && e.a !== me && e.a.team === me.team && h.v >= ASSIST_BY.min && Math.abs(h.t - now) < ASSIST_BY.time) { t.assists++; return true; } }
   if (k === 'board' && e.a === me) t.rides++; else if (k === 'mechEnd' && e.why === 'break' && e.by === me) t.breaks++;
-  else if (k === 'kill' && e.a === me) { if (['beam', 'meteor'].includes(e.kind)) t.skillKills++; else if (['shell', 'punch'].includes(e.kind)) t.mechKills++; else if (e.kind === 'nade') t.nadeKills++; else t.gun++; }
+  else if (k === 'kill' && e.a === me) { if (['beam', 'meteor'].includes(e.kind)) t.skillKills++; else if (['shell', 'punch'].includes(e.kind)) t.mechKills++; else if (e.kind === 'nade') t.nadeKills++; else if (e.kind !== 'car') t.gun++; }
   return false;
 }
 // 1試合ぶんを足す

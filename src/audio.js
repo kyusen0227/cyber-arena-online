@@ -91,6 +91,15 @@ export class Audio3 {
     const B = this.bank?.[id]; if (!B) return false; const L = LV[id.replace(/F$/, '')]; if (this.n > 70) return true; const o = this.out(at, L[me ? 0 : 1] * vol, L[me ? 2 : 3], L[4] || 45); if (!o) return true;
     const s = this.ctx.createBufferSource(), last = (this.picked ||= {})[id]; let i = Math.floor(Math.random() * B.length); if (i === last) i = (i + 1) % B.length; this.picked[id] = i; s.buffer = B[i]; s.playbackRate.value = rate * (0.97 + Math.random() * 0.06); s.connect(o); this.n++; s.onended = () => { this.n--; }; s.start(this.ctx.currentTime + delay); if (me && /^rl_|^bolt/.test(id)) this.rl = s; return true;
   }
+  // 運転している間のエンジン音と、横すべりの音。k=速さの割合 gas=踏み込み skid=横すべりの速さ。降りたら null を渡す
+  engine(s) {
+    if (this.ctx?.state !== 'running') return; const c = this.ctx, t = c.currentTime; if (!s) { if (this.mot?.on) { this.mot.on = false; this.mot.g.setTargetAtTime(0, t, 0.12); this.mot.sk.setTargetAtTime(0, t, 0.05); } return; }
+    const M = this.mot ||= (() => {
+      const g = c.createGain(), lp = c.createBiquadFilter(), osc = [[1, 'sawtooth', 0.34], [0.5, 'square', 0.22], [2.01, 'triangle', 0.16]].map(([r, type, v]) => { const o = c.createOscillator(), q = c.createGain(); o.type = type; q.gain.value = v; o.connect(q); q.connect(lp); o.start(); return [o.frequency, r]; }); g.gain.value = 0; lp.frequency.value = 400; lp.connect(g); g.connect(this.master);
+      const hiss = (type, f, q) => { const n = c.createBufferSource(), l = c.createBiquadFilter(), k = c.createGain(); n.buffer = this.noise; n.loop = true; l.type = type; l.frequency.value = f; l.Q.value = q; k.gain.value = 0; n.connect(l); l.connect(k); n.start(); return k; }, road = hiss('lowpass', 420, 0.5), skid = hiss('bandpass', 1150, 5); road.connect(g); skid.connect(this.master); return { g: g.gain, lp: lp.frequency, osc, road: road.gain, sk: skid.gain };
+    })(); M.on = true; const gear = s.k < 0.28 ? s.k / 0.28 : s.k < 0.6 ? 0.35 + (s.k - 0.28) / 0.32 * 0.65 : 0.5 + (s.k - 0.6) / 0.4 * 0.5, f = 38 + gear * 62 + s.gas * 9; for (const [q, r] of M.osc) q.setTargetAtTime(f * r, t, 0.06);
+    M.lp.setTargetAtTime(260 + gear * 520 + s.gas * 420, t, 0.08); M.g.setTargetAtTime(0.085 + s.gas * 0.05 + s.k * 0.03, t, 0.08); M.road.setTargetAtTime(s.air ? 0 : s.k * 1.1, t, 0.1); M.sk.setTargetAtTime(s.air ? 0 : clamp((s.skid - 2.2) / 7, 0, 1) * 0.16, t, 0.05);
+  }
   // 置きかえた音。作れていなければ false を返し、下の合成に任せる
   baked(k, at, me, v) {
     if (this.rl && me && (k === 'board' || k.startsWith('sk_')) || k === 'die') { try { this.rl?.stop(); } catch { /* もう鳴り終わっている */ } this.rl = null; } // 中断したリロードの音は止める
@@ -129,6 +138,13 @@ export class Audio3 {
       case 'domeEnd': o = this.out(at, 0.34, 0.5, 50); this.tn(o, 'triangle', 660, 220, 0.4, 0.5); break;
       case 'sk_esper': o = this.out(at, 0.5, 0.4, 70); this.tn(o, 'sawtooth', 90, 820, 0.45, 0.35); this.tn(o, 'sine', 300, 1900, 0.45, 0.4); break;
       case 'beam': o = this.out(at, 0.8, 0.6, 90); this.tn(o, 'sawtooth', 130, 88, 1.1, 0.6); this.tn(o, 'square', 262, 176, 1.1, 0.22); this.ns(o, 'bandpass', 1900, 900, 1.1, 1, 0, 0.8); this.tn(o, 'sine', 70, 34, 0.5, 1.2); break;
+      // 車
+      case 'door': o = this.out(at, 0.5, 0.12, 36); this.ns(o, 'lowpass', 900 * r, 180, 0.13, 1.3); this.tn(o, 'sine', 120 * r, 52, 0.12, 0.9); this.ns(o, 'bandpass', 2700, 1800, 0.03, 0.4, 0.05, 3); break;
+      case 'ignite': o = this.out(at, 0.34, 0.12, 40); for (let i = 0; i < 4; i++) this.ns(o, 'bandpass', 420, 300, 0.06, 0.8, 0.12 + i * 0.085, 2); this.tn(o, 'sawtooth', 48, 96, 0.34, 0.6, 0.46); this.ns(o, 'lowpass', 700, 240, 0.34, 0.9, 0.46); break;
+      case 'horn': o = this.out(at, 0.3, 0.3, 110); for (const [f, t] of [[392, 0], [494, 0], [392, 0.2], [494, 0.2]]) { this.tn(o, 'square', f, f * 0.995, t ? 0.34 : 0.14, 0.2, t); this.tn(o, 'sawtooth', f * 1.003, f, t ? 0.34 : 0.14, 0.16, t); } break;
+      case 'crash': { const q = clamp(v / 14, 0.3, 1); o = this.out(at, 0.75 * q, 0.25, 70); this.ns(o, 'lowpass', 2100, 130, 0.3, 1.5); this.tn(o, 'sine', 130 * r, 38, 0.22, 1.2); this.ns(o, 'bandpass', 3100 * r, 1500, 0.22, 0.7, 0.02, 2.4); this.tn(o, 'triangle', 860 * r, 620, 0.18, 0.2, 0.03); break; }
+      case 'ram': o = this.out(at, 0.7, 0.2, 60); this.ns(o, 'lowpass', 1200, 120, 0.2, 1.5); this.tn(o, 'sine', 150 * r, 40, 0.2, 1.4); break;
+      case 'bump': o = this.out(at, 0.4, 0.1, 50); this.ns(o, 'lowpass', 600, 110, 0.18, 1.2); this.tn(o, 'sine', 90, 42, 0.16, 1); break;
       // オープンワールド
       case 'place': o = this.out(null, 0.26, 0.6); [392, 587, 784].forEach((f, i) => this.tn(o, 'triangle', f, f, 0.9 - i * 0.1, 0.34, i * 0.11)); break;
       case 'take': o = this.out(null, 0.4, 0.5); this.tn(o, 'sine', 98, 49, 0.6, 0.9); [392, 494, 587, 784].forEach((f, i) => { this.tn(o, 'triangle', f, f, 0.7, 0.34, i * 0.1); this.tn(o, 'sawtooth', f / 2, f / 2, 0.5, 0.07, i * 0.1); }); [587, 784, 988].forEach(f => this.tn(o, 'triangle', f, f, 1.2, 0.2, 0.46)); break;

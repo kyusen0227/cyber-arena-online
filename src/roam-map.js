@@ -1,4 +1,5 @@
 // オープンワールドの地図の絵。左上のレーダーと、一時停止の画面で同じ絵を使う。上が北（z の小さい方）
+import { shown } from './car.js';
 import { HALF, WATER, ROADS, PLACES, noise, gap } from './field.js';
 import { TEAM } from './config.js';
 const PX = 5, N = HALF * 2 * PX, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -30,12 +31,15 @@ export function plan(F) {
 export const known = (sim, c) => sim.save.seen.some(k => gap(PLACES[k], c.x, c.z) < 16);
 // まだ引いていないおみくじ。白い札に赤い丸
 export function lot(g, x, y, u) { g.fillStyle = '#1c1208'; g.fillRect(x - 3.6 * u, y - 5 * u, 7.2 * u, 10 * u); g.fillStyle = '#fff6e6'; g.fillRect(x - 2.6 * u, y - 4 * u, 5.2 * u, 8 * u); g.fillStyle = '#e0402a'; g.beginPath(); g.arc(x, y - 1 * u, 1.7 * u, 0, TAU); g.fill(); }
+// 車の印
+export function carIcon(g, x, y, u) { g.fillStyle = '#1c1208'; g.fillRect(x - 6.4 * u, y - 4.6 * u, 12.8 * u, 9.6 * u); g.fillStyle = '#fff'; g.fillRect(x - 5 * u, y - 0.9 * u, 10 * u, 3.2 * u); g.fillRect(x - 2.6 * u, y - 3.4 * u, 5 * u, 2.6 * u); g.fillStyle = '#1c1208'; g.fillRect(x - 1.7 * u, y - 2.6 * u, 3.2 * u, 1.5 * u); for (const s of [-2.9, 2.9]) { g.beginPath(); g.arc(x + s * u, y + 2.5 * u, 1.7 * u, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(x + s * u, y + 2.5 * u, 0.8 * u, 0, TAU); g.fillStyle = '#1c1208'; g.fill(); } }
 // 一時停止の地図。動くものを、地図の絵の上に描く。marks=[{x,z,c,k}] k は 'main' 'quest' 'event'
 export function drawMap(cv, sim, me, marks) {
   const r = cv.clientWidth, n = Math.round(r * Math.min(2, devicePixelRatio)); if (!n) return; if (cv.width !== n) cv.width = cv.height = n; const g = cv.getContext('2d'), s = n / (HALF * 2), u = n / r, P = (x, z) => [(x + HALF) * s, (z + HALF) * s]; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(plan(sim.map), 0, 0, n, n); g.fillStyle = `rgba(14,18,44,${(0.1 + sim.night * 0.3).toFixed(2)})`; g.fillRect(0, 0, n, n);
   for (const S of sim.sites) { const [x, y] = P(S.flag.x, S.flag.z); g.globalAlpha = 0.2; g.fillStyle = TEAM[S.own].css; g.beginPath(); g.arc(x, y, S.r * s, 0, TAU); g.fill(); g.globalAlpha = 0.8; g.strokeStyle = TEAM[S.own].css; g.lineWidth = 1.5 * u; g.setLineDash(S.own ? [5 * u, 4 * u] : []); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
   for (const c of sim.chests) if (!sim.opened.has(c.id) && known(sim, c)) { const [x, y] = P(c.x, c.z), a = 3.4 * u; g.fillStyle = '#1c1208'; g.fillRect(x - a - u, y - a * 0.8 - u, a * 2 + 2 * u, a * 1.6 + 2 * u); g.fillStyle = c.lock ? '#ff9a5c' : '#ffcf4a'; g.fillRect(x - a, y - a * 0.8, a * 2, a * 1.6); g.fillStyle = '#1c1208'; g.fillRect(x - a, y - u * 0.9, a * 2, u); }
   for (const q of sim.lots) { const [x, y] = P(q.x, q.z); lot(g, x, y, u * 1.15); }
+  for (const c of sim.cars) if (c !== me.ride && shown(sim, c)) { const [x, y] = P(c.x, c.z); carIcon(g, x, y, u * 0.95); }
   const rings = sim.quest?.rings; if (rings) { g.strokeStyle = '#6affc4'; g.lineWidth = 2 * u; for (const q of rings.slice(sim.quest.n)) { const [x, y] = P(q.x, q.z); g.beginPath(); g.arc(x, y, 3 * u, 0, TAU); g.stroke(); } }
   for (const q of marks) { const [x, y] = P(q.x, q.z); g.lineWidth = 2.5 * u; g.strokeStyle = '#1c1208'; g.fillStyle = q.c; g.beginPath(); if (q.k === 'quest') g.arc(x, y, 6.5 * u, 0, TAU); else if (q.k === 'event') g.rect(x - 5.8 * u, y - 5.8 * u, 11.6 * u, 11.6 * u); else { const d = 8.5 * u; g.moveTo(x, y - d); g.lineTo(x + d, y); g.lineTo(x, y + d); g.lineTo(x - d, y); g.closePath(); } g.stroke(); g.fill(); }
   const arrow = (a, k, f) => { const [x, y] = P(a.x, a.z), c = Math.cos(-a.yaw), d = Math.sin(-a.yaw), at = (px, py) => [x + (px * c - py * d) * k * u, y + (px * d + py * c) * k * u]; g.beginPath(); g.moveTo(...at(0, -9)); g.lineTo(...at(6.4, 7)); g.lineTo(...at(0, 3.4)); g.lineTo(...at(-6.4, 7)); g.closePath(); g.lineWidth = 3 * u; g.strokeStyle = '#15111f'; g.stroke(); g.fillStyle = f; g.fill(); };

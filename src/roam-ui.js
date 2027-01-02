@@ -7,6 +7,7 @@ import { plan, drawMap, spot } from './roam-map.js';
 import { blessText, BAD } from './omikuji.js';
 import { TITLES, countRoam } from './records.js';
 import { esc } from './kit.js';
+import { CAR } from './config.js';
 
 const $ = id => document.getElementById(id), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), HUES = { main: '#ffb454', quest: '#6affc4', event: '#ff9ade' };
 const clock = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`, hour = d => { const m = Math.floor(d * 144) * 10; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; }, own5 = d => d.own.filter(k => k !== 'fort').length;
@@ -26,7 +27,7 @@ export class RoamUi {
   // g = { hud, audio, fx, point, later(秒, 関数), quake(場所, 強さ), buzz(ミリ秒, 強さ), resume, rec, keep() 戦績を保存 }
   constructor(g) { this.g = g; this.sim = null; this.last = {}; this.box = []; $('pins').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) this.choose(b.dataset.p); }); $('trav').addEventListener('click', e => { if (e.target.closest('button')) this.go(); }); addEventListener('resize', () => this.shown && this.draw()); }
   start(sim, me) { Object.assign(this, { sim, me, q: [], nT: 1.2, lineT: 0, saveT: 20, tickT: 0, airT: 0, seenAt: {}, last: {}, t: 0, tT: 0, pick: '', shown: false, wet: 0, slipT: 0 }); $('slip').hidden = true; $('gain').innerHTML = ''; $('line').className = ''; for (const id of ['emark', 'foe']) $(id).hidden = true; $('rhud').hidden = false; $('dnote').textContent = '近くの味方の拠点から復帰します'; plan(sim.map); this.draw(); this.refresh(); } // 地図の絵は描くのに時間がかかるので、歩き出す前に作っておく
-  stop() { if (!this.sim) return; this.save(); this.sim = null; $('rhud').hidden = $('emark').hidden = true; $('dnote').textContent = 'まもなく復帰'; $('zmark').style.color = ''; }
+  stop() { if (!this.sim) return; this.g.audio.engine(null); this.save(); this.sim = null; $('rhud').hidden = $('emark').hidden = true; $('dnote').textContent = 'まもなく復帰'; $('zmark').style.color = ''; }
   save() { const s = this.sim; if (!s) return; saveRoam(s.data()); const r = this.g.rec, add = Math.floor(s.clock - this.tT); if (add > 0) { this.tT += add; countRoam(r, 'time', { s: add }); } this.saveT = 20; this.g.keep(); }
 
   // ---- 起きたことを見せる ----
@@ -50,7 +51,14 @@ export class RoamUi {
     else if (k === 'camp') { hud.note(`${e.S.name}の敵をすべて倒した`); play('done'); }
     else if (k === 'alarm') play('alarm', { x: e.a.x, y: e.a.y + 1.6, z: e.a.z });
     else if (k === 'say') { $('line').innerHTML = `<b>${esc(e.a.name)}</b>${esc(e.text)}`; $('line').className = 'on'; this.lineT = 1.7 + e.text.length * 0.1; }
-    else if (k === 'splash') { if (e.deep) { const p = { x: e.from.x, y: WATER, z: e.from.z }; for (let i = 0; i < 3; i++) fx.impact(p, { x: 0, y: 1, z: 0 }, true, 'water'); } if (e.a === me) { play('splash', null); if (e.deep) this.tip('深い川は泳げない。浅い所か、橋を渡ろう'); } }
+    else if (k === 'ride') { play('door', e.a === me ? null : e.a); if (e.a === me) { play('ignite'); this.g.buzz(30, 0.4); this.g.later(1.4, () => me.ride && s.say('car')); } }
+    else if (k === 'leaveCar') { if (!e.why) play('door', e.a === me ? null : e.a); if (e.a === me) { audio.engine(null); this.g.onFoot(); } }
+    else if (k === 'horn') { play('horn', e.a === me ? null : e.c); this.g.buzz(40, 0.3); }
+    else if (k === 'crash') { const c = e.c, mine = me.ride === c, n = Math.min(1, e.v / 16), at = { x: c.x - Math.sin(c.yaw) * 2, y: c.y + 0.7, z: c.z - Math.cos(c.yaw) * 2 }; play('crash', mine ? null : c, e.v); fx.burst(at, null, 10 + n * 20, 0xffd08a, 7, 1, 0.35); fx.smoke(at, { x: 0, y: 0.8, z: 0 }, 1, 0.25); this.g.quake(c, 0.5 + n); if (mine) this.g.buzz(60 + n * 80, 0.5 + n * 0.5); }
+    else if (k === 'carLand') { const c = e.c; play('bump', me.ride === c ? null : c); this.g.quake(c, Math.min(0.9, e.v * 0.06)); for (let i = 0; i < 5; i++) fx.smoke({ x: c.x + (Math.random() - 0.5) * 2, y: c.y + 0.2, z: c.z + (Math.random() - 0.5) * 3 }, { x: 0, y: 0.5, z: 0 }, 0.8, 0.22, 0xb9a98c); }
+    else if (k === 'ram') { play('ram', e.e); fx.burst({ x: e.e.x, y: e.e.y + 1, z: e.e.z }, null, 16, 0xffe0b0, 7, 1, 0.3); this.g.quake(e.e, 0.7); this.g.buzz(50, 0.6); }
+    else if (k === 'wreck') { const p = { x: e.at.x, y: e.at.y + 0.9, z: e.at.z }, mine = !!e.mine; fx.boom(p, 3, 0xffb454, e.at.y); fx.debris(p, { x: 0, y: 1, z: 0 }, 26, this.g.paint(), 8, 0.2, e.at.y); play('boom', p); this.g.quake(e.at, 1.6); if (mine) { this.news('車が壊れた', '車は、しばらくすると元の場所に戻る', 'bad', 2200, 1); this.g.later(1.2, () => s.say('wreck')); } }
+    else if (k === 'splash') { if (e.deep) { const p = { x: e.from.x, y: WATER, z: e.from.z }; for (let i = 0; i < 3; i++) fx.impact(p, { x: 0, y: 1, z: 0 }, true, 'water'); } if (e.a === me) { play('splash', null); if (e.deep) this.tip(me.ride ? '車は深い川に入れない。橋を渡ろう' : '深い川は泳げない。浅い所か、橋を渡ろう'); } }
     else if (k === 'travel') { this.news(e.b.name, '', 'place', 1500, 1); play('travel'); const v = $('skveil'); v.classList.add('hop'); this.g.later(0.08, () => v.classList.remove('hop')); this.save(); }
     else if (k === 'pod') { const at = e.at; this.g.quake(at, 1.6); fx.boom({ x: at.x, y: at.y + 0.6, z: at.z }, 2.4, 0xffb454, at.y); play('boom', at); }
     else if (k === 'hop') { const a = e.a; fx.burst({ x: a.x, y: a.y + 0.2, z: a.z }, { x: 0, y: 1, z: 0 }, 22, 0x48d8ff, 8, 1.2, 0.5); play('pad', a === me ? null : a); }
@@ -78,6 +86,8 @@ export class RoamUi {
   update(dt) {
     const s = this.sim; this.t += dt; if ((this.nT -= dt) <= 0) { this.q = this.q.filter(n => n.top > 0 || this.t - n.at < 9); const n = this.q.shift(); if (n) { this.g.hud.banner(n.t, n.sub, 'news ' + n.cls, n.ms); this.nT = n.ms / 1000 + 0.2; } }
     if (this.slipT > 0 && ((this.slipT -= dt) <= 0 || s.heat > 0 || dist(this.slipAt, this.me) > 4.5)) this.slipT = 0; if (!(this.slipT > 0) && !$('slip').hidden) $('slip').hidden = true;
+    const near = !!s.car && !this.me.ride; if (this.last.near !== near) { this.last.near = near; $('getin').hidden = !near; $('touch').classList.toggle('near', near); }
+    const c = this.me.ride; if (c) this.g.audio.engine({ k: Math.min(1, Math.abs(c.u) / CAR.speed), gas: Math.abs(this.me.cmd.f || 0), skid: c.skid, air: c.air });
     if (this.lineT > 0 && (this.lineT -= dt) <= 0) $('line').className = ''; if ((this.saveT -= dt) <= 0) this.save(); if ((this.tickT -= dt) <= 0) { this.tickT = 0.12; this.refresh(); } if ((this.airT -= dt) <= 0) { this.airT = 0.25; this.g.audio.wild?.(this.air()); }
   }
   put(id, v, sub) { const L = this.last, k = id + '|' + v + '|' + sub; if (L[id] === k) return; L[id] = k; const el = $(id); el.hidden = !v; if (!v) return; el.children[0].textContent = v; el.children[1].textContent = sub; }
@@ -125,7 +135,7 @@ export class RoamUi {
     }).join(''); const m = this.me, [x, y] = spot(m); if (m.alive) $('pins').insertAdjacentHTML('beforeend', `<svg class="me" viewBox="-12 -12 24 24" aria-hidden="true" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;rotate:${(-m.yaw).toFixed(3)}rad"><path d="M0-10 7.4 8.4 0 4.6-7.4 8.4z"/></svg>`);
   }
   // 移動できない理由。できるときは空
-  why(id) { const s = this.sim, m = this.me; return !m.alive ? '復帰するまで移動できません。' : m.mech > 0 ? 'メックに乗っている間は移動できません。' : m.hop || m.air ? '地面に立っているときに移動できます。' : s.home()?.id === id ? 'いま、ここにいます。' : !s.calmly() ? '敵が近くにいる間と、戦った直後は移動できません。' : ''; }
+  why(id) { const s = this.sim, m = this.me; return !m.alive ? '復帰するまで移動できません。' : m.mech > 0 ? 'メックに乗っている間は移動できません。' : m.ride ? '車を降りると、移動できます。' : m.hop || m.air ? '地面に立っているときに移動できます。' : s.home()?.id === id ? 'いま、ここにいます。' : !s.calmly() ? '敵が近くにいる間と、戦った直後は移動できません。' : ''; }
   choose(id) {
     this.pick = id; for (const b of $('pins').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.p === id); const el = $('trav'), s = this.sim, p = PLACES[id]; if (!p) { el.innerHTML = `<p>${s.sites.some(S => S.own === 0) ? '青い拠点を選ぶと、そこへ移動できます。' : '敵の拠点を取り返すと、地図から移動できるようになります。'}</p>`; return; }
     const S = s.sites.find(q => q.id === id), base = id === 'town' || S?.own === 0, seen = s.save.seen.includes(id), L = s.chests.filter(c => c.at === id), got = L.filter(c => s.opened.has(c.id)).length, why = base && this.why(id), box = seen && L.length ? `宝箱 ${got}/${L.length}` : '';
@@ -133,7 +143,7 @@ export class RoamUi {
   }
   go() { if (!this.pick || this.why(this.pick)) return this.choose(this.pick); const id = this.pick; this.g.resume(); this.sim.travel(id); }
   info() {
-    const s = this.sim, d = s.data(), R = s.rank; $('tripinfo').innerHTML = `<dl>${[['時刻', hour(s.day)], ['周', d.round], ['ランク', R.n], ['次まで', R.need - R.have], ['拠点', `${own5(d)}/5`], ['宝箱', `${d.open.length}/${CHEST_IDS.length}`], ['依頼', d.quests], ['乱入', d.events]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><ul>${Object.entries(CHIPS).map(([k, C]) => `<li class="${d.chips[k] ? '' : 'none'}"><span>${C.label}</span><b>${d.chips[k] ? `+${C.step * d.chips[k]}${C.unit}` : '—'}</b><i style="--n:${d.chips[k]}"></i></li>`).join('')}</ul>${s.omi ? `<p class="omi">今日の運勢 <b>${s.omi.name}</b>${s.omi.k ? blessText(s.omi) : s.save.omi.tied ? '結んで厄を落とした' : '結び所に結ぶと強化に変わる'}</p>` : '<p class="omi">今日のおみくじは、まだ引いていません。</p>'}<p class="legend"><i class="main"></i>目標<i class="quest"></i>依頼<i class="event"></i>乱入<i class="box"></i>宝箱<i class="lot"></i>おみくじ</p>`;
+    const s = this.sim, d = s.data(), R = s.rank; $('tripinfo').innerHTML = `<dl>${[['時刻', hour(s.day)], ['周', d.round], ['ランク', R.n], ['次まで', R.need - R.have], ['拠点', `${own5(d)}/5`], ['宝箱', `${d.open.length}/${CHEST_IDS.length}`], ['依頼', d.quests], ['乱入', d.events]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><ul>${Object.entries(CHIPS).map(([k, C]) => `<li class="${d.chips[k] ? '' : 'none'}"><span>${C.label}</span><b>${d.chips[k] ? `+${C.step * d.chips[k]}${C.unit}` : '—'}</b><i style="--n:${d.chips[k]}"></i></li>`).join('')}</ul>${s.omi ? `<p class="omi">今日の運勢 <b>${s.omi.name}</b>${s.omi.k ? blessText(s.omi) : s.save.omi.tied ? '結んで厄を落とした' : '結び所に結ぶと強化に変わる'}</p>` : '<p class="omi">今日のおみくじは、まだ引いていません。</p>'}<p class="legend"><i class="main"></i>目標<i class="quest"></i>依頼<i class="event"></i>乱入<i class="box"></i>宝箱<i class="lot"></i>おみくじ<i class="car"></i>車</p>`;
   }
 }
 const pos = p => ({ x: p.x, y: p.y, z: p.z });

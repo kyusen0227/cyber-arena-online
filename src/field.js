@@ -227,6 +227,8 @@ export const FORT = { id: 'fort', n: 12, max: 6, lv: 3, kits: ['rifle', 'lmg', '
 // 街（いつでも安全）の復帰する所と、野営地や道の見回り
 // おみくじを引く所と、結ぶ所。どちらも台の前に立つ場所
 const MIKUJI = [['town', [-9.9, 6.4], [-10, 1.4]], ['shrine', [-6.3, 4.6], [-10.2, 5.6]]];
+// 車を置く所 [場所, x, z, 向き]。向きは、0=北 π/2=西。拠点の車は、取り返すと使える
+const PARKS = [['town', 3, -13, 0], ['town', 30, 4, -1.57], ['farm', 26, -18, 1.57], ['bridge', -17, -6, 1.2], ['wind', 19, -9, -2], ['port', -23, 4, 0.1], ['power', -28, -2, 2.2]];
 const HOME = [[-4, -4], [4, -4], [-7, 8], [7, 8], [0, 13]];
 const CAMPS = [{ id: 'camp', kits: ['rifle', 'smg', 'scatter'], at: [[2, 4], [-1.4, -3], [6.4, -1.6]] }, { id: 'farm', kits: ['rifle', 'scatter', 'smg'], at: [[-14, -6], [0, 4.6], [4, -6]] }, { id: 'ship', kits: ['lmg', 'rifle', 'burst'], at: [[-7, 0], [6, -4.6], [2, 4.4]] }, { id: 'tower', kits: ['burst', 'smg', 'rifle'], at: [[6, -3], [-6.4, 3], [1, 7]] }, { id: 'beach', kits: ['rifle', 'smg', 'burst'], at: [[-8, 2], [2.4, -1.6], [5, 6, 0.5]] }, { id: 'ring', kits: ['smg', 'rifle', 'scatter'], at: [[3, 3], [-4, 2], [0, -5]] }];
 const CHESTS = { // 場所ごとの宝箱
@@ -285,8 +287,9 @@ export function buildField() {
   // 何もない開けた所。乱入の場所に使う
   const open = []; for (let x = -HALF + 16; x < HALF - 16; x += 7) for (let z = -HALF + 16; z < HALF - 16; z += 7) { const y = T.at(x, z); if (y > 14 || wet(x, z, 4) || busy(x, z, 3) || home(x, z, 9) || gap(PLACES.town, x, z) < 15 || gap(PLACES.fort, x, z) < 16) continue; let d = 0; for (let i = 0; i < 8; i++) d = Math.max(d, Math.abs(T.at(x + Math.sin(i * 0.785) * 3, z + Math.cos(i * 0.785) * 3) - y)); if (d < 0.9) open.push({ x, y, z }); }
   const views = VIEWS.map(([id, x, z, h, name]) => ({ ...(id ? spot(id, [x, z, h]) : { x, y: top(x, z, h), z }), name }));
+  const cars = PARKS.map(([id, x, z, yaw]) => ({ at: id, ...spot(id, [x, z]), yaw }));
   const luck = MIKUJI.map(([id, a, b]) => ({ at: id, box: spot(id, a), tie: spot(id, b) }));
   const mech = { ...spot('fort', [0, 4]), r: 2.2, top: 3.3 }; mech.top += mech.y; const face = (q, to) => Math.atan2(q.x - to.x, q.z - to.z), homes = HOME.map(q => { const p = spot('town', q); return { ...p, yaw: face(p, PLACES.town) + Math.PI }; });
-  return { stage: 'roam', bounds: B, terrain: T, solids: F.solids, things: [...F.things, ...trees.map(t => ({ k: 'tree', ...t }))], sites, camps, chests, pads, luck, open, views, homes, spawns: [homes, homes], line: [homes, homes], mech, range: homes[0], zones: [], points: [PLACES.town, ...Object.values(PLACES)].map(p => ({ x: p.x, y: p.y, z: p.z })) };
+  return { stage: 'roam', bounds: B, terrain: T, solids: F.solids, things: [...F.things, ...trees.map(t => ({ k: 'tree', ...t }))], sites, camps, chests, pads, luck, cars, open, views, homes, spawns: [homes, homes], line: [homes, homes], mech, range: homes[0], zones: [], points: [PLACES.town, ...Object.values(PLACES)].map(p => ({ x: p.x, y: p.y, z: p.z })) };
 }
 let made = null; export const field = () => made ||= buildField(); // 土地は一度だけ作り、ルールと絵で同じものを使う

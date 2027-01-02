@@ -49,11 +49,11 @@ export class BuddyBrain extends BotBrain {
   reset() { super.reset(); this.far = 0; }
   get lead() { return this.sim.me; }
   route(p, big) { return direct(this, p, big); }
-  visible(e) { return dist(e, this.a) < 55 && super.visible(e); }
+  visible(e) { const a = this.a, S = this.sim, d = dist(e, a); if (d > 55) return false; return a.ride ? !(e.cloak > 0 && d > SKILL.cloak.near) && S.phys.clear(S.eye(a), { x: e.x, y: e.y + (e.mech > 0 ? 1.9 : e.low ? 0.7 : 1.35), z: e.z }) : super.visible(e); } // 荷台では、後ろも見張る
   think() { if (this.sim.heat > 0) return super.think(); this.target = null; }
   zoneMoved() { } coreOn() { }
   goal() {
-    const a = this.a, S = this.sim, m = this.lead, L = this.lastSeen; if (!S.real) { const H = S.map.homes; return H[Math.floor(S.rand() * H.length)]; } if (!m.alive || m.hop) return a;
+    const a = this.a, S = this.sim, m = this.lead, L = this.lastSeen; if (a.ride) return a; if (!S.real) { const H = S.map.homes; return H[Math.floor(S.rand() * H.length)]; } if (!m.alive || m.hop) return a;
     if (L && this.lostT < 5 && a.hp > 35 && dist(L, m) < 30) return L; this.ahd = false; const lead = this.leading, near = Math.abs(a.y - m.y) < 2.5;
     if (lead && near) { const d = dist(a, m), front = -((a.x - m.x) * Math.sin(m.yaw) + (a.z - m.z) * Math.cos(m.yaw)) / (d || 1); if (d > 2.5 && d < 8 && front > 0.5 && Math.hypot(m.vx, m.vz) < 1) return a; const p = this.ahead(); if (p) { this.ahd = true; return p; } }
     if (dist(a, m) < 4.5 && near) return a;
@@ -79,6 +79,7 @@ export class BuddyBrain extends BotBrain {
 export const LINES = {
   start: [['よし、行こうか', '準備はできてる'], ['今日はどこから回る？', 'ついて行くよ']], spot: [['前に敵がいる。しゃがんで近づこう', '見つかる前に、場所を見ておこう'], ['敵の拠点だね', '奥に見張りがいる']],
   scout: [['見回りだ。こっちへ来る', '足音だ。構えておこう'], ['誰か来るよ。敵の見回りだ', '見つかる前に隠れる？']],
+  car: [['運転は任せた', 'しっかりつかまってる！'], ['ドライブだ！', '後ろは見張っておくね']], wreck: [['車が…！無事か？', '派手にやったな'], ['びっくりした…', '次はゆっくりね']],
   omi: [['広場の西におみくじがあるぞ', '今日の運勢、見ていくか？'], ['おみくじ、引いていこうよ', '広場の西で運だめしできるよ']],
   alarm: [['気づかれた！', '来るぞ！'], ['見つかった。隠れて', '援軍に気をつけて']], take: [['取り返した！', 'この拠点はもう安心だ'], ['やったね', 'ここから復帰できるよ']], chest: [['いいもの出た？', '宝箱だ！'], ['ラッキーだね', 'まだ近くにあるかも']],
   down: [['すまん、やられた', '先に行っててくれ'], ['ごめん、倒れた', 'すぐ戻るね']], back: [['待たせた！', '追いついた'], ['おまたせ', '戻ったよ']], gate: [['砦の門が開いたぞ', 'いよいよだな'], ['赤い砦、行ってみよう', '最後の拠点だね']],

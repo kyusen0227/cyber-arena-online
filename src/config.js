@@ -1,5 +1,5 @@
 // ゲームの数値はすべてここに集約する
-export const VERSION = 'v7.10';
+export const VERSION = 'v7.20';
 
 export const MOVE = {
   walk: 7.2, sprint: 10, adsMul: 0.55, crouchMul: 0.5,
@@ -79,6 +79,8 @@ export const ROAM = {
   quest: { first: 30, gap: 14, chain: 3, reach: 3 }, event: { first: 90, gap: [95, 150] }, scout: { first: 35, gap: 150, left: 2, from: [30, 58], time: 100 }, // scout=しばらく戦いがないと、見回りの2人が人のいる方へ歩いてくる
   xp: { kill: 10, head: 5, quiet: 5, help: 4, area: 15, chest: 25, full: 60, camp: 40, site: 150, fort: 500, quest: 70, chain: 80, event: 90 }, next: r => 60 + r * 40, // next=そのランクから次へ上がるのに要る量
 };
+// 車。near=乗れる距離 hop=降りられる速さ soft=この速さまでは、ぶつけても傷まない ram=はねる速さ loud=音の届く距離 idle=乗り捨ててから戻るまで again=壊れてから戻るまで share=乗っている人が受ける傷の割合
+export const CAR = { speed: 19, back: 7, wade: 8, accel: 12, brake: 24, turn: 2.3, r: 0.92, hp: 300, near: 1.7, hop: 5, soft: 6, crash: 8, ram: 6, ramDmg: 7, loud: 30, idle: 60, again: 25, blast: 25, share: 0.35, seats: [[0.42, 0.4, 0.05], [-0.42, 0.74, 1.3], [0.42, 0.74, 1.3], [-0.42, 0.4, 0.05]] };
 // 宝箱から出る強化。1枚ごとに step ずつ、max 枚まで。オープンワールドの中だけで効く
 export const CHIPS = {
   plus: { label: '体力', step: 6, unit: '', max: 5 }, quick: { label: '装填の速さ', step: 5, unit: '%', max: 5 }, fast: { label: '足の速さ', step: 2, unit: '%', max: 5 },

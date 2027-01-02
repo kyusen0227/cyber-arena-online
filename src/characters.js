@@ -9,7 +9,7 @@ import { FacePlate } from './face.js';
 import { MechBody } from './mech.js';
 import { TEAM, SKILL, CLASSES, MECH } from './config.js';
 
-const tmp = new THREE.Vector3(), SUITS = {}, lerp = (a, b, k, dt) => a + (b - a) * Math.min(1, dt * k), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rest = () => new Promise(r => setTimeout(r));
+const tmp = new THREE.Vector3(), EU = new THREE.Euler(), QY = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), SUITS = {}, lerp = (a, b, k, dt) => a + (b - a) * Math.min(1, dt * k), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rest = () => new Promise(r => setTimeout(r));
 export const suitOf = (cls, detail) => SUITS[cls + detail] ||= buildSuit(cls, detail);
 export async function loadSuits(detail) { for (const c of Object.keys(CLASSES)) { suitOf(c, detail); await rest(); } }
 
@@ -41,10 +41,10 @@ export class Character {
     this.fl = Math.max(0, this.fl - dt * 16); this.hit = Math.max(0, this.hit - dt * 7); U.uHit.value = this.hit; U.uGuard.value = a.protect > 0 && !this.dead ? 0.6 + Math.sin(t * 12) * 0.25 : 0; this.flash.visible = this.fl > 0.1; this.flash.material.opacity = this.fl; this.flash.scale.setScalar(0.35 + this.fl * 0.35);
     if (this.dead > 0) { this.dead += dt; this.pose.die(dt); this.shadow.visible = this.feet[0].visible = this.feet[1].visible = false; U.uBase.value = a.y; U.uGone.value = clamp((this.dead - 0.8) / 0.8, 0, 1.2); this.rifle.group.visible = this.dead < 1.1; if (this.dead > 1.8) g.visible = false; return; }
     // 姿を消している間。味方には半透明、敵には近くでだけうっすら見える
-    const ck = a.cloak > 0, vis = !ck ? 1 : this.friendly ? 0.45 : this.near < SKILL.cloak.near ? 0.3 : 0.05; U.uVis.value = lerp(U.uVis.value, vis, 9, dt); if (!ck && U.uVis.value > 0.98) U.uVis.value = 1; this.mesh.castShadow = !ck; this.rifle.group.visible = this.shadow.visible = this.feet[0].visible = this.feet[1].visible = !ck;
-    this.dash = lerp(this.dash, a.sk?.k === 'meteor' && a.sk.phase === 'dash' ? 1 : 0, 14, dt); g.position.set(a.x, a.y, a.z); g.rotation.set(-this.dash * 1.05, a.yaw, 0, 'YXZ');
+    const ck = a.cloak > 0, vis = !ck ? 1 : this.friendly ? 0.45 : this.near < SKILL.cloak.near ? 0.3 : 0.05; U.uVis.value = lerp(U.uVis.value, vis, 9, dt); if (!ck && U.uVis.value > 0.98) U.uVis.value = 1; this.mesh.castShadow = !ck; this.rifle.group.visible = !ck && !(a.ride && a.seat % 3 === 0); this.shadow.visible = this.feet[0].visible = this.feet[1].visible = !ck && !a.ride;
+    this.dash = lerp(this.dash, a.sk?.k === 'meteor' && a.sk.phase === 'dash' ? 1 : 0, 14, dt); g.position.set(a.x, a.y, a.z); const car = a.ride, sit = car && a.seat % 3 === 0; if (car) { const d = Math.atan2(Math.sin(a.yaw - car.yaw), Math.cos(a.yaw - car.yaw)); g.quaternion.setFromEuler(EU.set(car.pitch, car.yaw, car.roll, 'YXZ')); if (sit) a.look = clamp(d, -1.1, 1.1); else g.quaternion.multiply(QY.setFromAxisAngle(UP, d)); } else g.rotation.set(-this.dash * 1.05, a.yaw, 0, 'YXZ'); // 車の上では、車と一緒に傾く
     this.pose.update(dt, a, this.hit); this.shadow.material.opacity = a.air ? 0.15 : 0.5;
-    if (!ck) for (const s of this.feet) { const p = g.worldToLocal(this.J[s.userData.j].getWorldPosition(tmp)); s.position.set(p.x, 0.023, p.z - 0.055); s.material.opacity = a.air ? 0 : clamp(1.05 - (p.y - 0.09) * 6, 0, 1) * 0.85; }
+    if (!ck && !a.ride) for (const s of this.feet) { const p = g.worldToLocal(this.J[s.userData.j].getWorldPosition(tmp)); s.position.set(p.x, 0.023, p.z - 0.055); s.material.opacity = a.air ? 0 : clamp(1.05 - (p.y - 0.09) * 6, 0, 1) * 0.85; }
   }
   // 体の形は同じクラスの全員で共有しているので残し、1人ずつ作ったものだけ片付ける
   dispose() { this.mech?.dispose(); this.face?.dispose(); for (const s of this.feet) s.material.dispose(); this.scene.remove(this.g); this.flash.material.dispose(); this.rifle.group.traverse(o => { if (o.isMesh && !o.userData.keep) o.geometry.dispose(); }); this.shadow.geometry.dispose(); this.shadow.material.dispose(); this.mesh.skeleton.dispose(); this.mesh.material.dispose(); }
