@@ -181,7 +181,7 @@ export class Sim {
       if (a.air && a.vy < -5) this.emit('land', { a, v: -a.vy });
       ny = g; a.vy = 0; a.air = false;
     } else a.air = true;
-    a.y = ny;
+    a.y = ny; P.settle?.(a, dt);
     const eye = big ? MECH.eye : a.slide > 0 ? MOVE.slideEye : a.low ? MOVE.crouchEye : MOVE.eye;
     a.eyeH += (eye - a.eyeH) * Math.min(1, dt * (big ? 4 : 14));
 

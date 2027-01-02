@@ -1,7 +1,7 @@
 // 箱だけで構成された地形との当たり判定。描画には依存しない。
 import { MOVE } from './config.js';
 
-const CELL = 6;
+export const CELL = 6;
 
 export class Physics {
   constructor(solids) {
@@ -16,6 +16,7 @@ export class Physics {
         }
   }
   near(x, z) { return this.grid.get(Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)) || []; }
+  base() { return 0; } // 地面の高さ。起伏のある場所は terrain.js で決める
 
   blocked(x, z, y, h = MOVE.height, r = MOVE.radius) {
     for (const b of this.near(x, z))
@@ -24,7 +25,7 @@ export class Physics {
     return false;
   }
   ground(x, z, y, r = 0.3) {
-    let g = 0;
+    let g = this.base(x, z);
     for (const b of this.near(x, z))
       if (x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r &&
           b.y1 <= y + MOVE.step && b.y1 > g) g = b.y1;
@@ -38,7 +39,9 @@ export class Physics {
     return c;
   }
   // 最初に当たる面までの距離と法線。何にも当たらなければ null
-  ray(o, d, max, list = this.solids) {
+  ray(o, d, max, list = this.solids) { const b = this.hit(o, d, max, list); return this.soil(o, d, b ? b.t : max) || b; }
+  soil(o, d, max) { const f = d.y < 0 ? -o.y / d.y : 0; return f > 0 && f < max ? { t: f, n: { x: 0, y: 1, z: 0 }, solid: null } : null; }
+  hit(o, d, max, list) { // 箱だけを調べる
     let best = null, t = max;
     for (const b of list) {
       let t0 = 0, t1 = t, ax = 0, sg = 0, miss = false;
@@ -55,10 +58,6 @@ export class Physics {
       if (miss || t0 <= 0 || t0 >= t) continue;
       t = t0;
       best = { t, n: { x: ax === 0 ? sg : 0, y: ax === 1 ? sg : 0, z: ax === 2 ? sg : 0 }, solid: b };
-    }
-    if (d.y < 0) {
-      const f = -o.y / d.y;
-      if (f > 0 && f < t) best = { t: f, n: { x: 0, y: 1, z: 0 }, solid: null };
     }
     return best;
   }
