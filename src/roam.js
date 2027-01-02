@@ -5,17 +5,18 @@ import { ROAM, CHIPS, CLASSES, WEAPONS, MECH, MOVE, BOT_NAMES } from './config.j
 import { field, CHEST_IDS, SITES, PLACES, WATER, gap as rim } from './field.js';
 import { FieldPhysics, FieldNav } from './terrain.js';
 import { GuardBrain, BuddyBrain, LINES } from './roam-bots.js';
+import { BAD, MOST, read, today, cleanOmi } from './omikuji.js';
 import { questStep, questKill, eventStep, scoutStep } from './roam-tasks.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), face = (a, b) => Math.atan2(a.x - b.x, a.z - b.z), OUT = { alive: false, away: true, respawn: Infinity, unit: null, boss: false };
-const gap = (p, q) => rim(p, q.x, q.z); // 場所のふちまでの距離
+const NONE = [], gap = (p, q) => rim(p, q.x, q.z); // 場所のふちまでの距離
 
 // ---- 進み具合の保存 ----
 const KEY = 'ca-next-roam', NUM = ['xp', 'wins', 'took', 'chests', 'quests', 'events', 'kills', 'time', 'chain'];
 // 壊れた保存や古い形でも、読める分だけを使う
 export function cleanRoam(o) {
   const num = (v, max = 1e7) => Number.isFinite(v) && v > 0 ? Math.min(max, Math.floor(v)) : 0, some = (L, all) => Array.isArray(L) ? [...new Set(L.filter(k => all.includes(k)))] : [], ids = SITES.map(s => s.id); if (!o || typeof o !== 'object') o = {};
-  const d = { v: 1, round: Math.max(1, num(o.round, 99)), ...Object.fromEntries(NUM.map(k => [k, num(o[k])])), chips: Object.fromEntries(Object.keys(CHIPS).map(k => [k, num(o.chips?.[k], CHIPS[k].max)])), own: some(o.own, [...ids, 'fort']), open: some(o.open, CHEST_IDS), seen: some(o.seen, Object.keys(PLACES)), at: 'town', day: Number.isFinite(o.day) ? ((o.day % 1) + 1) % 1 : ROAM.dawn };
+  const d = { v: 1, round: Math.max(1, num(o.round, 99)), ...Object.fromEntries(NUM.map(k => [k, num(o[k])])), chips: Object.fromEntries(Object.keys(CHIPS).map(k => [k, num(o.chips?.[k], CHIPS[k].max)])), own: some(o.own, [...ids, 'fort']), open: some(o.open, CHEST_IDS), seen: some(o.seen, Object.keys(PLACES)), at: 'town', day: Number.isFinite(o.day) ? ((o.day % 1) + 1) % 1 : ROAM.dawn, omi: cleanOmi(o.omi) };
   d.chain %= ROAM.quest.chain; if (ids.some(k => !d.own.includes(k))) d.own = d.own.filter(k => k !== 'fort'); if (d.own.includes(o.at)) d.at = o.at; return d; // 5つそろっていないのに砦だけ落ちている、ということはない
 }
 export const loadRoam = () => { try { return cleanRoam(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { return cleanRoam(null); } };
@@ -27,8 +28,9 @@ export class RoamSim extends Sim {
   constructor(o = {}) {
     super({ ...o, mode: 'team', emit: () => {} }); Object.assign(this, { mode: 'roam', target: Infinity, time: 1e6, phase: 'live', count: 0, emit: o.emit || (() => {}) }); this.core.t = Infinity; this.survey(0);
   }
-  setup({ save, human = true, difficulty }) {
-    const F = field(), d = this.save = cleanRoam(save); this.map = { ...F, mech: { ...F.mech } }; this.real = human; this.hard = ROAM.hard[difficulty] || 1; this.guns = ROAM.fire[difficulty] || 3; // real=人が遊んでいる。タイトルの背景では仲間だけが街を歩く
+  setup({ save, human = true, difficulty, date }) {
+    this.date = date || today; this.luckT = this.luckOn = 0; this.luckHint = false; // date=今日の日付を返す関数
+    const F = field(), d = this.save = cleanRoam(save); this.omi = d.omi && d.omi.day === this.date() ? read(d.omi.n) : null; this.map = { ...F, mech: { ...F.mech } }; this.real = human; this.hard = ROAM.hard[difficulty] || 1; this.guns = ROAM.fire[difficulty] || 3; // real=人が遊んでいる。タイトルの背景では仲間だけが街を歩く
     this.chests = [...F.chests, ...F.sites.map(s => ({ ...s.chest, id: s.id + '!', at: s.id, lock: s.id }))]; this.opened = new Set(d.open); this.bands = []; this.turns = new Set(); this.turnT = 0; // bands=乱入で来る組 turns=いま撃ってよい敵
     Object.assign(this, { heat: 0, night: 0, main: null, quest: null, event: null, boss: null, coreIn: 0, askT: ROAM.quest.first, evT: ROAM.event.first, lull: ROAM.scout.first, scouts: null, tick4: 0, place: '', sayT: 6, idleT: 40, lockT: 0, padT: 0 }); this.reset();
   }
@@ -48,7 +50,7 @@ export class RoamSim extends Sim {
   }
   get rank() { return rankOf(this.save.xp); }
   get day() { return (this.save.day + this.clock / ROAM.day) % 1; } // 0=真夜中 0.25=日の出 0.5=正午 0.75=日の入り
-  data() { const d = this.save; return { ...d, own: [...d.own], open: [...d.open], seen: [...d.seen], chips: { ...d.chips }, day: this.day, time: Math.floor(d.time + this.clock) }; }
+  data() { const d = this.save; return { ...d, own: [...d.own], open: [...d.open], seen: [...d.seen], chips: { ...d.chips }, omi: d.omi && { ...d.omi }, day: this.day, time: Math.floor(d.time + this.clock) }; }
 
   // ---- 出てくる、戻ってくる ----
   get fire() { const d = this.save; return this.guns - (d.round === 1 && !d.own.length ? 1 : 0); } // 同時に撃ってよい敵の数。最初の拠点を取り返すまでは1人少ない
@@ -70,8 +72,19 @@ export class RoamSim extends Sim {
   join(a) { const m = this.me; if (!m.alive || m.hop || m.air || this.seen(a, Math.abs(a.y - m.y) > 3 ? 0 : 12)) return false; const by = this.beside(m, a); if (!by) return false; Object.assign(a, by, { vx: 0, vy: 0, vz: 0, air: false, hop: null, slide: 0 }); a.brain.path = null; a.brain.repathT = 0; return true; }
   seen(a, near = 0) { const m = this.me, d = dist(a, m); return d >= near && d < 70 && Math.cos(face(m, a) - m.yaw) > 0.5 && this.phys.clear(this.eye(m), { x: a.x, y: a.y + 1.2, z: a.z }); } // 人の画面に映っているか
   appear(a, at) { super.appear(a, at); Object.assign(a, { hop: null, sink: 0, hang: 0, jam: 0, swim: 0, sx0: at.x, sz0: at.z, wet: false, safe: { x: at.x, y: at.y, z: at.z }, safeT: 0 }); }
-  boost() { // 強化チップを体に反映する
-    const m = this.me, c = this.save.chips, k = n => c[n] * CHIPS[n].step / 100; Object.assign(m, { plus: c.plus * CHIPS.plus.step, quick: 1 - k('quick'), base: 1 + k('fast'), wit: 1 + k('wit'), arm: 1 - k('arm'), heal: 1 - k('heal') }); if (!m.maxHp) return; const was = m.maxHp; m.maxHp = CLASSES[m.cls].hp + m.plus; m.hp = Math.max(1, m.hp + m.maxHp - was);
+  // ---- おみくじ ----
+  get lots() { return this.omi || !this.real ? NONE : this.map.luck.map(q => q.box); } // 地図に出す、まだ引いていない所
+  fate(dt) { // 台の前に少し立っていると引ける。凶は、結び所に結ぶと強化に変わる
+    const m = this.me, L = ROAM.luck, at = k => this.map.luck.find(q => dist(q[k], m) < L.r && Math.abs(q[k].y - m.y) < 1.3), calm = m.alive && !(m.mech > 0) && this.heat <= 0;
+    if (!this.luckHint && !this.omi && this.clock > 16 && m.alive && this.place === 'town') { this.luckHint = true; this.say('omi'); }
+    const q = calm && (at('box') || at('tie')); if (!q) { this.luckT = 0; this.luckOn = false; return; } if (this.luckOn) return; const box = dist(q.box, m) < L.r, d = this.save, bad = !box && this.omi?.v === BAD && !d.omi.tied; if (!box && !bad) { this.luckOn = true; this.emit('omi', { st: this.omi ? 'fine' : 'none', at: q.tie, f: this.omi }); return; }
+    if (this.luckT === 0 && box && this.omi && d.omi.day !== this.date()) { this.omi = null; this.boost(); } if (this.luckT === 0) this.emit('omi', { st: bad ? 'tying' : this.omi ? 'look' : 'shake', at: bad ? q.tie : q.box });
+    if ((this.luckT += dt) < (this.omi && box ? 0.3 : L.t)) return; this.luckT = 0; this.luckOn = true;
+    if (bad) { d.omi.tied = true; this.emit('omi', { st: 'tied', at: q.tie, f: this.omi }); this.chip('omi'); return; } if (this.omi) { this.emit('omi', { st: 'again', at: q.box, f: this.omi }); return; }
+    const n = 1 + Math.floor(this.rand() * MOST); d.omi = { day: this.date(), n, tied: false }; this.omi = read(n); this.boost(); this.emit('omi', { st: 'new', at: q.box, f: this.omi }); if (!this.omi.v) { m.hp = m.maxHp; m.charge = 100; this.chip('omi'); }
+  }
+  boost() { // 強化チップと、おみくじのご利益を体に反映する
+    const m = this.me, c = this.save.chips, f = this.omi, g = n => f?.k === n ? f.add : 0, k = n => (c[n] * CHIPS[n].step + g(n)) / 100; Object.assign(m, { plus: c.plus * CHIPS.plus.step + g('plus'), quick: 1 - k('quick'), base: 1 + k('fast'), wit: 1 + k('wit'), arm: 1 - k('arm'), heal: 1 - k('heal') }); if (!m.maxHp) return; const was = m.maxHp; m.maxHp = CLASSES[m.cls].hp + m.plus; m.hp = Math.max(1, m.hp + m.maxHp - was);
   }
   // 味方の拠点か街にいるときは、装備の変更をその場で反映する
   swap(a) { const n = a.next, k = a.hp / a.maxHp; Object.assign(a, { next: null, cls: n.cls, weapon: n.weapon, ammo: WEAPONS[n.weapon].mag, reload: 0, burstN: 0, aim: 0, bloom: 0, sk: null, cloak: 0, nadeH: 0, skHeld: true }); a.maxHp = CLASSES[a.cls].hp + a.plus; a.hp = Math.max(1, Math.round(a.maxHp * k)); this.emit('kit', { a }); }
@@ -162,7 +175,7 @@ export class RoamSim extends Sim {
   again() { const d = this.save; Object.assign(d, { round: Math.min(99, d.round + 1), own: [], open: [], at: 'town' }); this.opened.clear(); for (const S of [...this.sites, ...this.camps]) this.dismiss(S); this.quest = null; this.reset(); this.emit('round', { n: d.round }); this.survey(0); }
 
   // ---- 宝箱、強化、経験値 ----
-  gain(n, why) { const d = this.save, m = this.me, was = this.rank.n; d.xp += n; this.emit('xp', { n, why }); const now = this.rank.n; if (now === was) return; if (m.alive) { m.hp = m.maxHp; m.charge = 100; m.nadeCd = 0; } this.emit('rank', { n: now }); } // ランクが上がると、体力もスキルもすぐ満タンになる
+  gain(n, why) { const d = this.save, m = this.me, was = this.rank.n; if (this.omi?.k === 'xp') n = Math.round(n * (1 + this.omi.add / 100)); d.xp += n; this.emit('xp', { n, why }); const now = this.rank.n; if (now === was) return; if (m.alive) { m.hp = m.maxHp; m.charge = 100; m.nadeCd = 0; } this.emit('rank', { n: now }); } // ランクが上がると、体力もスキルもすぐ満タンになる
   chip(why) { const c = this.save.chips, L = Object.keys(CHIPS).filter(k => c[k] < CHIPS[k].max); if (!L.length) { this.gain(ROAM.xp.full, '強化はすべて最大'); return null; } const k = L[Math.floor(this.rand() * L.length)]; c[k]++; this.boost(); this.emit('chip', { k, n: c[k], why }); return k; }
   lids(dt) {
     const m = this.me, C = ROAM.chest; this.lockT -= dt; if (!m.alive) return; let at = null; for (const c of this.chests) if (!this.opened.has(c.id) && Math.abs(c.x - m.x) < C.r && dist(c, m) < C.r && Math.abs(c.y - m.y) < 1.3) { at = c; break; }
@@ -179,7 +192,7 @@ export class RoamSim extends Sim {
   // ---- 毎回の進行 ----
   step(dt) {
     super.step(dt); if (!this.real) return; const m = this.me; this.heat = Math.max(0, this.heat - dt); this.sayT -= dt; if (!this.hi && this.clock > 3.2) { this.hi = true; this.sayT = 0; this.say('start'); } for (const a of this.actors) if (a.fade > 0 && (a.fade -= dt) <= 0) Object.assign(a, OUT);
-    this.pads(dt); this.lids(dt); if (this.coreIn > 0 && (this.coreIn -= dt) <= 0 && this.boss && this.core.rider < 0 && !this.core.on) this.summon(field().mech);
+    this.pads(dt); this.lids(dt); this.fate(dt); if (this.coreIn > 0 && (this.coreIn -= dt) <= 0 && this.boss && this.core.rider < 0 && !this.core.on) this.summon(field().mech);
     questStep(this, dt); eventStep(this, dt); scoutStep(this, dt); this.nav.warm(m, 62, 24); if ((this.tick4 += dt) >= 0.25) { this.survey(this.tick4); this.tick4 = 0; }
   }
   survey(dt) { // 0.25秒に1回の見回り。近くの拠点を起こし、遠くの拠点を眠らせる

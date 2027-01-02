@@ -1,5 +1,5 @@
 // ゲームの数値はすべてここに集約する
-export const VERSION = 'v7.01';
+export const VERSION = 'v7.10';
 
 export const MOVE = {
   walk: 7.2, sprint: 10, adsMul: 0.55, crouchMul: 0.5,
@@ -74,6 +74,7 @@ export const ROAM = {
   hero: [['早撃ちのシズク', 'esper-burst'], ['赤毛のバルド', 'tank-lmg'], ['影走りのヨウ', 'assassin-smg'], ['鉄壁のゴウ', 'tank-scatter'], ['遠目のリン', 'esper-sniper']], heroTough: 2.6, // 賞金首
   crew: ['esper-rifle', 'assassin-smg', 'tank-scatter', 'support-rifle', 'esper-burst', 'assassin-smg', 'esper-sniper', 'tank-lmg', 'esper-rifle', 'assassin-scatter', 'support-lmg', 'esper-burst', 'esper-sniper', 'tank-lmg'], // 敵の顔ぶれ。この人数を使い回す
   names: { rifle: '歩兵', smg: '突撃兵', scatter: '突破兵', burst: '射手', sniper: '狙撃兵', lmg: '機関銃兵' },
+  luck: { r: 1.5, t: 0.9 }, // おみくじ。r=引ける距離 t=振っている秒数
   camp: { wake: 46, rest: 240 }, chest: { r: 1.8, t: 0.3 }, pad: 1.15,
   quest: { first: 30, gap: 14, chain: 3, reach: 3 }, event: { first: 90, gap: [95, 150] }, scout: { first: 35, gap: 150, left: 2, from: [30, 58], time: 100 }, // scout=しばらく戦いがないと、見回りの2人が人のいる方へ歩いてくる
   xp: { kill: 10, head: 5, quiet: 5, help: 4, area: 15, chest: 25, full: 60, camp: 40, site: 150, fort: 500, quest: 70, chain: 80, event: 90 }, next: r => 60 + r * 40, // next=そのランクから次へ上がるのに要る量

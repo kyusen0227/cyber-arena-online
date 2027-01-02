@@ -4,6 +4,7 @@ import { ROAM, CHIPS, MECH, TEAM } from './config.js';
 import { PLACES, CHEST_IDS, WATER, RIVER, nearLine, sea, gap } from './field.js';
 import { rankOf, loadRoam, saveRoam, cleanRoam } from './roam.js';
 import { plan, drawMap, spot } from './roam-map.js';
+import { blessText, BAD } from './omikuji.js';
 import { TITLES, countRoam } from './records.js';
 import { esc } from './kit.js';
 
@@ -24,7 +25,7 @@ export const wipe = () => saveRoam(cleanRoam(null));
 export class RoamUi {
   // g = { hud, audio, fx, point, later(秒, 関数), quake(場所, 強さ), buzz(ミリ秒, 強さ), resume, rec, keep() 戦績を保存 }
   constructor(g) { this.g = g; this.sim = null; this.last = {}; this.box = []; $('pins').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) this.choose(b.dataset.p); }); $('trav').addEventListener('click', e => { if (e.target.closest('button')) this.go(); }); addEventListener('resize', () => this.shown && this.draw()); }
-  start(sim, me) { Object.assign(this, { sim, me, q: [], nT: 1.2, lineT: 0, saveT: 20, tickT: 0, airT: 0, seenAt: {}, last: {}, t: 0, tT: 0, pick: '', shown: false, wet: 0 }); $('gain').innerHTML = ''; $('line').className = ''; for (const id of ['emark', 'foe']) $(id).hidden = true; $('rhud').hidden = false; $('dnote').textContent = '近くの味方の拠点から復帰します'; plan(sim.map); this.draw(); this.refresh(); } // 地図の絵は描くのに時間がかかるので、歩き出す前に作っておく
+  start(sim, me) { Object.assign(this, { sim, me, q: [], nT: 1.2, lineT: 0, saveT: 20, tickT: 0, airT: 0, seenAt: {}, last: {}, t: 0, tT: 0, pick: '', shown: false, wet: 0, slipT: 0 }); $('slip').hidden = true; $('gain').innerHTML = ''; $('line').className = ''; for (const id of ['emark', 'foe']) $(id).hidden = true; $('rhud').hidden = false; $('dnote').textContent = '近くの味方の拠点から復帰します'; plan(sim.map); this.draw(); this.refresh(); } // 地図の絵は描くのに時間がかかるので、歩き出す前に作っておく
   stop() { if (!this.sim) return; this.save(); this.sim = null; $('rhud').hidden = $('emark').hidden = true; $('dnote').textContent = 'まもなく復帰'; $('zmark').style.color = ''; }
   save() { const s = this.sim; if (!s) return; saveRoam(s.data()); const r = this.g.rec, add = Math.floor(s.clock - this.tT); if (add > 0) { this.tT += add; countRoam(r, 'time', { s: add }); } this.saveT = 20; this.g.keep(); }
 
@@ -40,6 +41,7 @@ export class RoamUi {
     else if (k === 'clear') { this.news('ネオンフロンティアを取り返した', '街の広場へ戻ると、次の周が始まる', 'take', 5200, 3); play('win'); this.party(s.sites.at(-1).flag); this.save(); }
     else if (k === 'round') { this.news(`${e.n}周目`, '敵が少し強くなった。拠点と宝箱は元に戻った', 'skill', 3800, 3); play('gate'); this.save(); }
     else if (k === 'chest') { const c = e.c; fx.burst({ x: c.x, y: c.y + 0.7, z: c.z }, { x: 0, y: 1, z: 0 }, 34, 0xffc24a, 5, 1.3, 0.8); play('chest'); this.g.buzz(40, 0.5); this.save(); }
+    else if (k === 'omi') this.omi(e, play);
     else if (k === 'chip') { this.news(`強化: ${CHIPS[e.k].label}`, `${chipText(e.k, e.n)}（${e.n} / ${CHIPS[e.k].max}枚）`, 'skill', 2400, 1); this.g.later(0.35, () => play('chip')); this.save(); }
     else if (k === 'locked') { this.tip(`${e.S.name}を取り返すと、この箱の鍵が開く`); play('locked', e.c); }
     else if (k === 'rank') { this.news(`ランク ${e.n}`, '体力とスキルが満タンになった', 'skill', 2200, 1); play('rank'); this.save(); }
@@ -58,6 +60,13 @@ export class RoamUi {
     if (st === 'new') { this.news(q.text, q.name && q.name !== q.text ? q.name : '', 'quest', 2400); play('quest'); } else if (st === 'step') { if (q.k === 'carry') { this.news('荷物を受け取った', `${clock(q.time)}以内に、${q.name}へ届ける`, 'quest', 2400, 1); play('chip'); } else play('ring', null, q.n); }
     else if (st === 'done') { this.news('依頼を達成', q.text, 'quest', 2000, 1); play('done'); this.save(); } else { this.news('時間切れ', q.text, 'dim', 1700); play('gone'); this.save(); }
   }
+  // おみくじの紙。読んでいる間だけ出し、離れるか戦いになると片づける
+  omi({ st, at, f }, play) {
+    if (st === 'shake') { play('shake'); this.g.buzz(60, 0.3); this.tip('おみくじを振っている…'); return; } if (st === 'tying') { play('shake'); this.tip('凶のくじを結んでいる…'); return; } if (st === 'look') return; if (st === 'none') return this.tip('結び所。おみくじで凶が出たら、ここに結ぶ'); if (st === 'fine') return this.tip(f.v === BAD ? '凶のくじは、もう結んである' : `${f.name}のくじは、持ち帰ると良いことがある`);
+    if (st === 'tied') { this.slipT = 0; this.news('厄を落とした', '結んだ枝に、小さな花が咲いた', 'take', 2200, 2); play('lot'); this.g.fx.burst({ x: at.x - 1.2, y: at.y + 1.5, z: at.z }, { x: 0, y: 1, z: 0 }, 40, 0xffb4cc, 4, 1.8, 0.8); this.save(); return; }
+    const tied = this.sim.save.omi.tied; $('slip').innerHTML = `<small>第${String(f.n).padStart(4, '0')}番</small><b class="${f.v === BAD ? 'bad' : f.v ? '' : 'best'}">${f.name}</b><p class="verse">${f.verse.split('　').map(t => `<span>${t}</span>`).join('')}</p><dl>${f.items.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}<dt>お守り</dt><dd>${f.charm}</dd></dl><p class="bless">${f.k ? `今日のご利益<strong>${blessText(f)}</strong>` : tied ? '結び所に結んで<strong>厄を落とした</strong>' : '隣の結び所に結ぶと<strong>強化に変わる</strong>'}</p>`;
+    $('slip').hidden = false; this.slipT = 14; this.slipAt = at; if (st === 'new') { play(f.v === BAD ? 'gone' : 'lot'); this.g.buzz(50, 0.5); if (!f.v) this.g.fx.burst({ x: at.x, y: at.y + 2, z: at.z }, null, 60, 0xffcf4a, 6, 1.8, 1); this.save(); }
+  }
   // 砦を落としたときの花火
   party(at) { for (let i = 0; i < 16; i++) this.g.later(0.6 + i * 0.42, () => { const p = { x: at.x + (Math.random() - 0.5) * 34, y: at.y + 15 + Math.random() * 11, z: at.z + (Math.random() - 0.5) * 26 }, c = [0xffb454, 0x5fe0ff, 0xff7ab8, 0x7affc0, 0xfff0c0][i % 5]; this.g.fx.burst(p, null, 70, c, 13, 2.6, 1.3); this.g.fx.burst(p, null, 24, 0xffffff, 6, 2, 0.6); this.g.audio.play('hanabi', p); }); }
   gain(n, why) { const box = $('gain'), d = document.createElement('div'); d.innerHTML = `<b>+${n}</b>${esc(why)}`; box.append(d); while (box.children.length > 4) box.firstChild.remove(); setTimeout(() => d.remove(), 1800); }
@@ -68,6 +77,7 @@ export class RoamUi {
   // ---- 毎フレーム ----
   update(dt) {
     const s = this.sim; this.t += dt; if ((this.nT -= dt) <= 0) { this.q = this.q.filter(n => n.top > 0 || this.t - n.at < 9); const n = this.q.shift(); if (n) { this.g.hud.banner(n.t, n.sub, 'news ' + n.cls, n.ms); this.nT = n.ms / 1000 + 0.2; } }
+    if (this.slipT > 0 && ((this.slipT -= dt) <= 0 || s.heat > 0 || dist(this.slipAt, this.me) > 4.5)) this.slipT = 0; if (!(this.slipT > 0) && !$('slip').hidden) $('slip').hidden = true;
     if (this.lineT > 0 && (this.lineT -= dt) <= 0) $('line').className = ''; if ((this.saveT -= dt) <= 0) this.save(); if ((this.tickT -= dt) <= 0) { this.tickT = 0.12; this.refresh(); } if ((this.airT -= dt) <= 0) { this.airT = 0.25; this.g.audio.wild?.(this.air()); }
   }
   put(id, v, sub) { const L = this.last, k = id + '|' + v + '|' + sub; if (L[id] === k) return; L[id] = k; const el = $(id); el.hidden = !v; if (!v) return; el.children[0].textContent = v; el.children[1].textContent = sub; }
@@ -123,7 +133,7 @@ export class RoamUi {
   }
   go() { if (!this.pick || this.why(this.pick)) return this.choose(this.pick); const id = this.pick; this.g.resume(); this.sim.travel(id); }
   info() {
-    const s = this.sim, d = s.data(), R = s.rank; $('tripinfo').innerHTML = `<dl>${[['時刻', hour(s.day)], ['周', d.round], ['ランク', R.n], ['次まで', R.need - R.have], ['拠点', `${own5(d)}/5`], ['宝箱', `${d.open.length}/${CHEST_IDS.length}`], ['依頼', d.quests], ['乱入', d.events]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><ul>${Object.entries(CHIPS).map(([k, C]) => `<li class="${d.chips[k] ? '' : 'none'}"><span>${C.label}</span><b>${d.chips[k] ? `+${C.step * d.chips[k]}${C.unit}` : '—'}</b><i style="--n:${d.chips[k]}"></i></li>`).join('')}</ul><p class="legend"><i class="main"></i>目標<i class="quest"></i>依頼<i class="event"></i>乱入<i class="box"></i>宝箱</p>`;
+    const s = this.sim, d = s.data(), R = s.rank; $('tripinfo').innerHTML = `<dl>${[['時刻', hour(s.day)], ['周', d.round], ['ランク', R.n], ['次まで', R.need - R.have], ['拠点', `${own5(d)}/5`], ['宝箱', `${d.open.length}/${CHEST_IDS.length}`], ['依頼', d.quests], ['乱入', d.events]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><ul>${Object.entries(CHIPS).map(([k, C]) => `<li class="${d.chips[k] ? '' : 'none'}"><span>${C.label}</span><b>${d.chips[k] ? `+${C.step * d.chips[k]}${C.unit}` : '—'}</b><i style="--n:${d.chips[k]}"></i></li>`).join('')}</ul>${s.omi ? `<p class="omi">今日の運勢 <b>${s.omi.name}</b>${s.omi.k ? blessText(s.omi) : s.save.omi.tied ? '結んで厄を落とした' : '結び所に結ぶと強化に変わる'}</p>` : '<p class="omi">今日のおみくじは、まだ引いていません。</p>'}<p class="legend"><i class="main"></i>目標<i class="quest"></i>依頼<i class="event"></i>乱入<i class="box"></i>宝箱<i class="lot"></i>おみくじ</p>`;
   }
 }
 const pos = p => ({ x: p.x, y: p.y, z: p.z });

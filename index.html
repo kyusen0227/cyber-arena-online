@@ -95,6 +95,7 @@
 <link rel="modulepreload" href="vendor/three/addons/postprocessing/OutputPass.js">
 <link rel="modulepreload" href="vendor/three/addons/shaders/OutputShader.js">
 <link rel="modulepreload" href="src/pace.js">
+<link rel="modulepreload" href="src/omikuji.js">
 <link rel="modulepreload" href="src/showcase.js">
 <link rel="modulepreload" href="src/session.js">
 <link rel="modulepreload" href="src/remote.js">
@@ -112,7 +113,7 @@
   <div id="feed"></div><div id="banner"></div>
   <div id="rhud" hidden><div id="rank"><b id="rankn"></b><span id="here"></span><u><i id="rankb"></i></u><div id="mates"><p><i>▲</i><b></b><em></em></p><p><i>▲</i><b></b><em></em></p></div></div>
     <ul id="goals"><li id="gmain"><b></b><span></span></li><li id="gquest" hidden><b></b><span></span></li><li id="gevent" hidden><b></b><span></span></li></ul>
-    <div id="foe" hidden><b></b><span></span><u><i></i></u></div><div id="gain"></div><p id="line" role="status"></p></div>
+    <div id="foe" hidden><b></b><span></span><u><i></i></u></div><div id="gain"></div><p id="line" role="status"></p><div id="slip" role="status" hidden></div></div>
   <div id="vital"><span id="hp">100</span><u><i id="hpbar"></i></u></div>
   <div id="gunbox"><div><span id="ammo">30</span><small id="mag">/ 30</small></div><p id="wname"></p><u><i id="rlbar"></i></u></div>
   <div id="skill"><p><kbd>Q</kbd><b id="skname"></b><span id="skpct">0%</span></p><u><i id="skbar"></i></u></div>
@@ -189,7 +190,7 @@
   <p>エリア制圧では、光る範囲に味方だけがいる間、1秒ごとに1点入ります。敵もいる間は止まります。エリアは45秒ごとに移ります。</p>
   <p>射撃練習では、60秒間に出る的を一人で撃ちます。1体100点で、頭に当てると50点、早く倒すと最大50点が加わります。</p>
   <p>試合の途中で、ステージの中央にオーバーコアが出ます。光の輪に入った人が、大型機のメックに乗れます。メックは撃つとキャノン、狙うかスキルでパンチ。リロードを長押しすると降ります。</p>
-  <p>オープンワールドでは、仲間2人と広い街と野山を歩き、敵の拠点を5つ取り返します。仲間は自分で考えて動き、話しかけてきます。名前、いる向き、距離は左上に出ます。そろうと赤の砦の門が開き、隊長と戦えます。取り返した拠点からは復帰でき、地図で選ぶと移動もできます。宝箱、途中で届く依頼、急に起こる乱入で強化が集まります。進み具合は自動で保存されます。</p>
+  <p>オープンワールドでは、仲間2人と広い街と野山を歩き、敵の拠点を5つ取り返します。仲間は自分で考えて動き、話しかけてきます。名前、いる向き、距離は左上に出ます。そろうと赤の砦の門が開き、隊長と戦えます。取り返した拠点からは復帰でき、地図で選ぶと移動もできます。街の広場と奥の宮では、1日1回おみくじを引けます。台の前に少し立つと引けて、その日のご利益がつきます。凶は、隣の結び所に結ぶと強化に変わります。宝箱、途中で届く依頼、急に起こる乱入で強化が集まります。進み具合は自動で保存されます。</p>
   <p>個人戦とエイムラボは<a href="classic/">旧版</a>で遊べます。</p>
   <button id="reteach">試合中の案内をもう一度出す</button>
   <button data-close class="primary">閉じる</button></dialog>

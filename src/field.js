@@ -97,6 +97,7 @@ const D = (m, w = 1.8) => [m, w, 0, 2.5], W = (m, w = 1.8) => [m, w, 1.05, 2.15]
 // ---- 場所 ----
 const BUILD = {
   town(K) {
+    K.b('mikuji', 0.9, 2, 1.7, -11.2, 0, 6.4); K.b('mrack', 0.3, 1.7, 3, -11.2, 0, 1.4, { see: true }); // おみくじと、結び所
     // 通りと広場
     for (const [w, d, x, z, v] of [[9, 54, 0, 0, 0], [28.5, 7, -18.75, -18, 0], [28.5, 12, 18.75, 5, 0]]) K.b('pave', w, 0.5, d, x, -0.45, z, { v }); K.b('plaza', 25, 0.5, 25, 0, -0.38, 4);
     K.b('basin', 6.4, 0.7, 6.4, 0, 0.1, 4); K.t('holo', 0, 4.4, 4); for (const s of [-1, 1]) for (const e of [-1, 1]) { K.b('planter', 2.6, 0.8, 2.6, s * 9, 0.1, 4 + e * 9); K.t('tree', s * 9, 0.6, 4 + e * 9, { v: 'sakura', s: 1.05 }); K.b('bench', 1.3, 0.46, 1.3, s * 5.6, 0.1, 4 + e * 5.6, { ry: Math.atan2(-s, -e), see: true }); }
@@ -154,7 +155,7 @@ const BUILD = {
     K.b('terrace', 19, 1.5, 12, 0, 0, -10); for (const s of [-1, 1]) { K.b('koran', 5.8, 0.95, 0.3, s * 6.4, 1.5, -4.2); K.b('pillar', 0.6, 4, 0.6, s * 4.4, 1.5, -7.2); } K.stairs(6.4, 0, 0, -1.6, 'n', 3, 'sstair', 0.5, 0.8); K.b('honden', 11, 4, 6, 0, 1.5, -11.4); K.t('roof', 0, 5.5, -10.6, { w: 15, d: 11.4, h: 4.6, v: 1 });
     K.b('pagoda', 5, 4, 5, -15, 0, 1); K.b('pagoda', 3.8, 14, 3.8, -15, 4, 1, { v: 1 }); K.t('pagoda', -15, 0, 1);
     K.room('shoji', 8, 6, 3, 14.4, 0, 0, { w: [D(0)], s: [W(1, 2.6)], n: [D(-1.5)] }, { c: 0xe8dcc6, roof: null, lc: 0xffc88a }); K.b('ceil', 8, 0.2, 6, 14.4, 3, 0); K.t('roof', 14.4, 3.2, 0, { w: 10.4, d: 8.4, h: 2.8 });
-    K.b('bowl', 2.4, 0.9, 1.3, 9, 0, 11); for (const a of [-1, 1]) for (const e of [-1, 1]) K.b('pillar', 0.3, 2.7, 0.3, 9 + a * 1.7, 0, 11 + e * 1.2); K.t('roof', 9, 2.7, 11, { w: 5.2, d: 4, h: 1.7 });
+    K.b('mikuji', 0.9, 2, 1.7, -7.6, 0, 4.6); K.b('mrack', 0.3, 1.7, 3, -11.4, 0, 5.6, { see: true }); K.b('bowl', 2.4, 0.9, 1.3, 9, 0, 11); for (const a of [-1, 1]) for (const e of [-1, 1]) K.b('pillar', 0.3, 2.7, 0.3, 9 + a * 1.7, 0, 11 + e * 1.2); K.t('roof', 9, 2.7, 11, { w: 5.2, d: 4, h: 1.7 });
     for (const [x, z, s] of [[0, 15, 1], [0.6, 20, 0.72], [1.2, 23.5, 0.72], [1.8, 27, 0.72], [2.2, 30.5, 0.72], [2.4, 34, 0.72]]) { for (const e of [-1, 1]) K.b('tpost', 0.75 * s, 6.6 * s, 0.75 * s, x + e * 3.3 * (s < 1 ? 0.8 : 1), s < 1 ? -3 * sm(18, 36, z) : 0, z, { ext: 2 }); K.t('torii', x, s < 1 ? -3 * sm(18, 36, z) : 0, z, { s, w: 3.3 * (s < 1 ? 0.8 : 1) }); }
     for (const s of [-1, 1]) { K.b('koma', 1.1, 2.3, 1.5, s * 5.4, 0, 2.6); for (const z of [7, 11.4]) K.b('toro', 0.9, 2.2, 0.9, s * 3.4, 0, z); } K.b('toro', 0.9, 2.2, 0.9, -9.6, 0, -2); K.b('toro', 0.9, 2.2, 0.9, 9.6, 0, -4);
     K.b('sacred', 2, 8, 2, -13, 0, -12); K.t('tree', -13, 0, -12, { v: 'sacred', s: 2.2 }); for (const [x, z, w, h, d] of [[-8, 9, 2.6, 1.6, 2], [15.6, 9, 2.8, 2, 2.4], [-16, -6, 2.2, 1.5, 2], [6.6, 6.4, 1.8, 1.15, 1.4], [-4.6, 12.4, 2, 1.1, 1.6]]) K.b('rock', w, h, d, x, 0, z);
@@ -224,6 +225,8 @@ export const SITES = [
 ];
 export const FORT = { id: 'fort', n: 12, max: 6, lv: 3, kits: ['rifle', 'lmg', 'burst', 'scatter', 'smg', 'sniper'], flag: [0, 13], chest: [0, -6.6], back: [[0, 18], [3, 17], [-3, 17]], posts: [[0, 10], [-10, 6], [10, 6], [-20, -2], [20, -2], [-20, -2, 3.65], [20, -2, 3.65], [0, -5], [-14, 16], [14, 16], [-15, -7], [15, -7]], rear: [[-25, -18], [25, -18], [-25, 17], [25, 17]], boss: [0, -6] };
 // 街（いつでも安全）の復帰する所と、野営地や道の見回り
+// おみくじを引く所と、結ぶ所。どちらも台の前に立つ場所
+const MIKUJI = [['town', [-9.9, 6.4], [-10, 1.4]], ['shrine', [-6.3, 4.6], [-10.2, 5.6]]];
 const HOME = [[-4, -4], [4, -4], [-7, 8], [7, 8], [0, 13]];
 const CAMPS = [{ id: 'camp', kits: ['rifle', 'smg', 'scatter'], at: [[2, 4], [-1.4, -3], [6.4, -1.6]] }, { id: 'farm', kits: ['rifle', 'scatter', 'smg'], at: [[-14, -6], [0, 4.6], [4, -6]] }, { id: 'ship', kits: ['lmg', 'rifle', 'burst'], at: [[-7, 0], [6, -4.6], [2, 4.4]] }, { id: 'tower', kits: ['burst', 'smg', 'rifle'], at: [[6, -3], [-6.4, 3], [1, 7]] }, { id: 'beach', kits: ['rifle', 'smg', 'burst'], at: [[-8, 2], [2.4, -1.6], [5, 6, 0.5]] }, { id: 'ring', kits: ['smg', 'rifle', 'scatter'], at: [[3, 3], [-4, 2], [0, -5]] }];
 const CHESTS = { // 場所ごとの宝箱
@@ -282,7 +285,8 @@ export function buildField() {
   // 何もない開けた所。乱入の場所に使う
   const open = []; for (let x = -HALF + 16; x < HALF - 16; x += 7) for (let z = -HALF + 16; z < HALF - 16; z += 7) { const y = T.at(x, z); if (y > 14 || wet(x, z, 4) || busy(x, z, 3) || home(x, z, 9) || gap(PLACES.town, x, z) < 15 || gap(PLACES.fort, x, z) < 16) continue; let d = 0; for (let i = 0; i < 8; i++) d = Math.max(d, Math.abs(T.at(x + Math.sin(i * 0.785) * 3, z + Math.cos(i * 0.785) * 3) - y)); if (d < 0.9) open.push({ x, y, z }); }
   const views = VIEWS.map(([id, x, z, h, name]) => ({ ...(id ? spot(id, [x, z, h]) : { x, y: top(x, z, h), z }), name }));
+  const luck = MIKUJI.map(([id, a, b]) => ({ at: id, box: spot(id, a), tie: spot(id, b) }));
   const mech = { ...spot('fort', [0, 4]), r: 2.2, top: 3.3 }; mech.top += mech.y; const face = (q, to) => Math.atan2(q.x - to.x, q.z - to.z), homes = HOME.map(q => { const p = spot('town', q); return { ...p, yaw: face(p, PLACES.town) + Math.PI }; });
-  return { stage: 'roam', bounds: B, terrain: T, solids: F.solids, things: [...F.things, ...trees.map(t => ({ k: 'tree', ...t }))], sites, camps, chests, pads, open, views, homes, spawns: [homes, homes], line: [homes, homes], mech, range: homes[0], zones: [], points: [PLACES.town, ...Object.values(PLACES)].map(p => ({ x: p.x, y: p.y, z: p.z })) };
+  return { stage: 'roam', bounds: B, terrain: T, solids: F.solids, things: [...F.things, ...trees.map(t => ({ k: 'tree', ...t }))], sites, camps, chests, pads, luck, open, views, homes, spawns: [homes, homes], line: [homes, homes], mech, range: homes[0], zones: [], points: [PLACES.town, ...Object.values(PLACES)].map(p => ({ x: p.x, y: p.y, z: p.z })) };
 }
 let made = null; export const field = () => made ||= buildField(); // 土地は一度だけ作り、ルールと絵で同じものを使う
