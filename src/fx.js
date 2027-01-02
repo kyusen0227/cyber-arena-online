@@ -6,7 +6,7 @@ import { Puffs } from './puffs.js';
 const UP = new THREE.Vector3(0, 0, 1), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), q0 = new THREE.Quaternion(), m0 = new THREE.Matrix4(), s0 = new THREE.Vector3(), c0 = new THREE.Color();
 export class Fx {
   constructor(scene) {
-    const star = T.starTex(); this.glints = Array.from({ length: 6 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: star, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); s.visible = false; scene.add(s); return s; }); // 試合中に作ると一瞬止まるので、先に用意する
+    const star = T.starTex(); this.glints = Array.from({ length: 18 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: star, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); s.visible = false; scene.add(s); return s; }); // 試合中に作ると一瞬止まるので、先に用意する
     this.scene = scene; const add = THREE.AdditiveBlending;
     this.tr = []; const tg = new THREE.CylinderGeometry(0.011, 0.011, 1, 5, 1, true); tg.rotateX(Math.PI / 2);
     for (let i = 0; i < 90; i++) { const m = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ transparent: true, blending: add, depthWrite: false })); m.visible = false; m.frustumCulled = false; scene.add(m); this.tr.push({ m, t: 0, from: new THREE.Vector3(), d: new THREE.Vector3(), L: 0, p: 0 }); }

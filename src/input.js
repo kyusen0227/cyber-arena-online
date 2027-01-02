@@ -14,7 +14,7 @@ export class Input {
   }
   // クリックなしで始まった試合では、ブラウザーがマウスの固定を断る。次のクリックでやり直し、それも続けて断られたら固定なしで動かす
   request(click) {
-    if (this.touch) return; const ng = () => { if (!this.active || this.lock) return; if (click && ++this.denied >= 3) this.noLock = true; $('clickme').hidden = this.noLock; };
+    if (this.touch) return; const ng = () => { if (!this.active || this.lock) return; if (click && ++this.denied >= 3) this.noLock = true; $('clickme').hidden = this.noLock || this.soft; };
     try { const p = this.canvas.requestPointerLock(); p?.catch?.(ng); } catch { ng(); }
   }
   start() { this.active = true; this.denied = 0; this.reset(); this.request(); $('touch').hidden = !this.touch; }
@@ -23,7 +23,7 @@ export class Input {
   initTouch(onPause) {
     const root = $('touch'), knob = $('knob'), base = $('stick'); let sid = null, lid = null, sx = 0, sy = 0, lx = 0, ly = 0;
     const look = e => { this.dx += (e.clientX - lx) * 2.3; this.dy += (e.clientY - ly) * 2.3; lx = e.clientX; ly = e.clientY; };
-    root.addEventListener('pointerdown', e => { e.preventDefault(); const b = e.target.closest('[data-b]'); if (b) { const k = b.dataset.b; if (k === 'pause') return onPause(); if (k === 'ads') { this.adsT = !this.adsT; b.classList.toggle('on', this.adsT); } else this.t[k] = true; if (k === 'slide') this.slideQ = true; if (k === 'skill') this.skillQ = true; if (k === 'nade') this.nadeQ = true; if (k === 'fire' || k === 'nade') { lid = e.pointerId; lx = e.clientX; ly = e.clientY; } b.setPointerCapture(e.pointerId); return; }
+    root.addEventListener('pointerdown', e => { e.preventDefault(); const b = e.target.closest('[data-b]'); if (b) { const k = b.dataset.b; if (k === 'pause' || k === 'map') return onPause(); if (k === 'ads') { this.adsT = !this.adsT; b.classList.toggle('on', this.adsT); } else this.t[k] = true; if (k === 'slide') this.slideQ = true; if (k === 'skill') this.skillQ = true; if (k === 'nade') this.nadeQ = true; if (k === 'fire' || k === 'nade') { lid = e.pointerId; lx = e.clientX; ly = e.clientY; } b.setPointerCapture(e.pointerId); return; }
       if (e.clientX < innerWidth * 0.45 && sid === null) { sid = e.pointerId; sx = e.clientX; sy = e.clientY; base.style.left = sx + 'px'; base.style.top = sy + 'px'; base.classList.add('on'); } else if (lid === null) { lid = e.pointerId; lx = e.clientX; ly = e.clientY; } root.setPointerCapture(e.pointerId); });
     root.addEventListener('pointermove', e => { if (e.pointerId === sid) { const dx = e.clientX - sx, dy = e.clientY - sy, l = Math.hypot(dx, dy), m = Math.min(1, l / 52); this.stick.r = l ? dx / l * m : 0; this.stick.f = l ? -dy / l * m : 0; knob.style.transform = `translate(${this.stick.r * 44}px,${-this.stick.f * 44}px)`; } else if (e.pointerId === lid) look(e); });
     const up = e => { const b = e.target.closest?.('[data-b]'); if (b) this.t[b.dataset.b] = false; if (e.pointerId === lid) lid = null; if (e.pointerId === sid) { sid = null; this.stick = { f: 0, r: 0 }; knob.style.transform = ''; base.classList.remove('on'); } }; root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
@@ -31,6 +31,8 @@ export class Input {
   gamepad(dt) {
     const g = [...(navigator.getGamepads?.() || [])].find(Boolean); this.pad = { f: 0, r: 0 }; if (!g) return; if (g.buttons.some(q => q.pressed) || g.axes.some(q => Math.abs(q) > 0.25)) { this.padT = this.now; this.dev = g; } const z = v => Math.abs(v) < 0.14 ? 0 : (v - Math.sign(v) * 0.14) / 0.86, b = i => !!g.buttons[i]?.pressed, P = this.pad; P.f = -z(g.axes[1]); P.r = z(g.axes[0]); const k = dt * 1250; this.dx += z(g.axes[2]) * Math.abs(z(g.axes[2])) ** 0.5 * k; this.dy += z(g.axes[3]) * Math.abs(z(g.axes[3])) ** 0.5 * k * 0.7; P.fire = b(7); P.ads = b(6); P.skill = b(5); P.nade = b(4); P.jump = b(0); P.reload = b(2); P.sprint = b(10) || Math.hypot(P.f, P.r) > 0.95; P.crouch = b(1); if (b(1) && !this.pb) this.slideQ = true; this.pb = b(1);
   }
+  // ゲームパッドのメニューボタンを押した瞬間だけ true。止めている間も読む
+  menu() { const g = [...(navigator.getGamepads?.() || [])].find(Boolean), on = !!(g?.buttons[8]?.pressed || g?.buttons[9]?.pressed), hit = on && !this.pm; this.pm = on; return hit; }
   get soft() { return this.touch || this.now - this.padT < 4; } // 指かスティックで狙っている
   // 手応えの振動
   buzz(ms, k = 0.5) {

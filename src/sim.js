@@ -11,14 +11,13 @@ const STILL = Object.freeze({ f: 0, r: 0 });
 export const newCmd = () => ({ f: 0, r: 0, jump: false, sprint: false, crouch: false, slide: false, fire: false, ads: false, reload: false, skill: false, nade: false });
 
 export class Sim {
-  constructor({ difficulty = 'normal', playerName = 'PLAYER', human = true, cls: pCls = 'esper', weapon: pWpn = 'rifle', seed = (Math.random() * 1e9) | 0, emit = () => {}, roster = null, remote = false, stage = 'station', mode = 'team' } = {}) {
+  constructor(o = {}) {
+    const { difficulty = 'normal', seed = (Math.random() * 1e9) | 0, emit = () => {}, remote = false, mode = 'team' } = o;
     this.mode = cleanMode(mode); this.target = MODES[this.mode].target;
     this.emit = emit;
     this.seed = seed >>> 0;
     this.diff = DIFFICULTY[difficulty] || DIFFICULTY.normal;
-    this.map = buildMap(stage); this.stage = this.map.stage;
-    this.phys = new Physics(this.map.solids);
-    this.nav = remote ? null : new Nav(this.phys, this.map.bounds); // 参加者の端末ではCPUを動かさない
+    this.setup(o); this.stage = this.map.stage;
     this.zone = this.mode === 'zone' ? { i: 0, t: ZONE.first, own: -1, both: false, open: false } : null; // i=場所 open=得点できる own=制圧中のチーム both=取り合い中
     if (this.zone && this.nav) this.stand = this.map.zones.map(q => this.nav.nodes.filter(n => Math.abs(n.y - q.y) < 0.6 && Math.hypot(n.x - q.x, n.z - q.z) < q.r - 0.8));
     this.clock = 0;
@@ -26,10 +25,14 @@ export class Sim {
     this.time = MATCH.time;
     this.phase = 'countdown';
     this.count = MATCH.countdown;
-    this.actors = [];
-    const cls = ['esper', 'support', 'assassin', 'tank', 'assassin', 'esper'];
     this.nades = []; this.nAcc = 0; this.nadeCd = GRENADE.cd;
     this.domes = []; this.core = { on: false, t: MECH.first, age: 0, rider: -1, go: [true, true] }; // オーバーコアと、いま乗っている人
+    this.actors = []; this.people(o); for (const a of this.actors) this.spawn(a);
+  }
+  // 場所の用意と、人の用意。オープンワールド（roam.js）では別のものに替える
+  setup({ stage = 'station', remote = false }) { this.map = buildMap(stage); this.phys = new Physics(this.map.solids); this.nav = remote ? null : new Nav(this.phys, this.map.bounds); } // 参加者の端末ではCPUを動かさない
+  people({ playerName = 'PLAYER', human = true, cls: pCls = 'esper', weapon: pWpn = 'rifle', roster = null, remote = false }) {
+    const cls = ['esper', 'support', 'assassin', 'tank', 'assassin', 'esper'];
     for (let i = 0; i < MATCH.perTeam * 2; i++) {
       const P = roster ? roster[i] : human && i === 0 ? { name: playerName, cls: pCls, weapon: pWpn } : null, me = !!P;
       const a = { id: i, team: i < MATCH.perTeam ? 0 : 1, human: me, cls: me && Object.hasOwn(CLASSES, P.cls) ? P.cls : cls[i], weapon: me && Object.hasOwn(WEAPONS, P.weapon) ? P.weapon : BOT_GUNS[cls[i]][Math.floor(this.rand() * BOT_GUNS[cls[i]].length)], charge: 0,
@@ -38,7 +41,6 @@ export class Sim {
       this.actors.push(a);
       if (!me && !remote) a.brain = new BotBrain(this, a);
     }
-    for (const a of this.actors) this.spawn(a);
   }
   rand() { // mulberry32。種を固定すればテストで再現できる
     let t = this.seed = (this.seed + 0x6D2B79F5) >>> 0;
@@ -58,8 +60,12 @@ export class Sim {
       }
       if (score > bs) { bs = score; best = s; }
     }
+    this.appear(a, best);
+  }
+  // plus などは、オープンワールドの強化で変わる値。なければ元のまま（plus=体力 fast=足の速さ quick=装填 wit=スキル arm=グレネード heal=回復の始まり）
+  appear(a, best) {
     if (a.next) { a.cls = a.next.cls; a.weapon = a.next.weapon; a.next = null; } // 装備の変更は復帰時に反映
-    a.maxHp = CLASSES[a.cls].hp;
+    a.maxHp = Math.round((CLASSES[a.cls].hp + (a.plus || 0)) * (a.tough || 1));
     Object.assign(a, { x: best.x, y: best.y, z: best.z, yaw: best.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, air: false,
       hp: a.maxHp, alive: true, ammo: WEAPONS[a.weapon].mag, sk: null, cloak: 0, skHeld: true, burstN: 0, reload: 0, nadeH: 0, nadeCd: 0, fireT: 0, bloom: 0, aim: 0, slide: 0, slideCd: 0, sx: 0, sz: 0,
       mech: 0, armor: 0, boot: 0, ejT: 0, pnT: 0, pnW: 0, kb: 0, low: false, eyeH: MOVE.eye, hurtT: 99, protect: MATCH.protect, respawn: 0, stepD: 0, coyote: 0, jumpBuf: 0, recoil: 0 });
@@ -154,7 +160,7 @@ export class Sim {
       a.vx = a.sx * s; a.vz = a.sz * s;
     } else {
       const s = big ? a.sprinting ? MECH.run : MECH.walk : (a.sprinting ? MOVE.sprint : MOVE.walk) * (c.ads ? MOVE.adsMul : 1) * (a.low ? MOVE.crouchMul : 1) *
-        CLASSES[a.cls].speed * WEAPONS[a.weapon].speed * (a.cloak > 0 ? SKILL.cloak.speed : 1) * (beam ? SKILL.beam.slow : 1);
+        CLASSES[a.cls].speed * WEAPONS[a.weapon].speed * (a.fast || 1) * (a.cloak > 0 ? SKILL.cloak.speed : 1) * (beam ? SKILL.beam.slow : 1);
       const k = Math.min(1, (a.kb > 0 ? 0.9 : a.air ? 3 : big ? 7 : len > 0.05 ? 13 : 11) * dt); a.kb = Math.max(0, a.kb - dt); // 殴り飛ばされている間は踏ん張れない
       a.vx += (dx * s - a.vx) * k; a.vz += (dz * s - a.vz) * k;
     }
@@ -173,7 +179,7 @@ export class Sim {
     if (!P.blocked(a.x, nz, a.y, h, w)) a.z = nz; else if (free && Math.abs(uz) > 0.6 && this.slip(a, 'x', uz, ux, h, w, dt)) a.vz *= 0.9; else { a.vz = 0; if (Math.abs(a.sz) > 0.7) a.slide = 0; }
 
     let g = P.ground(a.x, a.z, a.y, foot);
-    if (g > a.y + 0.01 && P.blocked(a.x, a.z, g, h, w) && !P.blocked(ox, oz, a.y, h, w)) { a.x = ox; a.z = oz; a.vx = a.vz = 0; g = P.ground(ox, oz, a.y, foot); } // 段に上がると頭や肩がつかえる所へは上がらない
+    if (g > a.y + 1e-6 && P.blocked(a.x, a.z, g, h, w) && !P.blocked(ox, oz, a.y, h, w)) { a.x = ox; a.z = oz; a.vx = a.vz = 0; g = P.ground(ox, oz, a.y, foot); } // 段に上がると頭や肩がつかえる所へは上がらない
     a.vy -= MOVE.gravity * dt;
     let ny = a.y + a.vy * dt;
     if (a.vy > 0) { const top = P.ceiling(a.x, a.z, a.y, h, foot); if (ny + h > top) { ny = top - h; a.vy = 0; } }
@@ -181,7 +187,7 @@ export class Sim {
       if (a.air && a.vy < -5) this.emit('land', { a, v: -a.vy });
       ny = g; a.vy = 0; a.air = false;
     } else a.air = true;
-    a.y = ny;
+    a.y = ny; P.settle?.(a, dt);
     const eye = big ? MECH.eye : a.slide > 0 ? MOVE.slideEye : a.low ? MOVE.crouchEye : MOVE.eye;
     a.eyeH += (eye - a.eyeH) * Math.min(1, dt * (big ? 4 : 14));
 
@@ -203,7 +209,7 @@ export class Sim {
     const c = a.cmd;
     a.fireT = Math.max(0, a.fireT - dt); a.protect = Math.max(0, a.protect - dt); a.hurtT += dt;
     a.bloom = Math.max(0, a.bloom - dt * 0.05);
-    if (a.hurtT > MATCH.regenDelay && a.hp < a.maxHp) a.hp = Math.min(a.maxHp, a.hp + MATCH.regenRate * dt);
+    if (a.hurtT > MATCH.regenDelay * (a.heal || 1) && a.hp < a.maxHp) a.hp = Math.min(a.maxHp, a.hp + MATCH.regenRate * dt);
     const W = WEAPONS[a.weapon]; a.aim = !c.ads || a.sk || a.reload > 0 ? 0 : W.aimT ? Math.min(1, a.aim + dt / W.aimT) : 1; // 狙いが定まった度合い
     a.nadeCd = Math.max(0, a.nadeCd - dt); if (a.sk) { a.nadeH = 0; return; }
     if (a.nadeH > 0 || c.nade && a.nadeCd <= 0 && a.burstN <= 0) { this.wind(a, dt); return; }
@@ -216,7 +222,7 @@ export class Sim {
       if (a.reload <= 0) { a.reload = 0; a.ammo = W.mag; this.emit('reloaded', { a }); }
       return;
     }
-    if ((c.reload && a.ammo < W.mag) || (c.fire && a.ammo <= 0)) { a.reload = W.reload; this.emit('reload', { a }); return; }
+    if ((c.reload && a.ammo < W.mag) || (c.fire && a.ammo <= 0)) { a.reload = W.reload * (a.quick || 1); this.emit('reload', { a }); return; }
     if (c.fire && a.fireT <= 0) { a.burstN = W.burst - 1; this.shoot(a, W.burst > 1 ? W.gap : W.interval); }
   }
   spread(a) {
@@ -298,7 +304,7 @@ export class Sim {
       return;
     }
     if (head) a.heads++;
-    if (kind === a.weapon) a.charge = Math.min(100, a.charge + Math.min(v, e.hp) * SKILL.perDamage);
+    if (kind === a.weapon) a.charge = Math.min(100, a.charge + Math.min(v, e.hp) * SKILL.perDamage * (a.wit || 1));
     e.hp -= v; e.hurtT = 0;
     e.brain?.hurtBy(a);
     const dead = e.hp <= 0;
@@ -325,7 +331,7 @@ export class Sim {
   // ---- スキル ----
   skills(a, dt) {
     const was = a.charge, press = a.cmd.skill && !a.skHeld; a.skHeld = a.cmd.skill;
-    if (!a.sk && a.cloak <= 0) a.charge = Math.min(100, a.charge + SKILL.perSec * dt);
+    if (!a.sk && a.cloak <= 0) a.charge = Math.min(100, a.charge + SKILL.perSec * (a.wit || 1) * dt);
     if (was < 100 && a.charge >= 100) this.emit('skillReady', { a });
     if (a.cloak > 0) { a.cloak -= dt; if (a.cloak <= 0 || press) { this.uncloak(a); return; } }
     for (const q of this.domes) if (q.team === a.team && Math.hypot(a.x - q.x, a.y - q.y, a.z - q.z) < q.r) a.hp = Math.min(a.maxHp, a.hp + SKILL.dome.heal * dt);
@@ -389,7 +395,7 @@ export class Sim {
   // 押している間は振りかぶり、離すと投げる
   wind(a, dt) {
     if (a.nadeH <= 0) { a.reload = 0; this.emit('pin', { a }); } a.nadeH += dt; a.aim = 0; if (a.cmd.nade || a.nadeH < GRENADE.wind) return;
-    a.nadeH = 0; a.nadeCd = this.nadeCd; a.fireT = Math.max(a.fireT, 0.35); a.protect = 0; if (a.cloak > 0) this.uncloak(a); this.toss(a);
+    a.nadeH = 0; a.nadeCd = this.nadeCd * (a.arm || 1); a.fireT = Math.max(a.fireT, 0.35); a.protect = 0; if (a.cloak > 0) this.uncloak(a); this.toss(a);
   }
   lob(a) { const G = GRENADE, d = this.aim(a.yaw, Math.min(1.5, a.pitch + G.lift)); return { a, team: a.team, ...this.eye(a), vx: d.x * G.speed + a.vx * G.run, vy: d.y * G.speed, vz: d.z * G.speed + a.vz * G.run, t: G.fuse, still: false }; }
   toss(a) { const q = this.lob(a); this.nades.push(q); this.emit('nade', { a, q }); }

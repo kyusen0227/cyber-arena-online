@@ -34,6 +34,7 @@ export class Character {
   takeMech() { const m = this.mech; this.mech = null; this.hold = 0.3; this.g.visible = true; return m; }
   muzzleWorld(out) { if (this.mech) return this.mech.muzzleWorld(out); this.rifle.group.updateWorldMatrix(true, false); return this.rifle.group.localToWorld(out.copy(this.rifle.muzzle)); }
   update(dt) {
+    if (this.a.away) { this.g.visible = false; this.gone = true; return; } if (this.gone) { this.gone = false; this.g.visible = !this.dead; } // オープンワールドで、まだ出ていない敵
     this.hold = Math.max(0, this.hold - dt); const on = this.a.mech > 0 && this.a.alive && this.hold <= 0;
     if (on) { this.mech ||= new MechBody(this.scene, this.a, this.friendly, this.detail, this.faceUrl); this.mech.update(dt); this.g.visible = this.a.boot > MECH.boot - 0.36; } else if (this.mech) { this.mech.dispose(); this.mech = null; this.g.visible = true; }
     const a = this.a, g = this.g, U = this.U; this.t += dt; const t = this.t; if (!g.visible) return;
