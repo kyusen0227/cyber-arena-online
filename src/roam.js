@@ -190,6 +190,7 @@ export class RoamSim extends Sim {
     this.main = this.aimFor(); this.where(); if (m.next && m.alive && !(m.mech > 0) && !m.hop && this.home() && this.calmly()) this.swap(m);
     if (this.won && m.alive && dist(m, this.map.things.find(t => t.k === 'holo')) < 9 && this.calmly()) this.again(); if (this.heat > 0 || this.event) this.idleT = Math.max(this.idleT, 25); else if ((this.idleT -= dt) <= 0) { this.idleT = 50 + this.rand() * 50; this.say('idle'); }
   }
+  get here() { const p = PLACES[this.place]; return !p ? '' : gap(p, this.me) < 14 ? p.name : '野山'; } // 画面に出す、いまいる場所の名前
   where() { // いまいる場所。初めて来た所は経験値になる
     const m = this.me, id = Object.keys(PLACES).find(k => gap(PLACES[k], m) < 2 && Math.abs(m.y - PLACES[k].y) < 30); if (!id || id === this.place) return; const d = this.save, first = !d.seen.includes(id); this.place = id; if (first) d.seen.push(id); this.emit('area', { id, name: PLACES[id].name, first }); if (first && id !== 'town') this.gain(ROAM.xp.area, '新しい場所');
   }

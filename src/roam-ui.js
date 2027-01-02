@@ -75,7 +75,7 @@ export class RoamUi {
     const s = this.sim, m = this.me, M = s.main, S = M?.S, q = s.quest, e = s.event, far = p => `${Math.round(dist(p, m))}m`, join = (...L) => L.filter(Boolean).join('　'), n = o => o.need > 1 ? ` ${Math.min(o.n, o.need)}/${o.need}` : '';
     this.put('gmain', !M ? '' : M.near ? S.id === 'fort' ? '赤の砦を落とす' : `${S.name}を取り返す` : M.text + (M.of ? ` ${M.n}/${M.of}` : ''), !M ? '' : M.near ? `残り${S.left}人` : join(M.name, far(M.at)));
     this.put('gquest', q ? q.text + n(q) : '', q ? join(q.mark !== q.at ? `飛び台で${q.name}へ` : q.name, q.mark && far(q.mark), q.time !== undefined && clock(q.time)) : ''); this.put('gevent', e ? e.text + n(e) : '', e ? join(e.name !== e.text && e.name, far(e.at), clock(e.time)) : '');
-    const R = s.rank, k = `${R.n}|${R.have}|${R.need}|${s.place}`; if (this.last.rank !== k) { this.last.rank = k; $('rankn').textContent = `ランク ${R.n}`; $('here').textContent = PLACES[s.place]?.name || ''; $('rankb').style.transform = `scaleX(${R.have / R.need})`; }
+    const R = s.rank, k = `${R.n}|${R.have}|${R.need}|${s.here}`; if (this.last.rank !== k) { this.last.rank = k; $('rankn').textContent = `ランク ${R.n}`; $('here').textContent = s.here; $('rankb').style.transform = `scaleX(${R.have / R.need})`; }
     this.foe();
   }
   // 近くの拠点の残り人数、隊長や賞金首の体力
